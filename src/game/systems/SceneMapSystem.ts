@@ -206,7 +206,7 @@ export class SceneMapSystem {
       this.debugGraphics.fillStyle(color, 1).fillCircle(anchor.x, anchor.y, validation.valid ? 4 : 7);
       if (anchor.x >= 0 && anchor.x <= this.width && anchor.y >= 0 && anchor.y <= this.height) {
         const invalid = validation.valid ? '' : ` INVALID: ${validation.errors.join(',')}`;
-        this.debugLabels.push(this.scene.add.text(anchor.x + 5, anchor.y - 14, `${placement.id}\n${placement.layer} d=${scenePropDisplayDepth(placement).toFixed(1)}${invalid}`, {
+        this.debugLabels.push(this.scene.add.text(anchor.x + 5, anchor.y - 14, `${placement.id}\n${placement.semanticType} • ${placement.surfaceRegionId}\n${placement.layer} d=${scenePropDisplayDepth(placement).toFixed(1)} wind=${placement.wind} ${placement.animation}${invalid}`, {
           fontFamily: 'monospace', fontSize: '9px', color: validation.valid ? '#00e5ff' : '#ff1744', backgroundColor: '#071521cc', padding: { x: 2, y: 1 },
         }).setDepth(98).setScrollFactor(0));
       }

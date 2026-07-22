@@ -3,14 +3,14 @@ import { SeededRandom } from '../core/rng';
 import { locations } from '../data/content';
 import { birdScoringBySpecies, scoreBird } from '../data/bird-scoring';
 import { birdSprites } from '../data/bird-sprites';
-import { habitatAtlasPaths, retrieverSheet, sceneArt, sceneArtByLocation, type SceneArt } from '../data/scene-art';
+import { retrieverSheet, sceneArt, sceneArtByLocation, type SceneArt } from '../data/scene-art';
 import { sceneMapByLocation } from '../data/scene-maps';
 import { scenePropLayoutByLocation } from '../data/scene-props';
 import { BirdSpawnSystem } from './systems/BirdSpawnSystem';
 import { DogFlushSystem } from './systems/DogFlushSystem';
 import { registerBirdAnimations } from './systems/BirdAnimationSystem';
 import { SceneMapSystem } from './systems/SceneMapSystem';
-import { ScenePropSystem } from './systems/ScenePropSystem';
+import { EnvironmentalPropSystem } from './systems/EnvironmentalPropSystem';
 
 export class HuntScene extends Phaser.Scene {
   private reticle!: Phaser.GameObjects.Container;
@@ -32,7 +32,7 @@ export class HuntScene extends Phaser.Scene {
   private spawnSystem?: BirdSpawnSystem;
   private dogSystem?: DogFlushSystem;
   private sceneMapSystem?: SceneMapSystem;
-  private scenePropSystem?: ScenePropSystem;
+  private scenePropSystem?: EnvironmentalPropSystem;
   private featherPool: Phaser.GameObjects.Rectangle[] = [];
 
   constructor(location = 2) { super('hunt'); this.requestedLocation = location; }
@@ -42,7 +42,7 @@ export class HuntScene extends Phaser.Scene {
     const requestedId = locations[this.requestedLocation]?.id ?? locations[2]!.id;
     const requestedArt = sceneArtByLocation.get(requestedId) ?? sceneArt[2];
     if (requestedArt) this.load.image(`scene-${requestedArt.locationId}`, requestedArt.background);
-    for (const [key, path] of Object.entries(habitatAtlasPaths)) this.load.spritesheet(`habitat-${key}`, path, { frameWidth: 256, frameHeight: 256 });
+    EnvironmentalPropSystem.preload(this);
     this.load.spritesheet(retrieverSheet.key, retrieverSheet.path, { frameWidth: retrieverSheet.frameWidth, frameHeight: retrieverSheet.frameHeight });
   }
 
@@ -57,7 +57,8 @@ export class HuntScene extends Phaser.Scene {
     this.sceneMapSystem = new SceneMapSystem(this, sceneMap, new URLSearchParams(location.search).get('debugSceneMap') === '1');
     const propLayout = scenePropLayoutByLocation.get(loc.id);
     if (!propLayout) throw new Error(`No authored prop layout for ${loc.id}.`);
-    this.scenePropSystem = new ScenePropSystem(this, this.sceneMapSystem, propLayout);
+    const reducedMotion = localStorage.getItem('adh-Reduced motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.scenePropSystem = new EnvironmentalPropSystem(this, this.sceneMapSystem, propLayout, { reducedMotion });
     registerBirdAnimations(this);
     this.createFeatherPool();
     this.dogSystem = new DogFlushSystem(this, this.sceneMapSystem, this.scenePropSystem, this.rng.fork('dog'));

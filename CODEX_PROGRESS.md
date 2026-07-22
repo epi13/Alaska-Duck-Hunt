@@ -132,3 +132,8 @@ Last updated: 2026-07-21
 ## Latest implementation branch
 
 - `feat/consistent-perspective-scaling` — authored-depth animal scale, z-order, movement presentation, hitboxes, and responsive telemetry.
+## 2026-07-22 — Environmental prop variety and animation
+
+- Replaced the presentation-only `ScenePropSystem` with an `EnvironmentalPropSystem` that owns semantic definition loading, authored instantiation, perspective, depth/occlusion integration, deterministic animation phases, normalized culling, resize re-anchoring, and shutdown cleanup.
+- Expanded all twelve authored layouts with semantic asset identities, compatible-surface definitions, animation profiles, and source/license metadata while preserving their stable per-location compositions.
+- Added pure motion/culling tests, manifest and asset validation, reduced-motion behavior, debug labels, browser telemetry, and representative habitat/mobile Playwright visual coverage.

@@ -18,7 +18,41 @@ export type ScenePropType =
   | 'branch'
   | 'driftwood'
   | 'shorelineEdge'
-  | 'iceEdge';
+  | 'iceEdge'
+  | 'waterDetail'
+  | 'atmosphere';
+export type EnvironmentalPropType =
+  | 'marsh-reed-cluster'
+  | 'sedge-grass'
+  | 'willow-shrub'
+  | 'spruce-branch'
+  | 'fallen-log'
+  | 'driftwood'
+  | 'mudflat-debris'
+  | 'coastal-rock'
+  | 'alpine-rock'
+  | 'snow-covered-willow'
+  | 'snow-covered-rock'
+  | 'open-water-ripple'
+  | 'shoreline-ripple'
+  | 'grass-movement'
+  | 'tundra-lichen'
+  | 'rainforest-fern'
+  | 'alpine-wildflower'
+  | 'coastal-kelp'
+  | 'fog-strip'
+  | 'rain-streak'
+  | 'blowing-snow';
+export type EnvironmentalAnimationProfile =
+  | 'static'
+  | 'reed-sway'
+  | 'sedge-sway'
+  | 'grass-sway'
+  | 'branch-drift'
+  | 'water-ripple'
+  | 'fog-drift'
+  | 'rain-fall'
+  | 'snow-drift';
 export type WindResponse = 'none' | 'light' | 'moderate' | 'strong';
 export type BirdPropRelation = 'behind' | 'beside' | 'on';
 export type DogPropPass = 'behind' | 'front' | 'both' | 'blocked';
@@ -38,9 +72,12 @@ export interface PropOcclusionPolygon {
 
 export interface ScenePropPlacement {
   readonly id: string;
+  readonly definitionId: string;
   readonly atlas: string;
   readonly frame: number;
   readonly type: ScenePropType;
+  readonly semanticType: EnvironmentalPropType;
+  readonly animation: EnvironmentalAnimationProfile;
   readonly anchor: NormalizedPoint;
   readonly surfaceRegionId: string;
   readonly layer: ScenePropLayer;
@@ -55,6 +92,27 @@ export interface ScenePropPlacement {
   readonly wind: WindResponse;
   readonly birdRelations: readonly BirdPropRelation[];
   readonly dogPass: DogPropPass;
+}
+
+export interface EnvironmentalPropDefinition {
+  readonly id: string;
+  readonly atlas: string;
+  readonly frame: number;
+  readonly semanticType: EnvironmentalPropType;
+  readonly animation: EnvironmentalAnimationProfile;
+  readonly renderKind: 'atlas-frame' | 'fog-strip' | 'rain-streaks' | 'snow-particles';
+  readonly compatibleSurfaces: readonly string[];
+  readonly sourceReference: string;
+  readonly license: string;
+}
+
+export interface EnvironmentalMotionSample {
+  readonly angle: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly alpha: number;
 }
 
 export interface ScenePropLayout {
@@ -93,10 +151,16 @@ const compatibleSurfaces: Readonly<Record<ScenePropType, readonly string[]>> = {
   driftwood: ['shoreline', 'riverEdge', 'mudflat', 'rockyCoast', 'lowBranch'],
   shorelineEdge: ['shallowWater', 'shoreline', 'riverEdge', 'mudflat', 'rockyCoast'],
   iceEdge: ['shallowWater', 'shoreline', 'riverEdge', 'snowGround'],
+  waterDetail: ['openWater', 'shallowWater', 'shoreline', 'riverEdge'],
+  atmosphere: ['openWater', 'shallowWater', 'shoreline', 'riverEdge', 'forestFloor', 'snowGround'],
 };
 const supportedAtlases = new Set(['southcentral-wetland', 'coastal-delta', 'western-tundra', 'boreal-interior', 'southeast-rainforest', 'arctic-alpine', 'aleutian-coast', 'winter-willow']);
 
-export function validateScenePropLayout(layout: ScenePropLayout, map: SceneMap): readonly ScenePropValidation[] {
+export function validateScenePropLayout(
+  layout: ScenePropLayout,
+  map: SceneMap,
+  definitions?: ReadonlyMap<string, EnvironmentalPropDefinition>,
+): readonly ScenePropValidation[] {
   const seen = new Set<string>();
   return layout.placements.map((placement) => {
     const errors: string[] = [];
@@ -105,9 +169,14 @@ export function validateScenePropLayout(layout: ScenePropLayout, map: SceneMap):
     if (layout.locationId !== map.locationId) errors.push('layout and map location ids differ');
     seen.add(placement.id);
     if (!placement.id.startsWith(`${layout.locationId}-`)) errors.push('id must be location-prefixed');
+    const definition = definitions?.get(placement.definitionId);
+    if (!placement.definitionId) errors.push('missing environmental prop definition');
+    if (definitions && !definition) errors.push('unknown environmental prop definition');
+    if (definition && (definition.atlas !== placement.atlas || definition.frame !== placement.frame || definition.semanticType !== placement.semanticType || definition.animation !== placement.animation)) errors.push('placement does not match environmental prop definition');
     if (!region) errors.push('unknown surface-region id');
     else {
       if (!compatibleSurfaces[placement.type].includes(region.surface)) errors.push(`${placement.type} is incompatible with ${region.surface}`);
+      if (definition && !definition.compatibleSurfaces.includes(region.surface)) errors.push(`${definition.semanticType} is incompatible with ${region.surface}`);
       const projected = projectOntoGeometry(placement.anchor, region.geometry);
       const errorDistance = Math.hypot(projected.x - placement.anchor.x, projected.y - placement.anchor.y);
       const tolerance = region.geometry.kind === 'path' ? .012 : 1e-8;
@@ -124,6 +193,48 @@ export function validateScenePropLayout(layout: ScenePropLayout, map: SceneMap):
     if (polygon.length < 3 || polygon.some(({ x, y }) => !inUnit(x) || !inUnit(y))) errors.push('occlusion geometry must be normalized');
     return { placementId: placement.id, valid: errors.length === 0, errors };
   });
+}
+
+export function environmentalMotionAt(
+  profile: EnvironmentalAnimationProfile,
+  wind: WindResponse,
+  phase: number,
+  elapsedMs: number,
+  reducedMotion: boolean,
+): EnvironmentalMotionSample {
+  const windStrength = wind === 'strong' ? 1 : wind === 'moderate' ? .65 : wind === 'light' ? .35 : 0;
+  const motionFactor = reducedMotion ? .08 : 1;
+  const config: Readonly<Record<EnvironmentalAnimationProfile, readonly [number, number]>> = {
+    static: [0, 0],
+    'reed-sway': [1.45, .00125],
+    'sedge-sway': [1.05, .00105],
+    'grass-sway': [1.2, .0014],
+    'branch-drift': [.48, .00048],
+    'water-ripple': [.12, .00072],
+    'fog-drift': [.22, .00019],
+    'rain-fall': [.55, .0007],
+    'snow-drift': [.5, .00062],
+  };
+  const [amplitude, speed] = config[profile];
+  const wave = Math.sin(elapsedMs * speed + phase);
+  const amount = amplitude * (profile === 'water-ripple' || profile === 'fog-drift' || profile === 'snow-drift' ? 1 : windStrength) * motionFactor;
+  if (profile === 'water-ripple') return { angle: 0, offsetX: 0, offsetY: wave * amount * .25, scaleX: 1 + wave * amount * .012, scaleY: 1, alpha: .9 + wave * amount * .025 };
+  if (profile === 'fog-drift') return { angle: 0, offsetX: wave * amount * 16, offsetY: 0, scaleX: 1, scaleY: 1, alpha: .72 + wave * amount * .08 };
+  if (profile === 'rain-fall') {
+    const cycle = (elapsedMs * speed + phase / (Math.PI * 2)) % 1;
+    return { angle: -8, offsetX: -cycle * amount * 3, offsetY: cycle * amount * 18, scaleX: 1, scaleY: 1, alpha: .46 };
+  }
+  if (profile === 'snow-drift') return { angle: wave * amount * .12, offsetX: wave * amount * 3, offsetY: Math.cos(elapsedMs * speed * .7 + phase) * amount, scaleX: 1, scaleY: 1, alpha: .82 };
+  return { angle: wave * amount, offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1, alpha: 1 };
+}
+
+export function propIsWithinVisibleBounds(
+  anchor: NormalizedPoint,
+  bounds: Readonly<{ minX: number; maxX: number; minY: number; maxY: number }>,
+  margin = .12,
+) {
+  return anchor.x >= bounds.minX - margin && anchor.x <= bounds.maxX + margin
+    && anchor.y >= bounds.minY - margin && anchor.y <= bounds.maxY + margin;
 }
 
 export function propOcclusionPolygon(placement: ScenePropPlacement): readonly NormalizedPoint[] {

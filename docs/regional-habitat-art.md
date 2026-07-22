@@ -7,6 +7,7 @@ The runtime now treats habitat as two connected data sets:
 - `src/data/bird-habitats.ts` limits each species to plausible locations and preferred surfaces.
 - `src/data/scene-maps.ts` maps those surfaces onto authored normalized polygons and paths inside the visible water, shore, meadow, tundra, forest floor, snow, rocky coast, river edge, and low-branch areas of each 1280×720 scene plate.
 - `src/data/scene-props.ts` gives every location its own stable composition of map-region-linked plants, rocks, wood, snow cover, and shoreline details; no shared coordinate template remains authoritative.
+- The semantic environmental manifest in that file identifies every used atlas frame, compatible map surfaces, deterministic animation profile, reference record, and license. The Phaser lifecycle is isolated in `EnvironmentalPropSystem`.
 
 `profilesForLocation()` intersects species preferences, behavior capabilities, and visible scene surfaces. A plan therefore cannot select an open-water start in a scene with no open-water region. Deterministic sampling, no-spawn rejection, path/polygon projection, and responsive cover transforms remain pure functions in `src/core/scenes/scene-map.ts`; see [semantic scene maps](scene-maps.md) for the format and authoring workflow.
 
@@ -41,3 +42,7 @@ The art uses representative habitat forms, not a claim that every depicted plant
 - [NPS Denali plants by form](https://www.nps.gov/dena/learn/nature/plants-by-form.htm): alpine mountain avens and dwarf willow context.
 
 All game tuning and semantic surface boundaries are fictionalized for readable play. This document does not provide hunting or legal guidance; the in-game regulatory disclaimer remains controlling.
+
+## Asset provenance
+
+No new visual references or third-party assets were introduced for the environmental-animation rebuild. It reuses the project-authored regional atlas art documented above; manifest entries record that art as `Project-authored CC0 asset`. Fog, rain, and blowing-snow details are code-authored primitive shapes, and all animation is code-authored transform motion rather than derived imagery.

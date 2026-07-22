@@ -95,7 +95,9 @@ function startHunt() {
   const selectedLocation = locations[locationIndex] ?? locations[2]!;
   const selectedSceneMap = sceneMapByLocation.get(selectedLocation.id);
   const selectedPropLayout = scenePropLayoutByLocation.get(selectedLocation.id);
-  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface" data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective">PINTAIL • FIELD ROUND</div><div><small>TIME</small><b id="time">01:00</b></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">●●●●●</b><span>R RELOAD</span></div><div id="notice" aria-live="polite"></div><div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
+  const firstEnvironmentalProp = selectedPropLayout?.placements[0];
+  const environmentalReducedMotion = localStorage.getItem('adh-Reduced motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface" data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-environmental-prop-type="${firstEnvironmentalProp?.semanticType ?? ''}" data-environmental-prop-region="${firstEnvironmentalProp?.surfaceRegionId ?? ''}" data-environmental-types="${[...new Set(selectedPropLayout?.placements.map(({ semanticType }) => semanticType) ?? [])].join(',')}" data-environmental-reduced-motion="${environmentalReducedMotion}" data-environmental-visible-count="${selectedPropLayout?.placements.length ?? 0}" data-environmental-culled-count="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective">PINTAIL • FIELD ROUND</div><div><small>TIME</small><b id="time">01:00</b></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">●●●●●</b><span>R RELOAD</span></div><div id="notice" aria-live="polite"></div><div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
   const scene = new HuntScene(locationIndex);
   game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -249,11 +251,15 @@ function startHunt() {
       );
       scene.events.on(
         'scene-prop-position',
-        ({ id, worldX, worldY, depth }: { id: string; worldX: number; worldY: number; depth: number }) => {
+        ({ id, type, regionId, worldX, worldY, depth, visibleCount, culledCount }: { id: string; type: string; regionId: string; worldX: number; worldY: number; depth: number; visibleCount: number; culledCount: number }) => {
           aimLayer?.setAttribute('data-scene-prop-id', id);
+          aimLayer?.setAttribute('data-environmental-prop-type', type);
+          aimLayer?.setAttribute('data-environmental-prop-region', regionId);
           aimLayer?.setAttribute('data-scene-prop-world-x', worldX.toFixed(2));
           aimLayer?.setAttribute('data-scene-prop-world-y', worldY.toFixed(2));
           aimLayer?.setAttribute('data-scene-prop-depth', depth.toFixed(2));
+          aimLayer?.setAttribute('data-environmental-visible-count', String(visibleCount));
+          aimLayer?.setAttribute('data-environmental-culled-count', String(culledCount));
         },
       );
       scene.events.on(
@@ -261,6 +267,13 @@ function startHunt() {
         ({ count, invalidCount }: { count: number; invalidCount: number }) => {
           aimLayer?.setAttribute('data-scene-prop-count', String(count));
           aimLayer?.setAttribute('data-scene-prop-invalid', String(invalidCount));
+        },
+      );
+      scene.events.on(
+        'environmental-props-ready',
+        ({ reducedMotion, types }: { reducedMotion: boolean; types: string[] }) => {
+          aimLayer?.setAttribute('data-environmental-reduced-motion', String(reducedMotion));
+          aimLayer?.setAttribute('data-environmental-types', types.join(','));
         },
       );
       scene.events.on(

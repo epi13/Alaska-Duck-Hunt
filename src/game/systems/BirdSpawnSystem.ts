@@ -8,14 +8,14 @@ import { profilesForLocation } from '../../data/bird-habitats';
 import { birdSpriteBySpecies } from '../../data/bird-sprites';
 import { BirdEntity, type BirdScenePlacement } from '../entities/BirdEntity';
 import type { SceneMapSystem, WorldScenePoint } from './SceneMapSystem';
-import type { ScenePropSystem } from './ScenePropSystem';
+import type { EnvironmentalPropSystem } from './EnvironmentalPropSystem';
 
 export class BirdSpawnSystem {
   readonly birds: BirdEntity[] = [];
   private profiles: BirdBehaviorProfile[];
   private lastSpawn = -10_000;
   private debugDepthTarget?: number;
-  constructor(private scene: Phaser.Scene, private rng: SeededRandom, private readonly locationId: string, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, private cap = 14) {
+  constructor(private scene: Phaser.Scene, private rng: SeededRandom, private readonly locationId: string, private sceneMap: SceneMapSystem, private sceneProps: EnvironmentalPropSystem, private cap = 14) {
     this.profiles = profilesForLocation(locationId, birdBehaviors);
     if (import.meta.env.DEV) this.applyDebugSpawnOverride();
   }

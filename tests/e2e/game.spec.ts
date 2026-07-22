@@ -211,10 +211,29 @@ test('captures distinct scene-map prop compositions across six habitat families'
     await startHunt(page, representative.index);
     const surface = page.locator('#aim-layer');
     await expect(surface).toHaveAttribute('data-scene-prop-invalid', '0');
+    await expect(surface).toHaveAttribute('data-environmental-prop-type', /reed|sedge|grass|willow|spruce|rock|lichen|fern|snow|ripple/);
+    await expect(surface).toHaveAttribute('data-environmental-prop-region', new RegExp(`^${representative.id}-`));
+    await expect(surface).toHaveAttribute('data-environmental-visible-count', /[1-9][0-9]*/);
     await expect(surface).toHaveAttribute('data-scene-prop-count', /[8-9]|[1-9][0-9]+/);
     await expect.poll(async () => surface.getAttribute('data-scene-region-id')).toMatch(new RegExp(`^${representative.id}-`));
     await page.screenshot({ path: testInfo.outputPath(`${representative.family}-${representative.id}.png`) });
   }
+});
+
+test('environmental props honor reduced motion and remain culled and anchored on mobile', async ({ page }, testInfo) => {
+  await page.evaluate(() => localStorage.setItem('adh-Reduced motion', 'true'));
+  await page.goto('/?seed=environment-mobile&debugSceneMap=1');
+  await enterMenu(page);
+  await startHunt(page, 10);
+  const surface = page.locator('#aim-layer');
+  await expect(surface).toHaveAttribute('data-environmental-reduced-motion', 'true');
+  await expect(surface).toHaveAttribute('data-environmental-types', /snow-covered/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => Number(await surface.getAttribute('data-scene-prop-world-x'))).toBeGreaterThanOrEqual(0);
+  await expect.poll(async () => Number(await surface.getAttribute('data-scene-prop-world-x'))).toBeLessThanOrEqual(390);
+  await expect(surface).toHaveAttribute('data-environmental-visible-count', /[1-9][0-9]*/);
+  await expect(surface).toHaveAttribute('data-environmental-culled-count', /[0-9]+/);
+  await page.screenshot({ path: testInfo.outputPath('environment-willow-reduced-motion-mobile.png') });
 });
 
 test('anchors water, ground, snow, rock, branch, and tall-grass starts to semantic contacts', async ({ page }, testInfo) => {

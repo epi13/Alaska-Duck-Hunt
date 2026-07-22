@@ -7,7 +7,7 @@ import { species } from '../src/data/content';
 import { sceneMaps } from '../src/data/scene-maps';
 import { validateSceneMap } from '../src/core/scenes/scene-map';
 import { validateScenePropLayout } from '../src/core/scenes/scene-props';
-import { scenePropLayoutByLocation, scenePropLayouts } from '../src/data/scene-props';
+import { environmentalPropDefinitionById, environmentalPropDefinitions, scenePropLayoutByLocation, scenePropLayouts } from '../src/data/scene-props';
 
 const birdIds = birdSprites.map((definition) => definition.speciesId);
 if (new Set(birdIds).size !== birdIds.length || new Set(species.map((entry) => entry.id)).size !== species.length) throw new Error('Species and sprite ids must be unique.');
@@ -123,8 +123,12 @@ if (scenePropLayouts.map(({ locationId }) => locationId).join(',') !== locationI
 for (const map of sceneMaps) {
   const layout = scenePropLayoutByLocation.get(map.locationId);
   if (!layout) throw new Error(`${map.locationId} has no prop layout.`);
-  const invalid = validateScenePropLayout(layout, map).filter(({ valid }) => !valid);
+  const invalid = validateScenePropLayout(layout, map, environmentalPropDefinitionById).filter(({ valid }) => !valid);
   if (invalid.length) throw new Error(`Invalid ${map.locationId} prop placements: ${invalid.map(({ placementId, errors }) => `${placementId}: ${errors.join(', ')}`).join('; ')}`);
+}
+if (environmentalPropDefinitions.length < 60) throw new Error('Environmental prop manifest must identify the authored regional asset variety semantically.');
+for (const definition of environmentalPropDefinitions) {
+  if (!definition.compatibleSurfaces.length || !definition.sourceReference || !definition.license || !definition.renderKind) throw new Error(`${definition.id} lacks semantic surface, renderer, or source/license metadata.`);
 }
 
 for (const [path, width, height] of [

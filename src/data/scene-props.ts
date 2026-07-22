@@ -1,9 +1,47 @@
-import type { ScenePropLayout, ScenePropPlacement, ScenePropType, ScenePropLayer, WindResponse, BirdPropRelation, DogPropPass, PropOcclusionBounds } from '../core/scenes/scene-props';
+import type { ScenePropLayout, ScenePropPlacement, ScenePropType, ScenePropLayer, WindResponse, BirdPropRelation, DogPropPass, PropOcclusionBounds, EnvironmentalPropType, EnvironmentalAnimationProfile, EnvironmentalPropDefinition } from '../core/scenes/scene-props';
 import type { HabitatAtlas } from './scene-art';
 
 type Pair = readonly [number, number];
 const bounds = (width: number, height: number, lift = 0): PropOcclusionBounds =>
   ({ kind: 'bounds', offsetX: -width / 2, offsetY: -height * .9 - lift, width, height });
+const semanticFor = (id: string, atlas: HabitatAtlas, type: ScenePropType): EnvironmentalPropType => {
+  if (type === 'reed') return 'marsh-reed-cluster';
+  if (type === 'sedge') return 'sedge-grass';
+  if (type === 'grass') return 'grass-movement';
+  if (type === 'willow') return atlas === 'winter-willow' ? 'snow-covered-willow' : 'willow-shrub';
+  if (type === 'conifer' || type === 'branch') return atlas === 'winter-willow' ? 'snow-covered-willow' : 'spruce-branch';
+  if (type === 'log') return 'fallen-log';
+  if (type === 'driftwood') return id.includes('kelp') ? 'coastal-kelp' : 'driftwood';
+  if (type === 'shorelineEdge' || type === 'iceEdge' || type === 'aquaticPlant') return 'shoreline-ripple';
+  if (type === 'waterDetail') return 'open-water-ripple';
+  if (type === 'atmosphere') {
+    if (id.includes('rain')) return 'rain-streak';
+    if (id.includes('fog')) return 'fog-strip';
+    return 'blowing-snow';
+  }
+  if (type === 'snowPlant') return 'snow-covered-willow';
+  if (type === 'snowRock') return 'snow-covered-rock';
+  if (type === 'moss') return 'tundra-lichen';
+  if (type === 'flower') return 'alpine-wildflower';
+  if (type === 'shrub') return atlas === 'southeast-rainforest' ? 'rainforest-fern' : 'willow-shrub';
+  if (type === 'rock') {
+    if (atlas === 'aleutian-coast' || atlas === 'southeast-rainforest') return 'coastal-rock';
+    if (atlas === 'arctic-alpine') return 'alpine-rock';
+    return 'mudflat-debris';
+  }
+  return 'mudflat-debris';
+};
+const animationFor = (semantic: EnvironmentalPropType): EnvironmentalAnimationProfile => {
+  if (semantic === 'marsh-reed-cluster') return 'reed-sway';
+  if (semantic === 'sedge-grass') return 'sedge-sway';
+  if (semantic === 'grass-movement' || semantic === 'willow-shrub' || semantic === 'rainforest-fern' || semantic === 'alpine-wildflower' || semantic === 'snow-covered-willow') return 'grass-sway';
+  if (semantic === 'spruce-branch') return 'branch-drift';
+  if (semantic === 'shoreline-ripple' || semantic === 'open-water-ripple') return 'water-ripple';
+  if (semantic === 'fog-strip') return 'fog-drift';
+  if (semantic === 'rain-streak') return 'rain-fall';
+  if (semantic === 'blowing-snow') return 'snow-drift';
+  return 'static';
+};
 const prop = (
   id: string,
   atlas: HabitatAtlas,
@@ -18,12 +56,17 @@ const prop = (
   wind: WindResponse,
   birdRelations: readonly BirdPropRelation[],
   dogPass: DogPropPass,
-  options: Partial<Pick<ScenePropPlacement, 'origin' | 'flip' | 'rotation' | 'aspectScaleY' | 'occlusionStrength'>> = {},
-): ScenePropPlacement => ({
-  id, atlas, frame, type, anchor: { x, y }, surfaceRegionId, layer, perspectiveDepth, baseScale,
-  origin: options.origin ?? [.5, 1], occlusion, occlusionStrength: options.occlusionStrength ?? (layer === 'foreground' ? .78 : layer === 'gameplay-cover' ? .52 : .25),
-  wind, birdRelations, dogPass, ...options,
-});
+  options: Partial<Pick<ScenePropPlacement, 'origin' | 'flip' | 'rotation' | 'aspectScaleY' | 'occlusionStrength' | 'semanticType' | 'animation'>> = {},
+): ScenePropPlacement => {
+  const semanticType = options.semanticType ?? semanticFor(id, atlas, type);
+  const animation = options.animation ?? animationFor(semanticType);
+  return {
+    id, definitionId: `${atlas}-${frame}-${semanticType}`, atlas, frame, type, semanticType, animation,
+    anchor: { x, y }, surfaceRegionId, layer, perspectiveDepth, baseScale,
+    origin: options.origin ?? [.5, 1], occlusion, occlusionStrength: options.occlusionStrength ?? (layer === 'foreground' ? .78 : layer === 'gameplay-cover' ? .52 : .25),
+    wind, birdRelations, dogPass, ...options,
+  };
+};
 const layout = (locationId: string, placements: readonly ScenePropPlacement[]): ScenePropLayout => ({ locationId, placements });
 
 export const scenePropLayouts = [
@@ -36,6 +79,7 @@ export const scenePropLayouts = [
     prop('matsu-meadow-willow', 'southcentral-wetland', 6, 'willow', [.72,.88], 'matsu-tall-meadow', 'foreground', .86, .78, bounds(.11,.17), 'light', ['behind','beside'], 'both'),
     prop('matsu-near-grass', 'southcentral-wetland', 3, 'grass', [.9,.9], 'matsu-tall-meadow', 'foreground', .94, .9, bounds(.12,.18), 'strong', ['behind','beside'], 'both', { flip: true, rotation: 2 }),
     prop('matsu-pond-edge', 'southcentral-wetland', 13, 'shorelineEdge', [.82,.78], 'matsu-waterline', 'gameplay-cover', .66, .72, bounds(.18,.035), 'light', ['behind','beside'], 'both', { aspectScaleY: .55, occlusionStrength: .34 }),
+    prop('matsu-open-water-ripple', 'southcentral-wetland', 12, 'waterDetail', [.25,.7], 'matsu-pond', 'background-detail', .53, .64, bounds(.16,.02), 'none', ['beside'], 'front', { aspectScaleY: .38, occlusionStrength: 0 }),
   ]),
 
   layout('cook', [
@@ -91,6 +135,7 @@ export const scenePropLayouts = [
     prop('arctic-near-tussock', 'arctic-alpine', 0, 'grass', [.22,.91], 'arctic-tussocks', 'foreground', .92, .85, bounds(.11,.18), 'strong', ['behind','beside'], 'both', { rotation: -2 }),
     prop('arctic-near-lichen', 'arctic-alpine', 10, 'moss', [.78,.9], 'arctic-tundra-terrace', 'foreground', .9, .78, bounds(.11,.09), 'none', ['behind','beside'], 'both'),
     prop('arctic-near-sedge', 'arctic-alpine', 6, 'sedge', [.6,.89], 'arctic-tundra-terrace', 'foreground', .88, .75, bounds(.09,.16), 'strong', ['behind','beside'], 'both', { flip: true }),
+    prop('arctic-blowing-snow', 'arctic-alpine', 12, 'atmosphere', [.13,.8], 'arctic-snow-patches', 'background-detail', .75, .55, bounds(.14,.025), 'none', ['beside'], 'front', { aspectScaleY: .32, occlusionStrength: 0 }),
   ]),
 
   layout('aleutian', [
@@ -113,6 +158,8 @@ export const scenePropLayouts = [
     prop('southeast-near-devils-club', 'southeast-rainforest', 7, 'shrub', [.16,.9], 'southeast-rainforest-floor', 'foreground', .92, .86, bounds(.12,.21), 'moderate', ['behind','beside'], 'behind'),
     prop('southeast-near-fern', 'southeast-rainforest', 5, 'shrub', [.43,.9], 'southeast-estuary-grass', 'foreground', .88, .82, bounds(.11,.16), 'moderate', ['behind','beside'], 'both', { flip: true }),
     prop('southeast-near-rock', 'southeast-rainforest', 4, 'rock', [.9,.86], 'southeast-rocky-bank', 'foreground', .94, .9, bounds(.12,.12), 'none', ['behind','on','beside'], 'both'),
+    prop('southeast-inlet-fog', 'southeast-rainforest', 12, 'atmosphere', [.55,.6], 'southeast-inlet', 'background-detail', .48, .8, bounds(.2,.03), 'none', ['beside'], 'front', { aspectScaleY: .3, occlusionStrength: 0 }),
+    prop('southeast-rain-curtain', 'southeast-rainforest', 14, 'atmosphere', [.12,.68], 'southeast-rainforest-floor', 'midground', .58, .7, bounds(.12,.08), 'none', ['beside'], 'front', { occlusionStrength: 0 }),
   ]),
 
   layout('tundra', [
@@ -135,6 +182,7 @@ export const scenePropLayouts = [
     prop('alpine-near-boulder', 'arctic-alpine', 8, 'rock', [.84,.88], 'alpine-tundra-slope', 'foreground', .93, .9, bounds(.13,.13), 'none', ['behind','on','beside'], 'both'),
     prop('alpine-near-heath', 'arctic-alpine', 7, 'shrub', [.18,.88], 'alpine-tundra-slope', 'foreground', .89, .78, bounds(.1,.14), 'strong', ['behind','beside'], 'both', { rotation: -2 }),
     prop('alpine-near-moss', 'arctic-alpine', 11, 'moss', [.55,.91], 'alpine-tundra-slope', 'foreground', .91, .82, bounds(.12,.08), 'none', ['behind','beside'], 'both'),
+    prop('alpine-windblown-snow', 'arctic-alpine', 12, 'atmosphere', [.23,.57], 'alpine-snowfields', 'background-detail', .55, .5, bounds(.13,.025), 'none', ['beside'], 'front', { aspectScaleY: .3, occlusionStrength: 0 }),
   ]),
 
   layout('willow', [
@@ -146,6 +194,7 @@ export const scenePropLayouts = [
     prop('willow-near-snow-rock', 'winter-willow', 8, 'snowRock', [.74,.88], 'willow-snowfield', 'foreground', .91, .88, bounds(.12,.13), 'none', ['behind','on','beside'], 'both'),
     prop('willow-near-alder', 'winter-willow', 5, 'snowPlant', [.18,.88], 'willow-snowfield', 'foreground', .9, .82, bounds(.1,.19), 'strong', ['behind','beside'], 'behind', { rotation: -2 }),
     prop('willow-near-snow-mound', 'winter-willow', 11, 'snowRock', [.48,.91], 'willow-snowfield', 'foreground', .94, .9, bounds(.13,.11), 'none', ['behind','beside'], 'both'),
+    prop('willow-soft-snow-wind', 'winter-willow', 12, 'atmosphere', [.62,.65], 'willow-snowfield', 'background-detail', .62, .58, bounds(.15,.028), 'none', ['beside'], 'front', { aspectScaleY: .32, occlusionStrength: 0 }),
   ]),
 
   layout('river', [
@@ -162,4 +211,48 @@ export const scenePropLayouts = [
 
 export const scenePropLayoutByLocation: ReadonlyMap<string, ScenePropLayout> = new Map(
   scenePropLayouts.map((entry) => [entry.locationId, entry]),
+);
+
+const semanticSurfaces: Readonly<Record<EnvironmentalPropType, readonly string[]>> = {
+  'marsh-reed-cluster': ['shallowWater', 'shoreline', 'riverEdge', 'marshGrass', 'tallGrass'],
+  'sedge-grass': ['shallowWater', 'shoreline', 'riverEdge', 'mudflat', 'marshGrass', 'tallGrass', 'tundraGround'],
+  'willow-shrub': ['marshGrass', 'tallGrass', 'tundraGround', 'forestFloor', 'snowGround', 'riverEdge', 'rockyCoast'],
+  'spruce-branch': ['forestFloor', 'tundraGround', 'snowGround', 'lowBranch', 'shoreline'],
+  'fallen-log': ['forestFloor', 'riverEdge', 'mudflat', 'shoreline', 'lowBranch'],
+  driftwood: ['shoreline', 'riverEdge', 'mudflat', 'rockyCoast', 'lowBranch'],
+  'mudflat-debris': ['shoreline', 'riverEdge', 'mudflat', 'tundraGround', 'forestFloor'],
+  'coastal-rock': ['rockyCoast', 'shoreline', 'forestFloor'],
+  'alpine-rock': ['rockyCoast', 'tundraGround', 'snowGround', 'mudflat'],
+  'snow-covered-willow': ['snowGround', 'lowBranch'],
+  'snow-covered-rock': ['snowGround', 'rockyCoast'],
+  'open-water-ripple': ['openWater', 'shallowWater'],
+  'shoreline-ripple': ['shallowWater', 'shoreline', 'riverEdge', 'mudflat', 'rockyCoast', 'marshGrass'],
+  'grass-movement': ['shoreline', 'mudflat', 'marshGrass', 'tallGrass', 'tundraGround', 'forestFloor', 'rockyCoast'],
+  'tundra-lichen': ['forestFloor', 'tundraGround', 'rockyCoast'],
+  'rainforest-fern': ['forestFloor', 'marshGrass', 'tallGrass', 'rockyCoast'],
+  'alpine-wildflower': ['marshGrass', 'tallGrass', 'tundraGround', 'forestFloor', 'rockyCoast'],
+  'coastal-kelp': ['shoreline', 'rockyCoast', 'riverEdge'],
+  'fog-strip': ['openWater', 'shallowWater', 'shoreline', 'riverEdge', 'forestFloor'],
+  'rain-streak': ['openWater', 'shallowWater', 'shoreline', 'riverEdge', 'forestFloor'],
+  'blowing-snow': ['snowGround'],
+};
+
+export const environmentalPropDefinitions: readonly EnvironmentalPropDefinition[] = [...new Map(
+  scenePropLayouts.flatMap(({ placements }) => placements).map((placement) => [placement.definitionId, {
+    id: placement.definitionId,
+    atlas: placement.atlas,
+    frame: placement.frame,
+    semanticType: placement.semanticType,
+    animation: placement.animation,
+    renderKind: placement.semanticType === 'fog-strip' ? 'fog-strip'
+      : placement.semanticType === 'rain-streak' ? 'rain-streaks'
+        : placement.semanticType === 'blowing-snow' ? 'snow-particles' : 'atlas-frame',
+    compatibleSurfaces: semanticSurfaces[placement.semanticType],
+    sourceReference: 'docs/regional-habitat-art.md',
+    license: 'Project-authored CC0 asset',
+  } satisfies EnvironmentalPropDefinition]),
+).values()];
+
+export const environmentalPropDefinitionById: ReadonlyMap<string, EnvironmentalPropDefinition> = new Map(
+  environmentalPropDefinitions.map((definition) => [definition.id, definition]),
 );

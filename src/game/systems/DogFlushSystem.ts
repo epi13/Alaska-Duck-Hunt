@@ -5,7 +5,7 @@ import { evaluatePerspective, smoothPerspectiveDepth } from '../../core/scenes/p
 import { sampleDepthPathAt, type DogPatrolPath } from '../../core/scenes/scene-map';
 import type { SeededRandom } from '../../core/rng';
 import type { SceneMapSystem } from './SceneMapSystem';
-import type { ScenePropSystem } from './ScenePropSystem';
+import type { EnvironmentalPropSystem } from './EnvironmentalPropSystem';
 
 export class DogFlushSystem {
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -16,7 +16,7 @@ export class DogFlushSystem {
   private readonly path: DogPatrolPath;
   private currentDepth: number;
   private debugDisableFlush = false;
-  constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, rng: SeededRandom) {
+  constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: EnvironmentalPropSystem, rng: SeededRandom) {
     this.path = rng.pick(sceneMap.dogPatrolPaths());
     this.currentDepth = this.path.points[0]!.depth;
     if (import.meta.env.DEV) this.applyDebugDepthOverride();
