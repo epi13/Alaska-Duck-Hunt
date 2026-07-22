@@ -5,10 +5,11 @@ import { propOcclusionPolygon, scenePropDisplayDepth, type ScenePropPlacement, t
 import {
   createCoverTransform,
   normalizedToWorld,
-  projectOntoGeometry,
   projectScenePointNear,
   regionsForSurface,
   sampleScenePoint,
+  sampleScenePointNearDepth,
+  scenePointForRegion,
   worldToNormalized,
   type DogPatrolPath,
   type NormalizedPoint,
@@ -73,20 +74,28 @@ export class SceneMapSystem {
     return this.recordWorldPoint(sampled);
   }
 
+  sampleAtDepth(surface: BirdSurface, targetDepth: number, rng: SeededRandom, query: SceneMapQuery = {}): WorldScenePoint | undefined {
+    const visible = this.visibleBounds();
+    const width = visible.maxX - visible.minX;
+    const height = visible.maxY - visible.minY;
+    const insetBounds = {
+      minX: visible.minX + width * .05,
+      maxX: visible.maxX - width * .05,
+      minY: visible.minY + height * .03,
+      maxY: visible.maxY - height * .05,
+    };
+    const sampled = sampleScenePointNearDepth(this.map, surface, targetDepth, rng, { ...query, visibleBounds: insetBounds })
+      ?? sampleScenePointNearDepth(this.map, surface, targetDepth, rng, { ...query, visibleBounds: visible });
+    return sampled ? this.recordWorldPoint(sampled) : undefined;
+  }
+
   projectNear(surface: BirdSurface, target: NormalizedPoint, query: SceneMapQuery = {}, maxDistance = .14): WorldScenePoint | undefined {
     const sampled = projectScenePointNear(this.map, surface, target, { ...query, visibleBounds: this.visibleBounds() }, maxDistance);
     return sampled ? this.recordWorldPoint(sampled) : undefined;
   }
 
   private recordWorldPoint(sampled: SampledScenePoint): WorldScenePoint {
-    const world = this.toWorld(sampled.point);
-    const result: WorldScenePoint = {
-      ...sampled,
-      worldX: world.x,
-      worldY: world.y,
-      worldScale: sampled.scale * this.coverTransform().scale,
-      occluded: sampled.occlusionAreaIds.length > 0,
-    };
+    const result = this.toWorldPoint(sampled);
     this.selected = result;
     this.samples.push(result);
     if (this.samples.length > 24) this.samples.shift();
@@ -94,9 +103,25 @@ export class SceneMapSystem {
     return result;
   }
 
-  project(point: NormalizedPoint, regionId: string): NormalizedPoint | undefined {
-    const region = this.map.regions.find(({ id }) => id === regionId);
-    return region ? projectOntoGeometry(point, region.geometry) : undefined;
+  private toWorldPoint(sampled: SampledScenePoint): WorldScenePoint {
+    const world = this.toWorld(sampled.point);
+    return {
+      ...sampled,
+      worldX: world.x,
+      worldY: world.y,
+      worldScale: sampled.scale * this.coverTransform().scale,
+      occluded: sampled.occlusionAreaIds.length > 0,
+    };
+  }
+
+  project(point: NormalizedPoint, regionId: string): WorldScenePoint | undefined {
+    const sampled = scenePointForRegion(this.map, regionId, point);
+    return sampled ? this.toWorldPoint(sampled) : undefined;
+  }
+
+
+  perspectiveRegion(regionId: string) {
+    return this.map.regions.find(({ id }) => id === regionId);
   }
 
   dogPatrolPaths(): readonly DogPatrolPath[] {
@@ -114,6 +139,8 @@ export class SceneMapSystem {
   worldObjectScale(authoredScale: number) {
     return authoredScale * this.coverTransform().scale;
   }
+
+  viewportScale() { return this.coverTransform().scale; }
 
   visibleBounds() {
     const topLeft = this.fromWorld({ x: 0, y: 0 });
@@ -155,6 +182,13 @@ export class SceneMapSystem {
     }
     for (const path of this.map.dogPatrolPaths) {
       this.debugGraphics.lineStyle(3, 0xffd166, .95).strokePoints(path.points.map((point) => this.toWorld(point)), false);
+      const midpoint = path.points[Math.floor(path.points.length / 2)];
+      if (midpoint) {
+        const world = this.toWorld(midpoint);
+        this.debugLabels.push(this.scene.add.text(world.x, world.y + 8, `${path.id}\nd=${path.depth[0].toFixed(2)}–${path.depth[1].toFixed(2)}`, {
+          fontFamily: 'monospace', fontSize: '9px', color: '#ffd166', backgroundColor: '#071521cc', padding: { x: 2, y: 1 },
+        }).setDepth(98).setScrollFactor(0));
+      }
     }
     for (const area of this.map.noSpawnAreas) {
       const worldPoints = area.polygon.map((point) => this.toWorld(point));

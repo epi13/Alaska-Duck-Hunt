@@ -8,7 +8,7 @@ Non-flying birds are placed through the semantic scene map, never through a spec
 
 `createBirdPlan` first enumerates compatible `(surface, initialState)` pairs and makes one seeded selection. It does not select the two independently. The first flock member is the leader. Remaining formation offsets are normalized map-space vectors; `BirdSpawnSystem` adds each vector to the leader anchor and projects that member onto the nearest compatible visible region. A member is omitted when no nearby valid projection exists. No raw vertical screen offset is applied to a grounded flock.
 
-Every placement retains its stable region id, normalized point, perspective depth, display depth, and authored scale. Surface-bound walking or swimming motion is projected back onto that same polygon or path each frame. Resize applies the scene plate's cover transform again to the normalized anchor, keeping the contact correct through desktop, tablet, and mobile crops.
+Every placement retains its stable region id, normalized point, authored perspective depth, display depth, and object-scale range. Surface-bound walking or swimming motion is projected back onto that same polygon or path each frame. The [perspective model](perspective-model.md) combines biological, state, region, and viewport factors while leaving the contact origin fixed. Resize applies the scene plate's cover transform again to the normalized anchor, keeping the contact correct through desktop, tablet, and mobile crops.
 
 ## Landing
 

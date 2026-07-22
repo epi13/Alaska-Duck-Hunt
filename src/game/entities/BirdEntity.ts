@@ -4,16 +4,17 @@ import { shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-fa
 import type { BirdPlan } from '../../core/birds/bird-plan';
 import { assertBirdPlacement, type SpriteContactType } from '../../core/birds/bird-placement';
 import { transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
+import { evaluatePerspective, smoothPerspectiveDepth, type PerspectiveRegion, type PerspectiveResult } from '../../core/scenes/perspective-model';
+import type { NormalizedPoint } from '../../core/scenes/scene-map';
 import { contactAnchorFor, frameFor, type BirdSpriteDefinition } from '../../data/bird-sprites';
 import { birdAnimationKey } from '../systems/BirdAnimationSystem';
 
 export interface BirdScenePlacement {
   readonly regionId: string;
+  readonly region: PerspectiveRegion;
   readonly normalizedX: number;
   readonly normalizedY: number;
-  readonly scale: number;
-  readonly authoredScale: number;
-  readonly displayDepth: number;
+  readonly viewportScale: number;
   readonly depth: number;
   readonly occluded: boolean;
 }
@@ -31,10 +32,12 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   private readonly returnPlan: BirdPlan;
   private placement: BirdScenePlacement;
   private landingTarget?: BirdScenePlacement & { readonly worldX: number; readonly worldY: number };
+  private currentPerspectiveDepth: number;
+  private perspectiveResult!: PerspectiveResult;
   private environmentalOcclusion = 0;
   private environmentalDepth?: number;
 
-  constructor(scene: Phaser.Scene, plan: BirdPlan, definition: BirdSpriteDefinition, x: number, y: number, protectedBird: boolean, placement: BirdScenePlacement) {
+  constructor(scene: Phaser.Scene, private readonly locationId: string, plan: BirdPlan, definition: BirdSpriteDefinition, x: number, y: number, protectedBird: boolean, placement: BirdScenePlacement) {
     const variantIndex = Math.max(0, definition.variants.findIndex((variant) => plan.variant === variant));
     const variant = definition.variants[variantIndex] ?? definition.variants[0];
     super(scene, x, y, definition.textureKey, frameFor(definition, variant, poseForState(plan.initialState)));
@@ -43,6 +46,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     this.definition = definition;
     this.protectedBird = protectedBird;
     this.placement = placement;
+    this.currentPerspectiveDepth = placement.depth;
     this.resolvedVariant = variant;
     this.state = plan.initialState;
     this.stateSince = scene.time.now;
@@ -65,13 +69,19 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   get sceneRegionId() { return this.placement.regionId; }
   get sceneDepth() { return this.placement.depth; }
   get normalizedAnchor() { return { x: this.placement.normalizedX, y: this.placement.normalizedY }; }
-  get authoredSceneScale() { return this.placement.authoredScale; }
-  get mappedDisplayDepth() { return this.placement.displayDepth; }
+  get mappedDisplayDepth() { return this.perspectiveResult.displayDepth; }
+  get perspective() { return this.perspectiveResult; }
+  get audioDistance() { return this.perspectiveResult.audioDistance; }
+  get transformedHitbox() {
+    const [width, height] = this.hitbox;
+    const scale = this.perspectiveResult.effectiveHitboxScale * this.placement.viewportScale;
+    return { width: width * scale, height: height * scale };
+  }
   get isSurfaceBound() { return !['takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing', 'returning', 'hit', 'falling', 'escaped'].includes(this.state); }
   get needsLandingAnchor() { return this.state === 'descending' && !this.landingTarget; }
   get pendingLandingAnchor() {
     return this.landingTarget
-      ? { x: this.landingTarget.normalizedX, y: this.landingTarget.normalizedY, authoredScale: this.landingTarget.authoredScale }
+      ? { x: this.landingTarget.normalizedX, y: this.landingTarget.normalizedY }
       : undefined;
   }
   get contactType(): SpriteContactType | undefined {
@@ -81,10 +91,11 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
   private get perchId() { return this.plan.surface === 'lowBranch' ? this.placement.regionId : undefined; }
 
-  reanchor(x: number, y: number, normalizedX: number, normalizedY: number, scale = this.placement.scale) {
+  reanchor(x: number, y: number, placement: BirdScenePlacement, deltaMs = 0) {
     if (!this.isSurfaceBound) return;
     this.setPosition(x, y);
-    this.placement = { ...this.placement, normalizedX, normalizedY, scale };
+    this.placement = placement;
+    this.currentPerspectiveDepth = smoothPerspectiveDepth(this.currentPerspectiveDepth, placement.depth, deltaMs);
     this.applyStateVisual();
   }
 
@@ -101,10 +112,16 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     this.landingTarget = placement;
   }
 
-  relayoutLandingTarget(worldX: number, worldY: number, scale: number) {
+  relayoutLandingTarget(worldX: number, worldY: number, viewportScale: number) {
     if (!this.landingTarget) return;
-    this.landingTarget = { ...this.landingTarget, worldX, worldY, scale };
+    this.landingTarget = { ...this.landingTarget, worldX, worldY, viewportScale };
     if (this.state === 'landing') this.setPosition(worldX, worldY);
+  }
+
+  relayoutViewportScale(viewportScale: number) {
+    this.placement = { ...this.placement, viewportScale };
+    if (this.landingTarget) this.landingTarget = { ...this.landingTarget, viewportScale };
+    this.applyStateVisual();
   }
 
   renderedContactPoint() {
@@ -126,10 +143,10 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   containsHitPoint(x: number, y: number) {
-    const [width, height] = this.hitbox;
     const { x: centerX, y: centerY } = this.hitCenter;
-    const radiusX = width * Math.abs(this.scaleX) * .5;
-    const radiusY = height * Math.abs(this.scaleY) * .5;
+    const transformed = this.transformedHitbox;
+    const radiusX = transformed.width * .5;
+    const radiusY = transformed.height * .5;
     const dx = (x - centerX) / radiusX;
     const dy = (y - centerY) / radiusY;
     return dx * dx + dy * dy <= 1;
@@ -148,9 +165,15 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     if (this.environmentalDepth !== undefined) this.setDepth(this.environmentalDepth);
   }
 
-  disturb(dogX: number, dogY: number, nowMs: number): boolean {
+  disturb(dogPoint: NormalizedPoint, sourceSize: readonly [number, number], nowMs: number): boolean {
     if (this.pendingDisturbance !== undefined || ['takeoff', 'flying', 'hit', 'falling', 'escaped'].includes(this.state)) return false;
-    const delay = disturbanceDelay(this.plan, { dogX, dogY, birdX: this.x, birdY: this.y, nowMs });
+    const delay = disturbanceDelay(this.plan, {
+      dogX: dogPoint.x * sourceSize[0],
+      dogY: dogPoint.y * sourceSize[1],
+      birdX: this.placement.normalizedX * sourceSize[0],
+      birdY: this.placement.normalizedY * sourceSize[1],
+      nowMs,
+    });
     if (delay === undefined) return false;
     this.pendingDisturbance = nowMs + delay;
     return true;
@@ -220,9 +243,12 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       this.rotation += this.plan.direction * 2.4 * dt;
       if (this.y > height + 90) this.advance('fall-complete');
     } else if (['walking', 'foraging', 'swimming'].includes(this.state)) {
-      this.x += this.plan.idleDirection * 7 * dt;
+      this.x += this.plan.idleDirection * 7 * this.perspectiveResult.movementSpeedPresentationFactor * dt;
       this.y += Math.sin(nowMs / 520 + this.plan.phase) * 0.08;
     }
+
+    this.currentPerspectiveDepth = smoothPerspectiveDepth(this.currentPerspectiveDepth, this.targetPerspectiveDepth(), deltaMs);
+    this.applyStateVisual();
 
     const outsideFlightBounds = this.x < -180 || this.x > width + 180 || this.y < -180;
     if (this.state === 'escaped' || (outsideFlightBounds && !this.plan.willLand)) this.destroy();
@@ -256,10 +282,32 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
           return [contact.x, contact.y] as const;
         })()
       : visual.origin;
-    this.setScale(visual.scale * (anchored ? this.placement.scale : 1))
+    const perspectiveRegion = anchored
+      ? this.placement.region
+      : { ...this.placement.region, displayDepth: visual.depth };
+    this.perspectiveResult = evaluatePerspective({
+      locationId: this.locationId,
+      region: perspectiveRegion,
+      normalizedPosition: this.normalizedAnchor,
+      normalizedDepth: this.currentPerspectiveDepth,
+      objectType: 'bird',
+      objectBaseScale: this.definition.baseScale,
+      stateScaleModifier: visual.scaleModifier,
+    });
+    this.setScale(this.perspectiveResult.renderedScale * this.placement.viewportScale)
       .setOrigin(...origin)
-      .setDepth(anchored ? (this.environmentalDepth ?? this.placement.displayDepth) : visual.depth)
+      .setDepth(anchored ? (this.environmentalDepth ?? this.perspectiveResult.displayDepth) : this.perspectiveResult.displayDepth)
       .setSize(...visual.hitbox);
+  }
+
+  private targetPerspectiveDepth() {
+    if (this.isSurfaceBound || (this.state === 'landing' && this.landingTarget)) return this.placement.depth;
+    if (this.state === 'distant') return .12;
+    if (this.state === 'returning') return .3;
+    if (this.state === 'banking' || this.state === 'climbing') return .42;
+    if (this.state === 'flying') return .56;
+    if (this.state === 'descending') return this.landingTarget?.depth ?? .5;
+    return this.currentPerspectiveDepth;
   }
 
   private applyFacing() {

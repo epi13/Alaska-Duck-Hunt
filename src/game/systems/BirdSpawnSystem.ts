@@ -14,7 +14,8 @@ export class BirdSpawnSystem {
   readonly birds: BirdEntity[] = [];
   private profiles: BirdBehaviorProfile[];
   private lastSpawn = -10_000;
-  constructor(private scene: Phaser.Scene, private rng: SeededRandom, locationId: string, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, private cap = 14) {
+  private debugDepthTarget?: number;
+  constructor(private scene: Phaser.Scene, private rng: SeededRandom, private readonly locationId: string, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, private cap = 14) {
     this.profiles = profilesForLocation(locationId, birdBehaviors);
     if (import.meta.env.DEV) this.applyDebugSpawnOverride();
   }
@@ -40,10 +41,9 @@ export class BirdSpawnSystem {
         const normalized = this.sceneMap.fromWorld({ x: bird.x, y: bird.y });
         const projected = this.sceneMap.project(normalized, bird.sceneRegionId);
         if (projected) {
-          const world = this.sceneMap.toWorld(projected);
-          bird.reanchor(world.x, world.y, projected.x, projected.y);
+          bird.reanchor(projected.worldX, projected.worldY, this.toBirdPlacement(projected), deltaMs);
         }
-        const cover = this.sceneProps.resolveActor(bird.normalizedAnchor, bird.mappedDisplayDepth, 'bird');
+        const cover = this.sceneProps.resolveActor(bird.normalizedAnchor, bird.mappedDisplayDepth, 'bird', bird.perspective.mapDepth);
         bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
         if (import.meta.env.DEV) bird.assertContactAt(bird.x, bird.y);
         const contact = bird.renderedContactPoint();
@@ -59,6 +59,16 @@ export class BirdSpawnSystem {
           renderedContactX: contact?.x,
           renderedContactY: contact?.y,
           contactError: contact ? Math.hypot(contact.x - bird.x, contact.y - bird.y) : undefined,
+          mapDepth: bird.perspective.mapDepth,
+          baseScale: bird.perspective.baseScale,
+          perspectiveMultiplier: bird.perspective.perspectiveMultiplier,
+          finalScale: bird.scaleX,
+          displayDepth: bird.depth,
+          hitboxWidth: bird.transformedHitbox.width,
+          hitboxHeight: bird.transformedHitbox.height,
+          movementSpeedPresentationFactor: bird.perspective.movementSpeedPresentationFactor,
+          audioDistance: bird.perspective.audioDistance,
+          shadowScale: bird.perspective.shadowScale * this.sceneMap.viewportScale(),
         });
         this.scene.events.emit('bird-prop-depth', { speciesId: bird.plan.speciesId, propId: cover.propId, depth: cover.depth, occlusion: cover.occlusion, relation: cover.relation });
       } else {
@@ -87,7 +97,9 @@ export class BirdSpawnSystem {
     const leaderPlan = plans[0];
     if (!leaderPlan) return;
     const query = { speciesId: leaderPlan.speciesId, birdFamily: definition.family };
-    const leader = this.sceneMap.sample(leaderPlan.surface, this.rng, query);
+    const leader = this.debugDepthTarget === undefined
+      ? this.sceneMap.sample(leaderPlan.surface, this.rng, query)
+      : this.sceneMap.sampleAtDepth(leaderPlan.surface, this.debugDepthTarget, this.rng, query);
     if (!leader) {
       if (import.meta.env.DEV) throw new Error(`${leaderPlan.speciesId}/${leaderPlan.initialState} has no visible mapped ${leaderPlan.surface} region.`);
       return;
@@ -108,17 +120,8 @@ export class BirdSpawnSystem {
         plan.surface,
         plan.surface === 'lowBranch' ? placement.regionId : undefined,
       );
-      const bird = new BirdEntity(this.scene, plan, definition, placement.worldX, placement.worldY, profile.speciesId === 'spectacled', {
-        regionId: placement.regionId,
-        normalizedX: placement.point.x,
-        normalizedY: placement.point.y,
-        scale: placement.worldScale,
-        authoredScale: placement.scale,
-        displayDepth: placement.displayDepth,
-        depth: placement.depth,
-        occluded: placement.occluded,
-      });
-      const cover = this.sceneProps.resolveActor(placement.point, placement.displayDepth, 'bird');
+      const bird = new BirdEntity(this.scene, this.locationId, plan, definition, placement.worldX, placement.worldY, profile.speciesId === 'spectacled', this.toBirdPlacement(placement));
+      const cover = this.sceneProps.resolveActor(placement.point, bird.mappedDisplayDepth, 'bird', bird.perspective.mapDepth);
       bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
       if (import.meta.env.DEV) bird.assertContactAt(placement.worldX, placement.worldY);
       this.birds.push(bird);
@@ -129,29 +132,32 @@ export class BirdSpawnSystem {
 
   resize() {
     for (const bird of this.birds) {
+      bird.relayoutViewportScale(this.sceneMap.viewportScale());
       const pendingLanding = bird.pendingLandingAnchor;
       if (pendingLanding) {
         const landingWorld = this.sceneMap.toWorld(pendingLanding);
-        bird.relayoutLandingTarget(landingWorld.x, landingWorld.y, this.sceneMap.worldObjectScale(pendingLanding.authoredScale));
+        bird.relayoutLandingTarget(landingWorld.x, landingWorld.y, this.sceneMap.viewportScale());
       }
       if (!bird.isSurfaceBound) continue;
-      const world = this.sceneMap.toWorld(bird.normalizedAnchor);
-      bird.reanchor(world.x, world.y, bird.normalizedAnchor.x, bird.normalizedAnchor.y, this.sceneMap.worldObjectScale(bird.authoredSceneScale));
-      const cover = this.sceneProps.resolveActor(bird.normalizedAnchor, bird.mappedDisplayDepth, 'bird');
+      const projected = this.sceneMap.project(bird.normalizedAnchor, bird.sceneRegionId);
+      if (!projected) continue;
+      bird.reanchor(projected.worldX, projected.worldY, this.toBirdPlacement(projected));
+      const cover = this.sceneProps.resolveActor(bird.normalizedAnchor, bird.mappedDisplayDepth, 'bird', bird.perspective.mapDepth);
       bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
-      if (import.meta.env.DEV) bird.assertContactAt(world.x, world.y);
-      this.scene.events.emit('scene-map-selected', { sceneRegionId: bird.sceneRegionId, surface: bird.plan.surface, sceneDepth: bird.sceneDepth, worldX: world.x, worldY: world.y });
+      if (import.meta.env.DEV) bird.assertContactAt(projected.worldX, projected.worldY);
+      this.scene.events.emit('scene-map-selected', { sceneRegionId: bird.sceneRegionId, surface: bird.plan.surface, sceneDepth: bird.sceneDepth, worldX: projected.worldX, worldY: projected.worldY });
     }
   }
 
   private toBirdPlacement(placement: WorldScenePoint): BirdScenePlacement & { readonly worldX: number; readonly worldY: number } {
+    const region = this.sceneMap.perspectiveRegion(placement.regionId);
+    if (!region) throw new Error(`Missing perspective region ${placement.regionId}.`);
     return {
       regionId: placement.regionId,
+      region,
       normalizedX: placement.point.x,
       normalizedY: placement.point.y,
-      scale: placement.worldScale,
-      authoredScale: placement.scale,
-      displayDepth: placement.displayDepth,
+      viewportScale: this.sceneMap.viewportScale(),
       depth: placement.depth,
       occluded: placement.occluded,
       worldX: placement.worldX,
@@ -164,7 +170,10 @@ export class BirdSpawnSystem {
     const speciesId = params.get('debugBirdSpecies');
     const surface = params.get('debugBirdSurface') as BirdSurface | null;
     const state = params.get('debugBirdState') as BirdState | null;
-    if (!speciesId && !surface && !state) return;
+    const depth = params.get('debugBirdDepth');
+    if (depth === 'near') this.debugDepthTarget = .85;
+    else if (depth === 'far') this.debugDepthTarget = .15;
+    if (!speciesId && !surface && !state && !depth) return;
     this.profiles = this.profiles
       .filter((profile) => !speciesId || profile.speciesId === speciesId)
       .map((profile) => ({

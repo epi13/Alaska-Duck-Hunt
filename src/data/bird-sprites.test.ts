@@ -16,6 +16,8 @@ describe('bird sprite atlas manifest', () => {
       expect(sprite.imagePath).toBe(`assets/birds/${sprite.speciesId}/atlas.png`);
       expect(sprite.atlasPath).toBe(`assets/birds/${sprite.speciesId}/atlas.json`);
       expect(sprite.previewPath).toBe(`assets/birds/${sprite.speciesId}/preview.png`);
+      expect(sprite.baseScale).toBeGreaterThan(0);
+      expect(Object.values(sprite.visuals).every((visual) => visual && visual.scaleModifier > 0)).toBe(true);
       expect(sprite.animations.flying?.frames.length).toBeGreaterThanOrEqual(3);
       expect(sprite.targetableStates).toContain('flying');
       expect(birdSpriteBySpecies.get(sprite.speciesId)).toBe(sprite);

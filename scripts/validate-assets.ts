@@ -67,7 +67,8 @@ for (const id of birdIds) {
 
   const definition = birdSprites.find((entry) => entry.speciesId === id)!;
   if (definition.imagePath !== `assets/birds/${id}/atlas.png` || definition.atlasPath !== `assets/birds/${id}/atlas.json`) throw new Error(`${id} runtime paths do not match the production atlas.`);
-  for (const [state, visual] of Object.entries(definition.visuals)) if (!visual || visual.hitbox[0] <= 0 || visual.hitbox[1] <= 0 || visual.occlusion < 0 || visual.occlusion > 1) throw new Error(`${id}/${state} has invalid state-specific visual metadata.`);
+  if (definition.baseScale <= 0) throw new Error(`${id} has an invalid biological base scale.`);
+  for (const [state, visual] of Object.entries(definition.visuals)) if (!visual || visual.scaleModifier <= 0 || visual.hitbox[0] <= 0 || visual.hitbox[1] <= 0 || visual.occlusion < 0 || visual.occlusion > 1) throw new Error(`${id}/${state} has invalid state-specific visual metadata.`);
 
   const behavior = birdBehaviorBySpecies.get(id);
   if (!behavior) throw new Error(`${id} has no behavior profile.`);

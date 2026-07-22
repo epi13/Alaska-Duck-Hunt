@@ -11,7 +11,7 @@ export interface BirdAnimationDefinition {
 }
 
 export interface BirdStateVisual {
-  scale: number;
+  scaleModifier: number;
   origin: readonly [number, number];
   hitbox: readonly [number, number];
   occlusion: number;
@@ -29,6 +29,7 @@ export interface BirdSpriteDefinition {
   authoredFacing: AuthoredFacing;
   variants: readonly [string, string];
   frameSize: number;
+  baseScale: number;
   animations: Readonly<Partial<Record<BirdState, BirdAnimationDefinition>>>;
   visuals: Readonly<Partial<Record<BirdState, BirdStateVisual>>>;
   targetableStates: readonly BirdState[];
@@ -56,8 +57,8 @@ const animations: BirdSpriteDefinition['animations'] = {
   falling: anim(['falling', 'hit'], 5),
 };
 
-function stateVisuals(scale: number, crane = false): BirdSpriteDefinition['visuals'] {
-  const groundScale = crane ? scale * 1.06 : scale;
+function stateVisuals(crane = false): BirdSpriteDefinition['visuals'] {
+  const groundScaleModifier = crane ? 1.06 : 1;
   const contact = {
     feet: { x: .5, y: crane ? .87 : .79 },
     belly: { x: .5, y: crane ? .8 : .72 },
@@ -68,21 +69,21 @@ function stateVisuals(scale: number, crane = false): BirdSpriteDefinition['visua
   } as const satisfies Record<SpriteContactType, NormalizedPoint>;
   const contacts = (...types: readonly SpriteContactType[]) => Object.fromEntries(types.map((type) => [type, contact[type]])) as BirdStateVisual['contacts'];
   const surfaceContacts = contacts('feet', 'belly', 'waterline', 'branchGrip');
-  const make = (value: number, hitbox: readonly [number, number], occlusion: number, depth: number, stateContacts: BirdStateVisual['contacts']): BirdStateVisual => ({ scale: value, origin: [0.5, 0.72], hitbox, occlusion, depth, contacts: stateContacts });
+  const make = (scaleModifier: number, hitbox: readonly [number, number], occlusion: number, depth: number, stateContacts: BirdStateVisual['contacts']): BirdStateVisual => ({ scaleModifier, origin: [0.5, 0.72], hitbox, occlusion, depth, contacts: stateContacts });
   return {
-    concealed: make(groundScale, crane ? [62, 72] : [54, 38], 0.82, 32, contacts('concealedBaseline')),
-    resting: make(groundScale, crane ? [70, 112] : [66, 44], 0.12, 42, surfaceContacts),
-    foraging: make(groundScale, crane ? [82, 104] : [68, 45], 0.18, 42, contacts('belly')),
-    walking: make(groundScale, crane ? [72, 118] : [62, 48], 0.1, 42, contacts('feet')),
-    swimming: make(scale, [68, 42], 0.18, 42, contacts('waterline')), diving: make(scale, [58, 48], 0.35, 40, contacts('waterline')),
-    perched: make(scale, [58, 52], 0.2, 45, contacts('branchGrip')), alert: make(groundScale, crane ? [68, 130] : [62, 54], 0.08, 45, surfaceContacts),
-    revealing: make(groundScale, [76, 122], 0.55, 44, contacts('concealedBaseline')), standingBonus: make(groundScale, [76, 136], 0.03, 46, contacts('feet')),
-    preTakeoff: make(scale, [70, 58], 0.04, 47, surfaceContacts), takeoff: make(scale, [76, 70], 0, 50, contacts('airborneCenter')),
-    flying: make(scale, crane ? [98, 65] : [82, 55], 0, 50, contacts('airborneCenter')), distant: make(scale * 0.72, [58, 40], 0, 25, contacts('airborneCenter')),
-    banking: make(scale, [78, 62], 0, 51, contacts('airborneCenter')), climbing: make(scale, [76, 64], 0, 51, contacts('airborneCenter')),
-    descending: make(scale, [76, 60], 0, 49, contacts('airborneCenter')), landing: make(scale, [78, 62], 0.05, 46, surfaceContacts),
-    settled: make(groundScale, [64, 44], 0.18, 42, surfaceContacts), returning: make(scale * 0.86, [70, 50], 0, 35, contacts('airborneCenter')),
-    hit: make(scale, [70, 62], 0, 52, contacts('airborneCenter')), falling: make(scale, [64, 68], 0, 52, contacts('airborneCenter')),
+    concealed: make(groundScaleModifier, crane ? [62, 72] : [54, 38], 0.82, 32, contacts('concealedBaseline')),
+    resting: make(groundScaleModifier, crane ? [70, 112] : [66, 44], 0.12, 42, surfaceContacts),
+    foraging: make(groundScaleModifier, crane ? [82, 104] : [68, 45], 0.18, 42, contacts('belly')),
+    walking: make(groundScaleModifier, crane ? [72, 118] : [62, 48], 0.1, 42, contacts('feet')),
+    swimming: make(1, [68, 42], 0.18, 42, contacts('waterline')), diving: make(1, [58, 48], 0.35, 40, contacts('waterline')),
+    perched: make(1, [58, 52], 0.2, 45, contacts('branchGrip')), alert: make(groundScaleModifier, crane ? [68, 130] : [62, 54], 0.08, 45, surfaceContacts),
+    revealing: make(groundScaleModifier, [76, 122], 0.55, 44, contacts('concealedBaseline')), standingBonus: make(groundScaleModifier, [76, 136], 0.03, 46, contacts('feet')),
+    preTakeoff: make(1, [70, 58], 0.04, 47, surfaceContacts), takeoff: make(1, [76, 70], 0, 50, contacts('airborneCenter')),
+    flying: make(1, crane ? [98, 65] : [82, 55], 0, 50, contacts('airborneCenter')), distant: make(1, [58, 40], 0, 25, contacts('airborneCenter')),
+    banking: make(1, [78, 62], 0, 51, contacts('airborneCenter')), climbing: make(1, [76, 64], 0, 51, contacts('airborneCenter')),
+    descending: make(1, [76, 60], 0, 49, contacts('airborneCenter')), landing: make(1, [78, 62], 0.05, 46, surfaceContacts),
+    settled: make(groundScaleModifier, [64, 44], 0.18, 42, surfaceContacts), returning: make(1, [70, 50], 0, 35, contacts('airborneCenter')),
+    hit: make(1, [70, 62], 0, 52, contacts('airborneCenter')), falling: make(1, [64, 68], 0, 52, contacts('airborneCenter')),
   };
 }
 
@@ -107,8 +108,9 @@ export const birdSprites: readonly BirdSpriteDefinition[] = rows.map(([speciesId
   authoredFacing,
   variants,
   frameSize: speciesId === 'crane' ? 192 : 128,
+  baseScale: scale,
   animations,
-  visuals: stateVisuals(scale, speciesId === 'crane'),
+  visuals: stateVisuals(speciesId === 'crane'),
   targetableStates,
 }));
 

@@ -1,8 +1,10 @@
 import type { BirdSurface } from '../core/birds/bird-plan';
-import type { DogPatrolPath, NormalizedPoint, SceneArea, SceneMap, SceneRegion } from '../core/scenes/scene-map';
+import type { DogPatrolPath, NormalizedPoint, SceneArea, SceneDepthPoint, SceneMap, SceneRegion } from '../core/scenes/scene-map';
 
 type Pair = readonly [number, number];
+type DepthTriple = readonly [number, number, number];
 const points = (pairs: readonly Pair[]): NormalizedPoint[] => pairs.map(([x, y]) => ({ x, y }));
+const depthPoints = (triples: readonly DepthTriple[]): SceneDepthPoint[] => triples.map(([x, y, depth]) => ({ x, y, depth }));
 const poly = (
   id: string,
   surface: BirdSurface,
@@ -21,8 +23,11 @@ const path = (
   objectScale: readonly [number, number],
   options: Partial<Pick<SceneRegion, 'anchorHeight' | 'birdFamilies' | 'species' | 'occludedBy'>> = {},
 ): SceneRegion => ({ id, surface, geometry: { kind: 'path', points: points(pairs) }, depth, displayDepth, objectScale, ...options });
-const patrol = (id: string, pairs: readonly Pair[], displayDepth = 58, objectScale: readonly [number, number] = [0.72, 0.96]): DogPatrolPath =>
-  ({ id, points: points(pairs), displayDepth, objectScale });
+const patrol = (id: string, triples: readonly DepthTriple[], displayDepth = 58, objectScale: readonly [number, number] = [0.72, 0.96]): DogPatrolPath => {
+  const authoredPoints = depthPoints(triples);
+  const depths = authoredPoints.map(({ depth }) => depth);
+  return { id, points: authoredPoints, depth: [Math.min(...depths), Math.max(...depths)], displayDepth, objectScale };
+};
 const area = (id: string, pairs: readonly Pair[], displayDepth?: number): SceneArea =>
   ({ id, polygon: points(pairs), ...(displayDepth === undefined ? {} : { displayDepth }) });
 const scene = (
@@ -43,7 +48,7 @@ export const sceneMaps = [
     poly('matsu-tall-meadow', 'tallGrass', [[.5,.79],[.99,.75],[.99,.95],[.64,.94]], [.7,.94], 55, [.88,1.12]),
     poly('matsu-spruce-floor', 'forestFloor', [[0,.8],[.18,.79],[.29,.98],[0,.98]], [.75,.95], 54, [.9,1.12]),
     path('matsu-fallen-spruce', 'lowBranch', [[.02,.77],[.17,.79],[.31,.75],[.43,.79]], [.64,.75], 57, [.84,1.02], { birdFamilies: ['upland'] }),
-  ], [patrol('matsu-marsh-patrol', [[-.0,.91],[.16,.88],[.34,.9],[.53,.87],[.73,.9],[1,.87]])],
+  ], [patrol('matsu-marsh-patrol', [[-.0,.91,.84],[.16,.88,.68],[.34,.9,.79],[.53,.87,.61],[.73,.9,.87],[1,.87,.65]])],
   [area('matsu-sky', [[0,0],[1,0],[1,.57],[.72,.59],[.4,.54],[0,.61]])],
   [area('matsu-foreground-reeds', [[0,.88],[1,.86],[1,1],[0,1]], 72)]),
 
@@ -54,7 +59,7 @@ export const sceneMaps = [
     poly('cook-main-mudflat', 'mudflat', [[0,.67],[.2,.73],[.48,.72],[.72,.77],[1,.73],[1,.88],[.72,.85],[.42,.88],[.14,.83],[0,.86]], [.62,.86], 48, [.8,1.06]),
     poly('cook-saltmarsh', 'marshGrass', [[.08,.77],[.34,.78],[.47,.97],[.04,.96]], [.72,.96], 53, [.9,1.13]),
     poly('cook-high-grass', 'tallGrass', [[.52,.78],[1,.76],[1,.98],[.61,.96]], [.72,.97], 55, [.9,1.14]),
-  ], [patrol('cook-mudflat-patrol', [[0,.88],[.18,.86],[.36,.89],[.55,.86],[.75,.89],[1,.86]])],
+  ], [patrol('cook-mudflat-patrol', [[0,.88,.76],[.18,.86,.62],[.36,.89,.82],[.55,.86,.64],[.75,.89,.86],[1,.86,.66]])],
   [area('cook-sky', [[0,0],[1,0],[1,.52],[.78,.55],[.48,.49],[0,.52]])],
   [area('cook-foreground-grass', [[0,.9],[.22,.85],[.45,.94],[.75,.89],[1,.91],[1,1],[0,1]], 72)]),
 
@@ -67,7 +72,7 @@ export const sceneMaps = [
     poly('copper-sedge-islands', 'marshGrass', [[.49,.71],[.99,.68],[1,.89],[.77,.85],[.61,.9]], [.67,.9], 52, [.86,1.1]),
     poly('copper-delta-grass', 'tallGrass', [[0,.78],[.49,.77],[.62,.98],[0,.98]], [.74,.97], 55, [.9,1.14]),
     poly('copper-dry-tundra', 'tundraGround', [[.58,.79],[1,.77],[1,.98],[.66,.97]], [.76,.97], 54, [.9,1.14]),
-  ], [patrol('copper-sedge-patrol', [[0,.91],[.17,.88],[.37,.9],[.56,.87],[.75,.91],[1,.88]])],
+  ], [patrol('copper-sedge-patrol', [[0,.91,.88],[.17,.88,.66],[.37,.9,.83],[.56,.87,.59],[.75,.91,.91],[1,.88,.69]])],
   [area('copper-sky', [[0,0],[1,0],[1,.53],[.76,.55],[.53,.49],[.28,.54],[0,.5]])],
   [area('copper-foreground-sedge', [[0,.88],[.28,.86],[.47,.92],[.69,.88],[1,.9],[1,1],[0,1]], 72)]),
 
@@ -80,7 +85,7 @@ export const sceneMaps = [
     poly('yk-sedge', 'marshGrass', [[.48,.72],[1,.69],[1,.9],[.74,.86],[.6,.91]], [.68,.91], 52, [.86,1.11]),
     poly('yk-high-grass', 'tallGrass', [[0,.78],[.5,.77],[.61,.98],[0,.98]], [.74,.97], 55, [.9,1.14]),
     poly('yk-tundra-bench', 'tundraGround', [[.56,.8],[1,.78],[1,.98],[.64,.97]], [.77,.97], 54, [.91,1.14]),
-  ], [patrol('yk-tundra-patrol', [[0,.91],[.19,.88],[.38,.91],[.58,.88],[.77,.91],[1,.89]])],
+  ], [patrol('yk-tundra-patrol', [[0,.91,.86],[.19,.88,.67],[.38,.91,.89],[.58,.88,.64],[.77,.91,.9],[1,.89,.71]])],
   [area('yk-sky', [[0,0],[1,0],[1,.52],[.72,.54],[.45,.5],[0,.52]])],
   [area('yk-foreground-tundra', [[0,.89],[.25,.86],[.46,.93],[.71,.88],[1,.91],[1,1],[0,1]], 72)]),
 
@@ -94,7 +99,7 @@ export const sceneMaps = [
     poly('interior-spruce-floor', 'forestFloor', [[0,.67],[.38,.7],[.46,.98],[0,.98]], [.62,.97], 54, [.82,1.15]),
     poly('interior-dry-floor', 'tundraGround', [[.14,.78],[.56,.79],[.63,.98],[.1,.98]], [.75,.97], 54, [.9,1.14]),
     path('interior-fallen-trunk', 'lowBranch', [[0,.76],[.13,.78],[.27,.75],[.4,.8]], [.65,.78], 58, [.84,1.04], { birdFamilies: ['upland'] }),
-  ], [patrol('interior-floor-patrol', [[0,.9],[.17,.87],[.34,.91],[.53,.88],[.72,.91],[1,.88]])],
+  ], [patrol('interior-floor-patrol', [[0,.9,.82],[.17,.87,.56],[.34,.91,.88],[.53,.88,.65],[.72,.91,.91],[1,.88,.68]])],
   [area('interior-sky', [[0,0],[1,0],[1,.5],[.72,.54],[.46,.48],[.2,.52],[0,.48]])],
   [area('interior-foreground-brush', [[0,.86],[.28,.85],[.5,.92],[.75,.87],[1,.9],[1,1],[0,1]], 73)]),
 
@@ -108,7 +113,7 @@ export const sceneMaps = [
     poly('arctic-tussocks', 'tallGrass', [[0,.75],[.5,.75],[.61,.98],[0,.98]], [.71,.97], 55, [.88,1.14]),
     poly('arctic-tundra-terrace', 'tundraGround', [[.53,.77],[1,.75],[1,.98],[.62,.97]], [.74,.97], 54, [.89,1.14]),
     poly('arctic-snow-patches', 'snowGround', [[.05,.77],[.22,.74],[.32,.83],[.18,.88],[.04,.85]], [.72,.87], 55, [.88,1.06], { birdFamilies: ['upland'] }),
-  ], [patrol('arctic-tussock-patrol', [[0,.9],[.2,.87],[.39,.9],[.58,.87],[.78,.9],[1,.88]])],
+  ], [patrol('arctic-tussock-patrol', [[0,.9,.84],[.2,.87,.61],[.39,.9,.86],[.58,.87,.58],[.78,.9,.88],[1,.88,.66]])],
   [area('arctic-sky', [[0,0],[1,0],[1,.48],[.73,.5],[.48,.46],[.23,.5],[0,.47]])],
   [area('arctic-foreground-willow', [[0,.88],[.23,.85],[.45,.92],[.7,.87],[1,.9],[1,1],[0,1]], 72)]),
 
@@ -120,7 +125,7 @@ export const sceneMaps = [
     poly('aleutian-coastal-meadow', 'tundraGround', [[.3,.72],[.71,.73],[.76,.97],[.23,.98]], [.69,.97], 54, [.87,1.14]),
     poly('aleutian-coastal-grass', 'marshGrass', [[0,.74],[.35,.72],[.4,.98],[0,.98]], [.7,.97], 55, [.88,1.14]),
     path('aleutian-driftwood-perch', 'lowBranch', [[.66,.83],[.79,.78],[.91,.82]], [.75,.84], 59, [.91,1.08], { birdFamilies: ['upland'] }),
-  ], [patrol('aleutian-rock-patrol', [[0,.89],[.14,.86],[.31,.9],[.49,.86],[.67,.9],[.84,.85],[1,.89]], 60, [.76,1])],
+  ], [patrol('aleutian-rock-patrol', [[0,.89,.81],[.14,.86,.57],[.31,.9,.86],[.49,.86,.51],[.67,.9,.9],[.84,.85,.46],[1,.89,.83]], 60, [.76,1])],
   [area('aleutian-sky', [[0,0],[1,0],[1,.39],[.73,.43],[.5,.37],[.25,.41],[0,.37]])],
   [area('aleutian-foreground-rocks', [[0,.85],[.23,.82],[.43,.91],[.68,.84],[1,.88],[1,1],[0,1]], 74)]),
 
@@ -133,7 +138,7 @@ export const sceneMaps = [
     poly('southeast-estuary-grass', 'marshGrass', [[.15,.71],[.47,.73],[.55,.95],[.12,.97]], [.68,.96], 54, [.86,1.14]),
     poly('southeast-rainforest-floor', 'forestFloor', [[0,.59],[.28,.62],[.38,.98],[0,.98]], [.54,.97], 55, [.75,1.15]),
     path('southeast-low-hemlock', 'lowBranch', [[0,.66],[.13,.63],[.25,.69],[.38,.65]], [.55,.69], 59, [.76,.96], { birdFamilies: ['upland'] }),
-  ], [patrol('southeast-bank-patrol', [[0,.9],[.16,.86],[.34,.9],[.52,.87],[.7,.91],[.86,.86],[1,.89]])],
+  ], [patrol('southeast-bank-patrol', [[0,.9,.84],[.16,.86,.52],[.34,.9,.85],[.52,.87,.61],[.7,.91,.91],[.86,.86,.49],[1,.89,.79]])],
   [area('southeast-sky', [[0,0],[1,0],[1,.43],[.77,.47],[.52,.4],[.26,.46],[0,.4]])],
   [area('southeast-foreground-ferns', [[0,.84],[.2,.82],[.42,.92],[.7,.85],[1,.89],[1,1],[0,1]], 74)]),
 
@@ -147,7 +152,7 @@ export const sceneMaps = [
     poly('tundra-cotton-grass', 'tallGrass', [[0,.75],[.51,.75],[.61,.98],[0,.98]], [.71,.97], 55, [.88,1.14]),
     poly('tundra-hummocks', 'tundraGround', [[.52,.77],[1,.75],[1,.98],[.62,.97]], [.74,.97], 54, [.89,1.14]),
     poly('tundra-lingering-snow', 'snowGround', [[.04,.77],[.2,.74],[.31,.83],[.17,.88],[.03,.85]], [.72,.87], 55, [.87,1.06], { birdFamilies: ['upland'] }),
-  ], [patrol('tundra-hummock-patrol', [[0,.9],[.2,.87],[.39,.9],[.58,.87],[.78,.9],[1,.88]])],
+  ], [patrol('tundra-hummock-patrol', [[0,.9,.83],[.2,.87,.59],[.39,.9,.86],[.58,.87,.55],[.78,.9,.89],[1,.88,.64]])],
   [area('tundra-sky', [[0,0],[1,0],[1,.46],[.75,.49],[.49,.44],[.23,.49],[0,.45]])],
   [area('tundra-foreground-lichen', [[0,.88],[.23,.85],[.46,.92],[.71,.87],[1,.9],[1,1],[0,1]], 72)]),
 
@@ -155,7 +160,7 @@ export const sceneMaps = [
     poly('alpine-tundra-slope', 'tundraGround', [[0,.55],[.2,.5],[.4,.58],[.58,.49],[.78,.57],[1,.48],[1,.98],[0,.98]], [.45,.97], 53, [.67,1.15]),
     poly('alpine-snowfields', 'snowGround', [[.13,.53],[.31,.48],[.42,.57],[.31,.68],[.12,.65]], [.46,.68], 55, [.68,.94], { birdFamilies: ['upland'] }),
     poly('alpine-rock-scree', 'rockyCoast', [[.42,.57],[.67,.48],[.86,.59],[.8,.84],[.52,.81]], [.51,.84], 56, [.72,1.06]),
-  ], [patrol('alpine-scree-patrol', [[0,.88],[.16,.83],[.32,.87],[.49,.81],[.66,.86],[.83,.82],[1,.86]], 59, [.72,1])],
+  ], [patrol('alpine-scree-patrol', [[0,.88,.78],[.16,.83,.43],[.32,.87,.72],[.49,.81,.34],[.66,.86,.68],[.83,.82,.39],[1,.86,.74]], 59, [.72,1])],
   [area('alpine-sky', [[0,0],[1,0],[1,.38],[.76,.42],[.5,.36],[.25,.42],[0,.37]])],
   [area('alpine-foreground-rocks', [[0,.87],[.22,.82],[.45,.91],[.7,.84],[1,.88],[1,1],[0,1]], 73)]),
 
@@ -165,7 +170,7 @@ export const sceneMaps = [
     poly('willow-scrub-floor', 'forestFloor', [[0,.7],[.27,.65],[.38,.98],[0,.98]], [.65,.97], 55, [.82,1.15]),
     path('willow-branch-left', 'lowBranch', [[.02,.67],[.13,.59],[.25,.69],[.38,.62]], [.52,.7], 59, [.72,.96], { birdFamilies: ['upland'] }),
     path('willow-branch-right', 'lowBranch', [[.61,.66],[.74,.59],[.87,.68],[.98,.62]], [.53,.7], 59, [.73,.97], { birdFamilies: ['upland'] }),
-  ], [patrol('willow-snow-patrol', [[0,.9],[.17,.84],[.34,.89],[.51,.83],[.68,.88],[.84,.84],[1,.88]])],
+  ], [patrol('willow-snow-patrol', [[0,.9,.85],[.17,.84,.44],[.34,.89,.78],[.51,.83,.38],[.68,.88,.73],[.84,.84,.46],[1,.88,.79]])],
   [area('willow-sky', [[0,0],[1,0],[1,.39],[.76,.43],[.49,.37],[.24,.43],[0,.38]])],
   [area('willow-foreground-brush', [[0,.85],[.2,.81],[.43,.92],[.7,.83],[1,.88],[1,1],[0,1]], 74)]),
 
@@ -178,7 +183,7 @@ export const sceneMaps = [
     poly('river-marsh-bench', 'marshGrass', [[.48,.71],[1,.68],[1,.89],[.73,.85],[.59,.9]], [.67,.9], 52, [.85,1.1]),
     poly('river-tall-grass', 'tallGrass', [[0,.76],[.51,.76],[.61,.98],[0,.98]], [.72,.97], 55, [.89,1.14]),
     poly('river-dry-bench', 'tundraGround', [[.53,.78],[1,.76],[1,.98],[.62,.97]], [.75,.97], 54, [.9,1.14]),
-  ], [patrol('river-bank-patrol', [[0,.9],[.19,.87],[.38,.91],[.57,.87],[.77,.91],[1,.88]])],
+  ], [patrol('river-bank-patrol', [[0,.9,.84],[.19,.87,.61],[.38,.91,.9],[.57,.87,.57],[.77,.91,.91],[1,.88,.67]])],
   [area('river-sky', [[0,0],[1,0],[1,.48],[.74,.51],[.49,.46],[.23,.51],[0,.47]])],
   [area('river-foreground-grass', [[0,.88],[.24,.85],[.46,.93],[.71,.87],[1,.9],[1,1],[0,1]], 72)]),
 ] as const satisfies readonly SceneMap[];

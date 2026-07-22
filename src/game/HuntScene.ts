@@ -113,7 +113,7 @@ export class HuntScene extends Phaser.Scene {
       return;
     }
     const scoring = birdScoringBySpecies.get(bird.plan.speciesId);
-    const result = scoreBird({ speciesId: bird.plan.speciesId, state: scoredState, distance: Math.max(0, Math.min(1, 1 - bird.scale / 1.2)), speedRatio: bird.plan.speed / 220, combo: this.combo });
+    const result = scoreBird({ speciesId: bird.plan.speciesId, state: scoredState, distance: bird.audioDistance, speedRatio: bird.plan.speed / 220, combo: this.combo });
     if (scoring?.role === 'protected') {
       this.combo = 0;
       this.score = Math.max(0, this.score - result.protectedPenalty);

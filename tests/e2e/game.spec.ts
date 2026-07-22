@@ -257,6 +257,70 @@ test('anchors water, ground, snow, rock, branch, and tall-grass starts to semant
   }
 });
 
+test('renders the same animals smaller in far authored depth lanes across three locations', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const scenarios = [
+    { id: 'matsu', location: 0, species: 'mallard', surface: 'shallowWater', state: 'swimming' },
+    { id: 'interior', location: 4, species: 'grouse', surface: 'forestFloor', state: 'walking' },
+    { id: 'alpine', location: 9, species: 'ptarmigan', surface: 'tundraGround', state: 'walking' },
+  ];
+  for (const scenario of scenarios) {
+    const observations: Record<'far' | 'near', Record<string, number>> = { far: {}, near: {} };
+    for (const lane of ['far', 'near'] as const) {
+      const query = new URLSearchParams({
+        seed: `perspective-${scenario.id}`,
+        debugSceneMap: '1',
+        debugBirdSpecies: scenario.species,
+        debugBirdSurface: scenario.surface,
+        debugBirdState: scenario.state,
+        debugBirdDepth: lane,
+        debugDogDepth: lane,
+        debugFreezeAnimals: '1',
+      });
+      await page.goto(`/?${query}`);
+      await enterMenu(page);
+      await startHunt(page, scenario.location);
+      const surface = page.locator('#aim-layer');
+      await expect(surface).toHaveAttribute('data-contact-species', scenario.species);
+      await expect(surface).toHaveAttribute('data-contact-error', '0.000');
+      await expect(surface).toHaveAttribute('data-dog-contact-error', '0.000');
+      const attributes = [
+        'data-bird-map-depth', 'data-bird-base-scale', 'data-bird-perspective-multiplier', 'data-bird-final-scale',
+        'data-bird-perspective-display-depth', 'data-bird-hitbox-width', 'data-bird-hitbox-height',
+        'data-dog-map-depth', 'data-dog-perspective-multiplier', 'data-dog-final-scale', 'data-dog-hitbox-width',
+      ];
+      for (const attribute of attributes) {
+        await expect(surface).toHaveAttribute(attribute, /[0-9]+\.[0-9]+/);
+      }
+      observations[lane] = await surface.evaluate((element, names) => Object.fromEntries(names.map((name) => [name, Number(element.getAttribute(name))])), attributes);
+      await page.screenshot({ path: testInfo.outputPath(`perspective-${scenario.id}-${lane}.png`) });
+    }
+    expect(observations.near['data-bird-map-depth']).toBeGreaterThan(observations.far['data-bird-map-depth']!);
+    expect(observations.near['data-bird-perspective-multiplier']).toBeGreaterThan(observations.far['data-bird-perspective-multiplier']!);
+    expect(observations.near['data-bird-final-scale']).toBeGreaterThan(observations.far['data-bird-final-scale']!);
+    expect(observations.near['data-bird-hitbox-width']).toBeGreaterThan(observations.far['data-bird-hitbox-width']!);
+    expect(observations.near['data-dog-map-depth']).toBeGreaterThan(observations.far['data-dog-map-depth']!);
+    expect(observations.near['data-dog-perspective-multiplier']).toBeGreaterThan(observations.far['data-dog-perspective-multiplier']!);
+    expect(observations.near['data-dog-final-scale']).toBeGreaterThan(observations.far['data-dog-final-scale']!);
+    expect(observations.near['data-dog-hitbox-width']).toBeGreaterThan(observations.far['data-dog-hitbox-width']!);
+  }
+});
+
+test('perspective depth and contact anchoring remain stable through tablet resize', async ({ page }) => {
+  await page.goto('/?seed=perspective-resize&debugBirdSpecies=grouse&debugBirdSurface=forestFloor&debugBirdState=walking&debugBirdDepth=near');
+  await enterMenu(page);
+  await startHunt(page, 4);
+  const surface = page.locator('#aim-layer');
+  await expect(surface).toHaveAttribute('data-contact-species', 'grouse');
+  const depth = await surface.getAttribute('data-bird-map-depth');
+  const multiplier = await surface.getAttribute('data-bird-perspective-multiplier');
+  await page.setViewportSize({ width: 820, height: 620 });
+  await expect(surface).toHaveAttribute('data-bird-map-depth', depth!);
+  await expect(surface).toHaveAttribute('data-bird-perspective-multiplier', multiplier!);
+  await expect(surface).toHaveAttribute('data-contact-error', '0.000');
+  await expect(surface).toHaveAttribute('data-bird-hitbox-width', /[0-9]+\.[0-9]+/);
+});
+
 test('field guide, manifest, and responsive mobile layout', async ({ page }) => {
   await page.locator('[data-go="guide"]').first().click();
   await expect(page.getByRole('heading', { name: 'FIELD GUIDE' })).toBeVisible();

@@ -6,6 +6,10 @@ export interface NormalizedPoint {
   readonly y: number;
 }
 
+export interface SceneDepthPoint extends NormalizedPoint {
+  readonly depth: number;
+}
+
 export type SceneGeometry =
   | { readonly kind: 'polygon'; readonly points: readonly NormalizedPoint[] }
   | { readonly kind: 'path'; readonly points: readonly NormalizedPoint[] };
@@ -31,7 +35,8 @@ export interface SceneArea {
 
 export interface DogPatrolPath {
   readonly id: string;
-  readonly points: readonly NormalizedPoint[];
+  readonly points: readonly SceneDepthPoint[];
+  readonly depth: readonly [number, number];
   readonly displayDepth: number;
   readonly objectScale: readonly [number, number];
 }
@@ -122,6 +127,22 @@ export function sampleScenePoint(
   return sampledPoint(map, region, point);
 }
 
+export function sampleScenePointNearDepth(
+  map: SceneMap,
+  surface: BirdSurface,
+  targetDepth: number,
+  rng: SeededRandom,
+  query: SceneMapQuery = {},
+): SampledScenePoint | undefined {
+  let best: SampledScenePoint | undefined;
+  for (let attempt = 0; attempt < 64; attempt += 1) {
+    const candidate = sampleScenePoint(map, surface, rng, query);
+    if (!candidate) continue;
+    if (!best || Math.abs(candidate.depth - targetDepth) < Math.abs(best.depth - targetDepth)) best = candidate;
+  }
+  return best;
+}
+
 export function projectScenePointNear(
   map: SceneMap,
   surface: BirdSurface,
@@ -141,7 +162,7 @@ export function projectScenePointNear(
 }
 
 function sampledPoint(map: SceneMap, region: SceneRegion, point: NormalizedPoint): SampledScenePoint {
-  const depth = interpolate(region.depth, point.y);
+  const depth = depthAtRegionPoint(region, point);
   const scale = interpolate(region.objectScale, depth);
   const occlusionAreaIds = map.foregroundOcclusionAreas
     .filter((area) => pointInPolygon(point, area.polygon))
@@ -156,6 +177,20 @@ function sampledPoint(map: SceneMap, region: SceneRegion, point: NormalizedPoint
     anchorHeight: region.anchorHeight ?? point.y,
     occlusionAreaIds: [...(region.occludedBy ?? []), ...occlusionAreaIds],
   };
+}
+
+export function scenePointForRegion(map: SceneMap, regionId: string, point: NormalizedPoint): SampledScenePoint | undefined {
+  const region = map.regions.find(({ id }) => id === regionId);
+  if (!region) return undefined;
+  return sampledPoint(map, region, projectOntoGeometry(point, region.geometry));
+}
+
+export function depthAtRegionPoint(region: SceneRegion, point: NormalizedPoint) {
+  const ys = region.geometry.points.map(({ y }) => y);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const localDepth = maxY - minY <= EPSILON ? .5 : (point.y - minY) / (maxY - minY);
+  return interpolate(region.depth, localDepth);
 }
 
 export function pointInPolygon(point: NormalizedPoint, polygon: readonly NormalizedPoint[]): boolean {
@@ -197,6 +232,30 @@ export function samplePathAt(path: readonly NormalizedPoint[], progress: number)
   return path[path.length - 1]!;
 }
 
+export function sampleDepthPathAt(path: readonly SceneDepthPoint[], progress: number): SceneDepthPoint {
+  if (!path.length) throw new RangeError('A depth path requires at least one point.');
+  if (path.length === 1) return path[0]!;
+  const lengths = path.slice(1).map((point, index) => distance(path[index]!, point));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  if (total <= EPSILON) return path[0]!;
+  let remaining = Math.min(1, Math.max(0, progress)) * total;
+  for (let index = 0; index < lengths.length; index += 1) {
+    const length = lengths[index]!;
+    if (remaining <= length || index === lengths.length - 1) {
+      const ratio = length <= EPSILON ? 0 : remaining / length;
+      const start = path[index]!;
+      const end = path[index + 1]!;
+      return {
+        x: start.x + (end.x - start.x) * ratio,
+        y: start.y + (end.y - start.y) * ratio,
+        depth: start.depth + (end.depth - start.depth) * ratio,
+      };
+    }
+    remaining -= length;
+  }
+  return path[path.length - 1]!;
+}
+
 export function validateSceneMap(map: SceneMap): readonly string[] {
   const errors: string[] = [];
   const ids = new Set<string>();
@@ -218,6 +277,9 @@ export function validateSceneMap(map: SceneMap): readonly string[] {
     register(path.id);
     if (path.points.length < 2) errors.push(`${path.id} requires at least two points.`);
     validatePoints(path.id, path.points, errors);
+    if (path.points.some(({ depth }) => !Number.isFinite(depth) || depth < 0 || depth > 1)) errors.push(`${path.id} contains an invalid authored depth.`);
+    if (path.depth[0] > path.depth[1] || path.points.some(({ depth }) => depth < path.depth[0] || depth > path.depth[1])) errors.push(`${path.id} has an invalid depth range.`);
+    if (path.objectScale[0] <= 0 || path.objectScale[0] > path.objectScale[1]) errors.push(`${path.id} has an invalid object scale range.`);
   }
   for (const area of [...map.noSpawnAreas, ...map.foregroundOcclusionAreas]) {
     register(area.id);
