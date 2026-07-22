@@ -171,6 +171,42 @@ test('seeded crane visibly reveals before its bonus window and flight', async ({
   await expect.poll(async () => surface.getAttribute('data-bird-state-history'), { timeout: 10_000 }).toMatch(/crane:revealing.*crane:standingBonus.*crane:preTakeoff.*crane:takeoff.*crane:flying/);
 });
 
+test('returning bird follows horizontal velocity through a circling reversal without flicker', async ({ page }, testInfo) => {
+  test.setTimeout(55_000);
+  await page.goto('/?seed=facing-return-qa&debugBirdSpecies=grouse&debugBirdSurface=forestFloor&debugBirdState=walking&debugBirdReturn=1');
+  await enterMenu(page);
+  await startHunt(page, 4);
+  const surface = page.locator('#aim-layer');
+  await expect(surface).toHaveAttribute('data-bird-canonical-facing', 'left');
+  await expect(surface).toHaveAttribute('data-bird-flight-profile', /localRelocation|circlingReturn/);
+  await expect.poll(async () => surface.getAttribute('data-bird-orientation-state'), { timeout: 40_000 }).toBe('returning');
+
+  const samples: { vx: number; facing: string; flip: string; profile: string }[] = [];
+  for (let index = 0; index < 76; index += 1) {
+    const sample = await surface.evaluate((element) => ({
+      state: element.getAttribute('data-bird-orientation-state'),
+      vx: Number(element.getAttribute('data-bird-actual-vx')),
+      facing: element.getAttribute('data-bird-facing') ?? '',
+      flip: element.getAttribute('data-bird-flip-x') ?? '',
+      profile: element.getAttribute('data-bird-flight-profile') ?? '',
+    }));
+    if (sample.state !== 'returning') break;
+    samples.push(sample);
+    await page.waitForTimeout(50);
+  }
+
+  const meaningful = samples.filter(({ vx }) => Math.abs(vx) >= 20);
+  expect(meaningful.some(({ vx }) => vx > 0)).toBe(true);
+  expect(meaningful.some(({ vx }) => vx < 0)).toBe(true);
+  const aligned = meaningful.filter(({ vx, facing }) => facing === (vx > 0 ? 'right' : 'left'));
+  expect(aligned.length / meaningful.length).toBeGreaterThan(.8);
+  expect(meaningful.every(({ facing, flip }) => flip === String(facing === 'right'))).toBe(true);
+  const facingTransitions = samples.slice(1).filter(({ facing }, index) => facing !== samples[index]?.facing).length;
+  expect(facingTransitions).toBeLessThanOrEqual(2);
+  expect(samples.every(({ profile }) => profile === 'circlingReturn')).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('grouse-circling-return-facing.png') });
+});
+
 test('scene-map debug overlay and telemetry survive a mobile resize', async ({ page }, testInfo) => {
   await page.goto('/?seed=scene-map-qa&debugSceneMap=1');
   await enterMenu(page);

@@ -294,6 +294,26 @@ function startHunt() {
         },
       );
       scene.events.on(
+        'bird-orientation',
+        ({ speciesId, state, actualVx, facing, flipX, canonicalFacing, flightProfile }: {
+          speciesId: string;
+          state: string;
+          actualVx: number;
+          facing: 'left' | 'right';
+          flipX: boolean;
+          canonicalFacing: 'left' | 'right';
+          flightProfile: string;
+        }) => {
+          aimLayer?.setAttribute('data-bird-orientation-species', speciesId);
+          aimLayer?.setAttribute('data-bird-orientation-state', state);
+          aimLayer?.setAttribute('data-bird-actual-vx', actualVx.toFixed(2));
+          aimLayer?.setAttribute('data-bird-facing', facing);
+          aimLayer?.setAttribute('data-bird-flip-x', String(flipX));
+          aimLayer?.setAttribute('data-bird-canonical-facing', canonicalFacing);
+          aimLayer?.setAttribute('data-bird-flight-profile', flightProfile);
+        },
+      );
+      scene.events.on(
         'dog-flush',
         ({ speciesId }: { speciesId: string }) => {
           aimLayer?.setAttribute('data-dog-flush', speciesId);

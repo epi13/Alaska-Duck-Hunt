@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { disturbanceDelay, flightVector, isTargetableState } from '../../core/birds/bird-behavior';
-import { shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
+import { createVelocityFacing, shouldFlipSprite, updateVelocityFacing, type BirdFacing, type VelocityFacingState } from '../../core/birds/bird-facing';
 import type { BirdPlan } from '../../core/birds/bird-plan';
 import { assertBirdPlacement, type SpriteContactType } from '../../core/birds/bird-placement';
 import { transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
@@ -33,6 +33,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   private landingTarget?: BirdScenePlacement & { readonly worldX: number; readonly worldY: number };
   private environmentalOcclusion = 0;
   private environmentalDepth?: number;
+  private facingState: VelocityFacingState;
+  private actualHorizontalVelocity = 0;
 
   constructor(scene: Phaser.Scene, plan: BirdPlan, definition: BirdSpriteDefinition, x: number, y: number, protectedBird: boolean, placement: BirdScenePlacement) {
     const variantIndex = Math.max(0, definition.variants.findIndex((variant) => plan.variant === variant));
@@ -45,6 +47,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     this.placement = placement;
     this.resolvedVariant = variant;
     this.state = plan.initialState;
+    this.facingState = createVelocityFacing(initialFacing(plan, this.state));
     this.stateSince = scene.time.now;
     scene.add.existing(this);
     this.applyStateVisual();
@@ -67,6 +70,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   get normalizedAnchor() { return { x: this.placement.normalizedX, y: this.placement.normalizedY }; }
   get authoredSceneScale() { return this.placement.authoredScale; }
   get mappedDisplayDepth() { return this.placement.displayDepth; }
+  get horizontalVelocity() { return this.actualHorizontalVelocity; }
+  get currentFacing() { return this.facingState.facing; }
   get isSurfaceBound() { return !['takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing', 'returning', 'hit', 'falling', 'escaped'].includes(this.state); }
   get needsLandingAnchor() { return this.state === 'descending' && !this.landingTarget; }
   get pendingLandingAnchor() {
@@ -164,6 +169,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
 
   updateBehavior(nowMs: number, deltaMs: number, width: number, height: number) {
     if (!this.active) return;
+    const previousX = this.x;
     if (this.pendingDisturbance !== undefined && nowMs >= this.pendingDisturbance) {
       this.pendingDisturbance = undefined;
       this.advance('disturbed');
@@ -224,6 +230,20 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       this.y += Math.sin(nowMs / 520 + this.plan.phase) * 0.08;
     }
 
+    const dtSeconds = deltaMs / 1_000;
+    this.actualHorizontalVelocity = dtSeconds > 0 ? (this.x - previousX) / dtSeconds : 0;
+    this.facingState = updateVelocityFacing(this.facingState, this.actualHorizontalVelocity, this.state, deltaMs);
+    this.applyFacing();
+    this.scene.events.emit('bird-orientation', {
+      speciesId: this.plan.speciesId,
+      state: this.state,
+      actualVx: this.actualHorizontalVelocity,
+      facing: this.facingState.facing,
+      flipX: this.flipX,
+      canonicalFacing: this.definition.canonicalFacing,
+      flightProfile: this.state === 'returning' ? this.returnPlan.flightProfile : this.plan.flightProfile,
+    });
+
     const outsideFlightBounds = this.x < -180 || this.x > width + 180 || this.y < -180;
     if (this.state === 'escaped' || (outsideFlightBounds && !this.plan.willLand)) this.destroy();
   }
@@ -263,13 +283,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   private applyFacing() {
-    let direction: FacingDirection = this.plan.idleDirection;
-    if (['preTakeoff', 'takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing'].includes(this.state)) {
-      direction = this.plan.direction;
-    } else if (this.state === 'returning') {
-      direction = this.returnPlan.direction;
-    }
-    this.setFlipX(shouldFlipSprite(this.definition.authoredFacing, direction));
+    this.setFlipX(shouldFlipSprite(this.definition.canonicalFacing, this.facingState.facing));
   }
 
   private playState(state: BirdState) {
@@ -277,6 +291,13 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     if (this.scene.anims.exists(key)) this.play(key, true);
     else this.setFrame(frameFor(this.definition, this.resolvedVariant, poseForState(state)));
   }
+}
+
+function initialFacing(plan: BirdPlan, state: BirdState): BirdFacing {
+  const direction = ['preTakeoff', 'takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing', 'returning'].includes(state)
+    ? plan.direction
+    : plan.idleDirection;
+  return direction < 0 ? 'left' : 'right';
 }
 
 function poseForState(state: BirdState): string {

@@ -128,3 +128,8 @@ Last updated: 2026-07-21
 ## Latest implementation branch
 
 - `fix/valid-surface-state-spawning` — semantic surface-state compatibility, sprite contacts, flock reprojection, and mapped landing anchors.
+## 2026-07-22 — Velocity-aware bird orientation
+
+- Audited all sixteen production atlases and recorded explicit `canonicalFacing`; corrected Canada Goose to right-facing and Grouse to left-facing.
+- Added a pure dead-zone/hysteresis facing model driven by measured horizontal velocity across surface movement, takeoff, flight, return, descent, landing, and post-landing states without altering deterministic paths.
+- Added orientation telemetry, manifest/asset validation, focused reversal and landing tests, and a seeded Playwright circling-return flicker check.

@@ -14,6 +14,7 @@ export class BirdSpawnSystem {
   readonly birds: BirdEntity[] = [];
   private profiles: BirdBehaviorProfile[];
   private lastSpawn = -10_000;
+  private debugForceReturn = false;
   constructor(private scene: Phaser.Scene, private rng: SeededRandom, locationId: string, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, private cap = 14) {
     this.profiles = profilesForLocation(locationId, birdBehaviors);
     if (import.meta.env.DEV) this.applyDebugSpawnOverride();
@@ -21,11 +22,11 @@ export class BirdSpawnSystem {
 
   seedInitialFlocks() {
     this.spawnFlock();
-    this.spawnFlock();
+    if (!this.debugForceReturn) this.spawnFlock();
   }
 
   update(nowMs: number, deltaMs: number) {
-    if (nowMs - this.lastSpawn > 4_600 && this.birds.filter((bird) => bird.active).length < this.cap) this.spawnFlock();
+    if (!this.debugForceReturn && nowMs - this.lastSpawn > 4_600 && this.birds.filter((bird) => bird.active).length < this.cap) this.spawnFlock();
     for (const bird of this.birds) {
       bird.updateBehavior(nowMs, deltaMs, this.scene.scale.width, this.scene.scale.height);
       if (bird.needsLandingAnchor) {
@@ -122,6 +123,7 @@ export class BirdSpawnSystem {
       bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
       if (import.meta.env.DEV) bird.assertContactAt(placement.worldX, placement.worldY);
       this.birds.push(bird);
+      if (import.meta.env.DEV && this.debugForceReturn) bird.disturb(bird.x, bird.y, this.scene.time.now);
       this.scene.events.emit('bird-spawned', { speciesId: plan.speciesId, illustrated: true, lane: 'habitat', initialState: plan.initialState, surface: plan.surface, contactType: compatibility.contact, spawnZone: placement.regionId, sceneRegionId: placement.regionId, sceneDepth: placement.depth, worldX: placement.worldX, worldY: placement.worldY, occluded: placement.occluded, fallback: false });
     }
     this.lastSpawn = this.scene.time.now;
@@ -164,7 +166,9 @@ export class BirdSpawnSystem {
     const speciesId = params.get('debugBirdSpecies');
     const surface = params.get('debugBirdSurface') as BirdSurface | null;
     const state = params.get('debugBirdState') as BirdState | null;
-    if (!speciesId && !surface && !state) return;
+    const forceReturn = params.get('debugBirdReturn') === '1';
+    this.debugForceReturn = forceReturn;
+    if (!speciesId && !surface && !state && !forceReturn) return;
     this.profiles = this.profiles
       .filter((profile) => !speciesId || profile.speciesId === speciesId)
       .map((profile) => ({
@@ -172,6 +176,13 @@ export class BirdSpawnSystem {
         surfaces: surface ? [surface] : profile.surfaces,
         initialStates: state ? [state] : profile.initialStates,
         flockSize: [1, 1] as const,
+        ...(forceReturn ? {
+          landingProbability: 1,
+          returnProbability: 1,
+          flightDurationMs: [8_000, 8_000] as const,
+          alertDurationMs: [180, 180] as const,
+          reactionDelayMs: [0, 0] as const,
+        } : {}),
       }))
       .filter((profile) => profile.surfaces.some((candidateSurface) => profile.initialStates.some((candidateState) =>
         assertCompatible(profile, candidateState, candidateSurface),

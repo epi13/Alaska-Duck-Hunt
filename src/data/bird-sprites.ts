@@ -1,6 +1,6 @@
 import type { BirdState } from '../core/birds/bird-state';
 import type { BirdFamily } from './bird-behaviors';
-import type { AuthoredFacing } from '../core/birds/bird-facing';
+import type { CanonicalFacing } from '../core/birds/bird-facing';
 import type { SpriteContactType } from '../core/birds/bird-placement';
 import type { NormalizedPoint } from '../core/scenes/scene-map';
 
@@ -26,7 +26,7 @@ export interface BirdSpriteDefinition {
   atlasPath: string;
   previewPath: string;
   family: BirdFamily;
-  authoredFacing: AuthoredFacing;
+  canonicalFacing: CanonicalFacing;
   variants: readonly [string, string];
   frameSize: number;
   animations: Readonly<Partial<Record<BirdState, BirdAnimationDefinition>>>;
@@ -91,20 +91,20 @@ const rows = [
   ['wigeon', 'dabbler', ['drake', 'hen'], 0.7, 'left'], ['teal', 'dabbler', ['drake', 'hen'], 0.58, 'left'],
   ['scaup', 'diver', ['drake', 'hen'], 0.7, 'right'], ['eider', 'seaDuck', ['drake', 'hen'], 0.8, 'right'],
   ['harlequin', 'seaDuck', ['drake', 'hen'], 0.62, 'left'], ['goldeneye', 'diver', ['drake', 'hen'], 0.66, 'right'],
-  ['goose', 'goose', ['adult', 'juvenile'], 0.86, 'right'], ['canada-goose', 'goose', ['adult', 'small-adult'], 0.9, 'left'],
+  ['goose', 'goose', ['adult', 'juvenile'], 0.86, 'right'], ['canada-goose', 'goose', ['adult', 'small-adult'], 0.9, 'right'],
   ['snow-goose', 'goose', ['white', 'blue'], 0.88, 'left'], ['brant', 'goose', ['adult', 'small-adult'], 0.78, 'left'],
-  ['crane', 'crane', ['gray-adult', 'rust-stained'], 0.72, 'right'], ['grouse', 'upland', ['male', 'female'], 0.66, 'right'],
+  ['crane', 'crane', ['gray-adult', 'rust-stained'], 0.72, 'right'], ['grouse', 'upland', ['male', 'female'], 0.66, 'left'],
   ['ptarmigan', 'upland', ['summer', 'winter'], 0.66, 'right'], ['spectacled', 'seaDuck', ['drake', 'hen'], 0.74, 'right'],
-] as const satisfies readonly (readonly [string, BirdFamily, readonly [string, string], number, AuthoredFacing])[];
+] as const satisfies readonly (readonly [string, BirdFamily, readonly [string, string], number, CanonicalFacing])[];
 
-export const birdSprites: readonly BirdSpriteDefinition[] = rows.map(([speciesId, family, variants, scale, authoredFacing]) => ({
+export const birdSprites: readonly BirdSpriteDefinition[] = rows.map(([speciesId, family, variants, scale, canonicalFacing]) => ({
   speciesId,
   textureKey: `bird-${speciesId}-atlas`,
   imagePath: `assets/birds/${speciesId}/atlas.png`,
   atlasPath: `assets/birds/${speciesId}/atlas.json`,
   previewPath: `assets/birds/${speciesId}/preview.png`,
   family,
-  authoredFacing,
+  canonicalFacing,
   variants,
   frameSize: speciesId === 'crane' ? 192 : 128,
   animations,

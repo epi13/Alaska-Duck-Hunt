@@ -10,6 +10,11 @@ import { validateScenePropLayout } from '../src/core/scenes/scene-props';
 import { scenePropLayoutByLocation, scenePropLayouts } from '../src/data/scene-props';
 
 const birdIds = birdSprites.map((definition) => definition.speciesId);
+const auditedCanonicalFacing: Readonly<Record<string, 'left' | 'right'>> = {
+  mallard: 'right', pintail: 'left', wigeon: 'left', teal: 'left', scaup: 'right', eider: 'right',
+  harlequin: 'left', goldeneye: 'right', goose: 'right', 'canada-goose': 'right', 'snow-goose': 'left',
+  brant: 'left', crane: 'right', grouse: 'left', ptarmigan: 'right', spectacled: 'right',
+};
 if (new Set(birdIds).size !== birdIds.length || new Set(species.map((entry) => entry.id)).size !== species.length) throw new Error('Species and sprite ids must be unique.');
 if (birdIds.length !== species.length || species.some((entry) => !birdIds.includes(entry.id))) throw new Error('Every content species, target or protected, must have one production sprite definition.');
 const locationIds = [
@@ -67,6 +72,7 @@ for (const id of birdIds) {
 
   const definition = birdSprites.find((entry) => entry.speciesId === id)!;
   if (definition.imagePath !== `assets/birds/${id}/atlas.png` || definition.atlasPath !== `assets/birds/${id}/atlas.json`) throw new Error(`${id} runtime paths do not match the production atlas.`);
+  if (definition.canonicalFacing !== auditedCanonicalFacing[id]) throw new Error(`${id} canonical facing does not match the inspected production atlas.`);
   for (const [state, visual] of Object.entries(definition.visuals)) if (!visual || visual.hitbox[0] <= 0 || visual.hitbox[1] <= 0 || visual.occlusion < 0 || visual.occlusion > 1) throw new Error(`${id}/${state} has invalid state-specific visual metadata.`);
 
   const behavior = birdBehaviorBySpecies.get(id);
