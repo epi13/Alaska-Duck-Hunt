@@ -5,12 +5,15 @@ import { sceneMapByLocation, sceneMaps } from '../../data/scene-maps';
 import { locations } from '../../data/content';
 import {
   createCoverTransform,
+  depthAtRegionPoint,
   normalizedToWorld,
   pointInPolygon,
   projectOntoGeometry,
   projectScenePointNear,
   regionsForSurface,
   sampleScenePoint,
+  sampleScenePointNearDepth,
+  sampleDepthPathAt,
   validateSceneMap,
   worldToNormalized,
   type SceneMap,
@@ -28,7 +31,7 @@ const simpleMap: SceneMap = {
     displayDepth: 42,
     objectScale: [.7, 1.1],
   }],
-  dogPatrolPaths: [{ id: 'test-dog', points: [{ x: .1, y: .9 }, { x: .9, y: .85 }], displayDepth: 58, objectScale: [.8, 1] }],
+  dogPatrolPaths: [{ id: 'test-dog', points: [{ x: .1, y: .9, depth: .9 }, { x: .9, y: .85, depth: .45 }], depth: [.45, .9], displayDepth: 58, objectScale: [.8, 1] }],
   noSpawnAreas: [{ id: 'test-island', polygon: [{ x: .45, y: .65 }, { x: .55, y: .65 }, { x: .55, y: .75 }, { x: .45, y: .75 }] }],
   foregroundOcclusionAreas: [{ id: 'test-reeds', polygon: [{ x: .2, y: .8 }, { x: .8, y: .8 }, { x: .8, y: 1 }, { x: .2, y: 1 }] }],
 };
@@ -48,6 +51,14 @@ describe('semantic scene-map geometry', () => {
     expect(pointInPolygon(first!.point, simpleMap.noSpawnAreas[0]!.polygon)).toBe(false);
   });
 
+  it('selects deterministic near and far authored-depth samples', () => {
+    const far = sampleScenePointNearDepth(simpleMap, 'openWater', 0, new SeededRandom('depth-seed'))!;
+    const farAgain = sampleScenePointNearDepth(simpleMap, 'openWater', 0, new SeededRandom('depth-seed'))!;
+    const near = sampleScenePointNearDepth(simpleMap, 'openWater', 1, new SeededRandom('depth-seed'))!;
+    expect(far).toEqual(farAgain);
+    expect(near.depth).toBeGreaterThan(far.depth);
+  });
+
   it('projects onto a shoreline segment', () => {
     const projected = projectOntoGeometry(
       { x: .5, y: .2 },
@@ -55,6 +66,19 @@ describe('semantic scene-map geometry', () => {
     );
     expect(projected.x).toBeCloseTo(.5);
     expect(projected.y).toBeCloseTo(.7);
+  });
+
+  it('interpolates authored dog-path depth independently from screen height', () => {
+    const midpoint = sampleDepthPathAt(simpleMap.dogPatrolPaths[0]!.points, .5);
+    expect(midpoint.x).toBeCloseTo(.5);
+    expect(midpoint.y).toBeCloseTo(.875);
+    expect(midpoint.depth).toBeCloseTo(.675);
+  });
+
+  it('interpolates within the region authored depth range instead of treating global screen Y as depth', () => {
+    const region = simpleMap.regions[0]!;
+    expect(depthAtRegionPoint(region, { x: .4, y: .5 })).toBeCloseTo(.4);
+    expect(depthAtRegionPoint(region, { x: .4, y: .9 })).toBeCloseTo(.9);
   });
 
   it('reprojects normalized flock offsets onto the nearest compatible region', () => {
@@ -87,6 +111,8 @@ describe('authored scene-map catalog', () => {
       expect(validateSceneMap(map), map.locationId).toEqual([]);
       expect(map.regions.length, map.locationId).toBeGreaterThanOrEqual(3);
       expect(map.dogPatrolPaths.length, map.locationId).toBeGreaterThan(0);
+      expect(map.dogPatrolPaths.every((patrol) => patrol.points.every(({ depth }) => depth >= patrol.depth[0] && depth <= patrol.depth[1]))).toBe(true);
+      expect(map.dogPatrolPaths.every((patrol) => new Set(patrol.points.map(({ depth }) => depth)).size >= 3)).toBe(true);
       expect(map.noSpawnAreas.length, map.locationId).toBeGreaterThan(0);
       expect(map.foregroundOcclusionAreas.length, map.locationId).toBeGreaterThan(0);
       expect(map.regions.every(({ id }) => id.startsWith(`${map.locationId}-`))).toBe(true);

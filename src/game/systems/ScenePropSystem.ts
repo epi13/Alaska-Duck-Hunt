@@ -73,8 +73,8 @@ export class ScenePropSystem {
     }
   }
 
-  resolveActor(point: NormalizedPoint, baseDepth: number, actor: 'bird' | 'dog'): ActorPropDepth {
-    const result = resolveActorPropDepth(this.layout.placements, point, baseDepth, actor);
+  resolveActor(point: NormalizedPoint, baseDepth: number, actor: 'bird' | 'dog', actorPerspectiveDepth = point.y): ActorPropDepth {
+    const result = resolveActorPropDepth(this.layout.placements, point, baseDepth, actor, actorPerspectiveDepth);
     this.sceneMap.setActorDepthDebug(actor, result.depth, result.propId, result.relation);
     return result;
   }

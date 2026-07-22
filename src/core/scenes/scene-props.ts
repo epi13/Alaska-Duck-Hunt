@@ -154,6 +154,7 @@ export function resolveActorPropDepth(
   point: NormalizedPoint,
   baseDepth: number,
   actor: 'bird' | 'dog',
+  actorPerspectiveDepth = point.y,
 ): ActorPropDepth {
   let result: ActorPropDepth = { depth: baseDepth, occlusion: 0, relation: 'clear' };
   for (const placement of placements) {
@@ -161,7 +162,7 @@ export function resolveActorPropDepth(
     if (actor === 'bird' && !placement.birdRelations.includes('behind')) continue;
     if (actor === 'dog' && !['behind', 'front', 'both'].includes(placement.dogPass)) continue;
     const forced = actor === 'dog' && (placement.dogPass === 'behind' || placement.dogPass === 'front') ? placement.dogPass : undefined;
-    const relation = forced ?? (point.y <= placement.anchor.y ? 'behind' : 'front');
+    const relation = forced ?? (actorPerspectiveDepth <= placement.perspectiveDepth ? 'behind' : 'front');
     const propDepth = scenePropDisplayDepth(placement);
     if (relation === 'behind') {
       const occlusion = actor === 'bird' ? placement.occlusionStrength : 0;

@@ -4,6 +4,10 @@ Last updated: 2026-07-21
 
 ## Completed work
 
+- Added a pure authored-depth `PerspectiveModel` for birds and the dog, returning coherent rendered scale, continuous display depth, movement presentation, future audio distance, effective hitbox scale, and shadow/contact scale. Bird biological size and state modifiers are now separate and applied exactly once; distant and returning lanes no longer double-reduce their sprites.
+- Authored per-control-point depth for every dog patrol across all twelve locations. Dog animation/scale/depth now varies smoothly along mapped terrain, its contact stays on the path, and disturbance remains measured in normalized source-map space rather than changing with sprite or viewport scale.
+- Switched bird/prop and dog/prop ordering to authored perspective depth, transformed hitboxes with rendered scale, added full perspective telemetry/debug controls, and added near/far Playwright comparisons for Matsu, Interior, and Alpine plus tablet resize coverage. See `docs/perspective-model.md`.
+
 - Added an explicit species/family/state/surface/contact compatibility model. Initial state and surface are now selected together; grounded flock offsets are reprojected in normalized scene-map space; unsupported members are reduced rather than floated; and no ordinary wave may begin airborne.
 - Authored state-specific feet, belly, waterline, branch-grip, concealed-baseline, and airborne-center contacts in the bird sprite manifest. Surface-bound Phaser sprites align that contact to the mapped point, assert alignment in development, retain their anchor after responsive resize, and report contact telemetry for browser verification.
 - Routed descent and return landings to compatible mapped water, ground, shore, rock, snow, or low-branch anchors. Added all-family deterministic tests, asset validation, six representative Playwright surface-contact screenshots, and `docs/bird-surface-anchoring.md`.
@@ -112,8 +116,8 @@ Last updated: 2026-07-21
 
 ## Tests that pass
 
-- Vitest: 37 tests passing across 9 files.
-- Playwright: 11/11 Chromium development flows, including six semantic surface-contact screenshots and mobile scene-map relayout.
+- Vitest: 44 tests passing across 10 files.
+- Playwright: 13 Chromium development flows, including six semantic surface-contact screenshots, six near/far perspective comparisons, and responsive scene-map relayout.
 
 ## Known issues
 
@@ -127,4 +131,4 @@ Last updated: 2026-07-21
 
 ## Latest implementation branch
 
-- `fix/valid-surface-state-spawning` — semantic surface-state compatibility, sprite contacts, flock reprojection, and mapped landing anchors.
+- `feat/consistent-perspective-scaling` — authored-depth animal scale, z-order, movement presentation, hitboxes, and responsive telemetry.

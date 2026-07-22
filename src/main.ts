@@ -201,7 +201,7 @@ function startHunt() {
       );
       scene.events.on(
         'bird-surface-contact',
-        ({ speciesId, state, surface, contactType, sceneRegionId, sceneDepth, worldX, worldY, renderedContactX, renderedContactY, contactError }: {
+        ({ speciesId, state, surface, contactType, sceneRegionId, sceneDepth, worldX, worldY, renderedContactX, renderedContactY, contactError, mapDepth, baseScale, perspectiveMultiplier, finalScale, displayDepth, hitboxWidth, hitboxHeight, movementSpeedPresentationFactor, audioDistance, shadowScale }: {
           speciesId: string;
           state: string;
           surface: string;
@@ -213,6 +213,16 @@ function startHunt() {
           renderedContactX: number;
           renderedContactY: number;
           contactError: number;
+          mapDepth: number;
+          baseScale: number;
+          perspectiveMultiplier: number;
+          finalScale: number;
+          displayDepth: number;
+          hitboxWidth: number;
+          hitboxHeight: number;
+          movementSpeedPresentationFactor: number;
+          audioDistance: number;
+          shadowScale: number;
         }) => {
           aimLayer?.setAttribute('data-contact-species', speciesId);
           aimLayer?.setAttribute('data-contact-state', state);
@@ -225,6 +235,16 @@ function startHunt() {
           aimLayer?.setAttribute('data-contact-world-x', renderedContactX.toFixed(2));
           aimLayer?.setAttribute('data-contact-world-y', renderedContactY.toFixed(2));
           aimLayer?.setAttribute('data-contact-error', contactError.toFixed(3));
+          aimLayer?.setAttribute('data-bird-map-depth', mapDepth.toFixed(3));
+          aimLayer?.setAttribute('data-bird-base-scale', baseScale.toFixed(3));
+          aimLayer?.setAttribute('data-bird-perspective-multiplier', perspectiveMultiplier.toFixed(3));
+          aimLayer?.setAttribute('data-bird-final-scale', finalScale.toFixed(3));
+          aimLayer?.setAttribute('data-bird-perspective-display-depth', displayDepth.toFixed(3));
+          aimLayer?.setAttribute('data-bird-hitbox-width', hitboxWidth.toFixed(2));
+          aimLayer?.setAttribute('data-bird-hitbox-height', hitboxHeight.toFixed(2));
+          aimLayer?.setAttribute('data-bird-movement-factor', movementSpeedPresentationFactor.toFixed(3));
+          aimLayer?.setAttribute('data-bird-audio-distance', audioDistance.toFixed(3));
+          aimLayer?.setAttribute('data-bird-shadow-scale', shadowScale.toFixed(3));
         },
       );
       scene.events.on(
@@ -271,11 +291,38 @@ function startHunt() {
       );
       scene.events.on(
         'dog-map-position',
-        ({ pathId, worldX, worldY, depth, propId, relation }: { pathId: string; worldX: number; worldY: number; depth: number; propId?: string; relation: string }) => {
+        ({ pathId, worldX, worldY, depth, mapDepth, baseScale, perspectiveMultiplier, finalScale, hitboxWidth, hitboxHeight, movementSpeedPresentationFactor, audioDistance, shadowScale, contactError, propId, relation }: {
+          pathId: string;
+          worldX: number;
+          worldY: number;
+          depth: number;
+          mapDepth: number;
+          baseScale: number;
+          perspectiveMultiplier: number;
+          finalScale: number;
+          hitboxWidth: number;
+          hitboxHeight: number;
+          movementSpeedPresentationFactor: number;
+          audioDistance: number;
+          shadowScale: number;
+          contactError: number;
+          propId?: string;
+          relation: string;
+        }) => {
           aimLayer?.setAttribute('data-dog-path-id', pathId);
           aimLayer?.setAttribute('data-dog-world-x', worldX.toFixed(2));
           aimLayer?.setAttribute('data-dog-world-y', worldY.toFixed(2));
           aimLayer?.setAttribute('data-dog-display-depth', depth.toFixed(2));
+          aimLayer?.setAttribute('data-dog-map-depth', mapDepth.toFixed(3));
+          aimLayer?.setAttribute('data-dog-base-scale', baseScale.toFixed(3));
+          aimLayer?.setAttribute('data-dog-perspective-multiplier', perspectiveMultiplier.toFixed(3));
+          aimLayer?.setAttribute('data-dog-final-scale', finalScale.toFixed(3));
+          aimLayer?.setAttribute('data-dog-hitbox-width', hitboxWidth.toFixed(2));
+          aimLayer?.setAttribute('data-dog-hitbox-height', hitboxHeight.toFixed(2));
+          aimLayer?.setAttribute('data-dog-movement-factor', movementSpeedPresentationFactor.toFixed(3));
+          aimLayer?.setAttribute('data-dog-audio-distance', audioDistance.toFixed(3));
+          aimLayer?.setAttribute('data-dog-shadow-scale', shadowScale.toFixed(3));
+          aimLayer?.setAttribute('data-dog-contact-error', contactError.toFixed(3));
           aimLayer?.setAttribute('data-dog-prop-id', propId ?? 'none');
           aimLayer?.setAttribute('data-dog-prop-relation', relation);
         },
