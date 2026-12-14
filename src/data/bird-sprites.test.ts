@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { poseFacing, wingCycle } from './bird-clips';
+import { frameFor } from './bird-sprites';
 import { BIRD_STATES } from '../core/birds/bird-state';
 import { birdPlacementCompatibility } from '../core/birds/bird-placement';
 import { birdBehaviors } from './bird-behaviors';
@@ -23,9 +26,46 @@ describe('bird sprite atlas manifest', () => {
     }
   });
 
-  it('only refers to typed bird states', () => {
-    const valid = new Set(BIRD_STATES);
-    for (const sprite of birdSprites) for (const state of Object.keys(sprite.animations)) expect(valid.has(state as never)).toBe(true);
+  it('resolves all clips on all 64 treatments and keeps preview and game wing cells identical', () => {
+    for (const sprite of birdSprites) {
+      const atlas = JSON.parse(readFileSync('public/' + sprite.atlasPath, 'utf8')) as {
+        frames: Record<string, { frame: { x: number; y: number } }>;
+      };
+      expect(Object.keys(sprite.animations).sort()).toEqual([...BIRD_STATES.filter(s => s !== 'escaped'), 'glide'].sort());
+      for (const [index, variant] of sprite.biologicalVariants.entries()) {
+        for (const [treatment, visual] of sprite.individualVisualVariants.entries()) {
+          for (const clip of Object.values(sprite.animations)) {
+            expect(clip.frames.length).toBeGreaterThan(0);
+            for (const pose of clip.frames) {
+              const name = frameFor(sprite, variant, visual, pose);
+              expect(atlas.frames[name], sprite.speciesId + '/' + name).toBeDefined();
+            }
+          }
+          const cycle = sprite.animations.flying.frames;
+          expect(new Set(cycle).size).toBeGreaterThanOrEqual(3);
+          for (const [step, pose] of cycle.entries()) {
+            const { frame } = atlas.frames[frameFor(sprite, variant, visual, pose)]!;
+            expect(frame.y).toBe(2 * sprite.frameSize);
+            expect(frame.x).toBe((index * 8 + treatment * 4 + wingCycle(sprite.family)[step]!) * sprite.frameSize);
+          }
+        }
+      }
+    }
+  });
+
+  it('uses the illustrated direction even when adjacent poses or seasonal sheets disagree', () => {
+    expect(birdSpriteBySpecies.get('grouse')!.authoredFacing).toBe('left');
+    expect(poseFacing('ptarmigan', 'summer', 'flying-up', 'right')).toBe('right');
+    expect(poseFacing('ptarmigan', 'winter', 'flying-up', 'right')).toBe('left');
+    expect(poseFacing('ptarmigan', 'winter', 'takeoff', 'right')).toBe('right');
+    expect(poseFacing('canada-goose', 'adult', 'run', 'left')).toBe('right');
+    expect(poseFacing('harlequin', 'hen', 'diving', 'left')).toBe('right');
+    expect(poseFacing('spectacled', 'hen', 'resting', 'right')).toBe('left');
+    for (const species of ['mallard', 'teal']) {
+      for (const state of ['resting', 'foraging', 'settled'] as const) {
+        expect(birdSpriteBySpecies.get(species)!.animations[state].frames).not.toContain('foraging');
+      }
+    }
   });
 
   it('authors every state-specific contact required by compatible spawn pairs', () => {

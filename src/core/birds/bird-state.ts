@@ -47,6 +47,10 @@ export interface BirdTransitionRules {
   revealBeforeFlush: boolean;
 }
 
+export function canFlush(state: BirdState) {
+  return ['concealed', 'resting', 'foraging', 'walking', 'swimming', 'diving', 'perched', 'settled'].includes(state);
+}
+
 export function transitionBirdState(
   state: BirdState,
   event: BirdEvent,
@@ -56,7 +60,7 @@ export function transitionBirdState(
   if (event === 'fall-complete') return 'escaped';
   if (event === 'escape') return 'escaped';
   if (event === 'disturbed') {
-    if (!['concealed', 'resting', 'foraging', 'walking', 'swimming', 'diving', 'perched', 'settled'].includes(state)) {
+    if (!canFlush(state)) {
       return state;
     }
     return rules.revealBeforeFlush && state === 'concealed' ? 'revealing' : 'alert';

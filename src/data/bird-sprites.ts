@@ -1,15 +1,10 @@
 import type { BirdState } from '../core/birds/bird-state';
-import type { BirdFamily } from './bird-behaviors';
+import { birdBehaviorBySpecies, type BirdFamily } from './bird-behaviors';
+import { birdClips, type BirdAnimationDefinition, type BirdClip } from './bird-clips';
 import type { AuthoredFacing } from '../core/birds/bird-facing';
 import type { SpriteContactType } from '../core/birds/bird-placement';
 import type { NormalizedPoint } from '../core/scenes/scene-map';
 import type { IndividualVisualVariant } from '../core/birds/bird-plan';
-
-export interface BirdAnimationDefinition {
-  frames: readonly string[];
-  frameRate: number;
-  repeat: number;
-}
 
 export interface BirdStateVisual {
   scale: number;
@@ -31,7 +26,7 @@ export interface BirdSpriteDefinition {
   biologicalVariants: readonly [string, string];
   individualVisualVariants: readonly [IndividualVisualVariant, IndividualVisualVariant];
   frameSize: number;
-  animations: Readonly<Partial<Record<BirdState, BirdAnimationDefinition>>>;
+  animations: Readonly<Record<BirdClip, BirdAnimationDefinition>>;
   visuals: Readonly<Partial<Record<BirdState, BirdStateVisual>>>;
   targetableStates: readonly BirdState[];
 }
@@ -41,22 +36,6 @@ const targetableStates: BirdState[] = [
   'standingBonus', 'preTakeoff', 'takeoff', 'flying', 'distant', 'banking',
   'climbing', 'descending', 'landing', 'settled', 'returning',
 ];
-
-const anim = (frames: readonly string[], frameRate = 7, repeat = -1): BirdAnimationDefinition => ({ frames, frameRate, repeat });
-const animations: BirdSpriteDefinition['animations'] = {
-  concealed: anim(['concealed'], 2), resting: anim(['resting', 'foraging'], 2),
-  foraging: anim(['foraging', 'resting'], 3), walking: anim(['walking', 'foraging'], 4),
-  swimming: anim(['swimming', 'resting'], 3), diving: anim(['preDive', 'diving', 'surfacing'], 5),
-  perched: anim(['resting', 'alert'], 2), alert: anim(['alert', 'alert-call'], 4, 0),
-  revealing: anim(['revealing', 'standingBonus'], 3, 0), standingBonus: anim(['standingBonus', 'standing'], 2),
-  preTakeoff: anim(['preTakeoff', 'walking'], 6, 0), takeoff: anim(['takeoff', 'flying-up'], 8, 0),
-  flying: anim(['flying-up', 'flying', 'flying-down', 'flying'], 9),
-  distant: anim(['flying-up', 'flying', 'flying-down'], 7), banking: anim(['banking', 'flying'], 7),
-  climbing: anim(['climbing', 'flying-up'], 8), descending: anim(['descending', 'glide', 'flying-down'], 7),
-  landing: anim(['landing', 'resting'], 5, 0), settled: anim(['resting', 'foraging'], 2),
-  returning: anim(['banking', 'flying', 'flying-down'], 7), hit: anim(['hit'], 1, 0),
-  falling: anim(['falling', 'hit'], 5, 0),
-};
 
 function stateVisuals(scale: number, crane = false): BirdSpriteDefinition['visuals'] {
   const groundScale = crane ? scale * 1.06 : scale;
@@ -70,7 +49,7 @@ function stateVisuals(scale: number, crane = false): BirdSpriteDefinition['visua
   } as const satisfies Record<SpriteContactType, NormalizedPoint>;
   const contacts = (...types: readonly SpriteContactType[]) => Object.fromEntries(types.map((type) => [type, contact[type]])) as BirdStateVisual['contacts'];
   const surfaceContacts = contacts('feet', 'belly', 'waterline', 'branchGrip');
-  const make = (value: number, hitbox: readonly [number, number], occlusion: number, depth: number, stateContacts: BirdStateVisual['contacts']): BirdStateVisual => ({ scale: value, origin: [0.5, 0.72], hitbox, occlusion, depth, contacts: stateContacts });
+  const make = (value: number, hitbox: readonly [number, number], occlusion: number, depth: number, stateContacts: BirdStateVisual['contacts']): BirdStateVisual => ({ scale: value, origin: [0.5, 0.5], hitbox, occlusion, depth, contacts: stateContacts });
   return {
     concealed: make(groundScale, crane ? [62, 72] : [54, 38], 0.82, 32, contacts('concealedBaseline')),
     resting: make(groundScale, crane ? [70, 112] : [66, 44], 0.12, 42, surfaceContacts),
@@ -95,7 +74,7 @@ const rows = [
   ['harlequin', 'seaDuck', ['drake', 'hen'], 0.62, 'left'], ['goldeneye', 'diver', ['drake', 'hen'], 0.66, 'right'],
   ['goose', 'goose', ['adult', 'juvenile'], 0.86, 'right'], ['canada-goose', 'goose', ['adult', 'juvenile'], 0.9, 'left'],
   ['snow-goose', 'goose', ['white', 'blue'], 0.88, 'left'], ['brant', 'goose', ['adult', 'juvenile'], 0.78, 'left'],
-  ['crane', 'crane', ['gray-adult', 'rust-stained'], 0.72, 'right'], ['grouse', 'upland', ['male', 'female'], 0.66, 'right'],
+  ['crane', 'crane', ['gray-adult', 'rust-stained'], 0.72, 'right'], ['grouse', 'upland', ['male', 'female'], 0.66, 'left'],
   ['ptarmigan', 'upland', ['summer', 'winter'], 0.66, 'right'], ['spectacled', 'seaDuck', ['drake', 'hen'], 0.74, 'right'],
 ] as const satisfies readonly (readonly [string, BirdFamily, readonly [string, string], number, AuthoredFacing])[];
 
@@ -110,7 +89,7 @@ export const birdSprites: readonly BirdSpriteDefinition[] = rows.map(([speciesId
   biologicalVariants,
   individualVisualVariants: ['natural', 'alternate'],
   frameSize: speciesId === 'crane' ? 192 : 128,
-  animations,
+  animations: birdClips(family, speciesId, birdBehaviorBySpecies.get(speciesId)!.wingbeatCadence),
   visuals: stateVisuals(scale, speciesId === 'crane'),
   targetableStates,
 }));

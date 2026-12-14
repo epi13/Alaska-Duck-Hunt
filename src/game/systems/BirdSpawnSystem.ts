@@ -25,9 +25,12 @@ export class BirdSpawnSystem {
   readonly birds: BirdEntity[] = [];
   private profiles: BirdBehaviorProfile[];
   private lastSpawn = -10_000;
+  private nowMs = 0;
+  private viewport: { width: number; height: number };
   private nextCallAt = 4_800;
   private readonly callRng: SeededRandom;
   private spawnCount = 0;
+  private lastCount = 0;
   constructor(
     private scene: Phaser.Scene,
     private rng: SeededRandom,
@@ -36,6 +39,7 @@ export class BirdSpawnSystem {
     private sceneProps: ScenePropSystem,
     private options: BirdSpawnOptions,
   ) {
+    this.viewport = { width: scene.scale.width, height: scene.scale.height };
     const allowed = new Set(options.species.map(({ speciesId }) => speciesId));
     if (import.meta.env.DEV) {
       const debugSpecies = new URLSearchParams(globalThis.location?.search ?? '').get(
@@ -62,6 +66,7 @@ export class BirdSpawnSystem {
   }
 
   update(nowMs: number, deltaMs: number) {
+    this.nowMs = nowMs;
     const escalation = this.options.escalating ? Math.min(1.9, 1 + nowMs / 150_000) : 1;
     if (
       nowMs - this.lastSpawn > this.options.cadenceMs / escalation &&
@@ -70,17 +75,18 @@ export class BirdSpawnSystem {
       this.spawnFlock(escalation);
     for (const bird of this.birds) {
       bird.updateBehavior(nowMs, deltaMs, this.scene.scale.width, this.scene.scale.height);
+      if (!bird.active) continue;
       if (bird.needsLandingAnchor) {
-        const current = this.sceneMap.fromWorld({ x: bird.x, y: bird.y });
+        const current = this.sceneMap.fromWorld({
+          x: Math.max(32, Math.min(this.scene.scale.width - 32, bird.x + bird.landingDirection * 110)),
+          y: bird.y,
+        });
         const query = { speciesId: bird.plan.speciesId, birdFamily: bird.definition.family };
         const landing =
           this.sceneMap.projectNear(bird.plan.surface, current, query, Number.POSITIVE_INFINITY) ??
           this.sceneMap.sample(bird.plan.surface, this.rng, query);
         if (landing) bird.setLandingTarget(this.toBirdPlacement(landing));
-        else if (import.meta.env.DEV)
-          throw new Error(
-            `${bird.plan.speciesId} could not resolve a mapped ${bird.plan.surface} landing anchor.`,
-          );
+        else bird.abortLanding();
       }
       if (bird.isSurfaceBound) {
         const normalized = this.sceneMap.fromWorld({ x: bird.x, y: bird.y });
@@ -123,6 +129,10 @@ export class BirdSpawnSystem {
     }
     for (let index = this.birds.length - 1; index >= 0; index -= 1)
       if (!this.birds[index]!.active) this.birds.splice(index, 1);
+    if (this.lastCount !== this.birds.length) {
+      this.lastCount = this.birds.length;
+      this.scene.events.emit('bird-count', this.lastCount);
+    }
     if (nowMs >= this.nextCallAt) {
       const candidates = this.birds.filter(
         (bird) => bird.active && !['hit', 'falling', 'escaped'].includes(bird.state),
@@ -188,7 +198,8 @@ export class BirdSpawnSystem {
   }
 
   private spawnFlock(escalation = 1) {
-    if (!this.profiles.length) return;
+    const remaining = this.options.cap - this.birds.length;
+    if (!this.profiles.length || remaining <= 0) return;
     const baseProfile = this.rng.weighted(
       this.profiles.map((profile) => ({
         value: profile,
@@ -206,8 +217,7 @@ export class BirdSpawnSystem {
           };
     const definition = birdSpriteBySpecies.get(profile.speciesId);
     if (!definition) throw new Error(`No bird atlas manifest entry for ${profile.speciesId}.`);
-    const remaining = this.options.cap - this.birds.length;
-    const plans = createFlockPlans(profile, this.rng, Math.max(1, remaining));
+    const plans = createFlockPlans(profile, this.rng, remaining);
     const leaderPlan = plans[0];
     if (!leaderPlan) return;
     const query = { speciesId: leaderPlan.speciesId, birdFamily: definition.family };
@@ -246,6 +256,7 @@ export class BirdSpawnSystem {
           depth: placement.depth,
           occluded: placement.occluded,
         },
+        this.nowMs,
       );
       const cover = this.sceneProps.resolveActor(placement.point, placement.displayDepth, 'bird');
       bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
@@ -278,7 +289,7 @@ export class BirdSpawnSystem {
         fallback: false,
       });
     }
-    this.lastSpawn = this.scene.time.now;
+    this.lastSpawn = this.nowMs;
     this.spawnCount += 1;
     this.scene.events.emit('spawn-pressure', {
       wave: this.spawnCount,
@@ -288,40 +299,29 @@ export class BirdSpawnSystem {
   }
 
   resize() {
+    const { width, height } = this.scene.scale;
     for (const bird of this.birds) {
-      const pendingLanding = bird.pendingLandingAnchor;
-      if (pendingLanding) {
-        const landingWorld = this.sceneMap.toWorld(pendingLanding);
-        bird.relayoutLandingTarget(
-          landingWorld.x,
-          landingWorld.y,
-          this.sceneMap.worldObjectScale(pendingLanding.authoredScale),
-        );
+      bird.resizeAirborne(width / this.viewport.width, height / this.viewport.height,
+        this.sceneMap.worldObjectScale(bird.authoredSceneScale));
+      const pending = bird.pendingLandingAnchor;
+      if (!pending && !bird.isSurfaceBound) continue;
+      const anchor = pending ?? bird.normalizedAnchor;
+      const world = this.sceneMap.toWorld(anchor);
+      const margin = Math.min(36, width / 6);
+      if (world.x < margin || world.x > width - margin || world.y < 0 || world.y > height) {
+        const projected = this.sceneMap.projectNear(bird.plan.surface, this.sceneMap.fromWorld({
+          x: Math.max(margin, Math.min(width - margin, world.x)), y: world.y,
+        }), { speciesId: bird.plan.speciesId, birdFamily: bird.definition.family }, Infinity);
+        if (projected) {
+          bird.relocateAnchor(this.toBirdPlacement(projected));
+          continue;
+        }
       }
-      if (!bird.isSurfaceBound) continue;
-      const world = this.sceneMap.toWorld(bird.normalizedAnchor);
-      bird.reanchor(
-        world.x,
-        world.y,
-        bird.normalizedAnchor.x,
-        bird.normalizedAnchor.y,
-        this.sceneMap.worldObjectScale(bird.authoredSceneScale),
-      );
-      const cover = this.sceneProps.resolveActor(
-        bird.normalizedAnchor,
-        bird.mappedDisplayDepth,
-        'bird',
-      );
-      bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
-      if (import.meta.env.DEV) bird.assertContactAt(world.x, world.y);
-      this.scene.events.emit('scene-map-selected', {
-        sceneRegionId: bird.sceneRegionId,
-        surface: bird.plan.surface,
-        sceneDepth: bird.sceneDepth,
-        worldX: world.x,
-        worldY: world.y,
-      });
+      const scale = this.sceneMap.worldObjectScale(pending?.authoredScale ?? bird.authoredSceneScale);
+      if (pending) bird.relayoutLandingTarget(world.x, world.y, scale);
+      else bird.reanchor(world.x, world.y, anchor.x, anchor.y, scale);
     }
+    this.viewport = { width, height };
   }
 
   private toBirdPlacement(
@@ -341,40 +341,59 @@ export class BirdSpawnSystem {
     };
   }
 
-  private resolveFlockPlacement(
-    plan: ReturnType<typeof createFlockPlans>[number],
-    leader: WorldScenePoint,
-    query: { speciesId: string; birdFamily: BirdBehaviorProfile['family'] },
-  ) {
-    for (const compression of [1, 0.72, 0.48, 0.3]) {
-      const target = {
-        x: leader.point.x + plan.formationOffsetX * compression,
-        y: leader.point.y + plan.formationOffsetY * compression,
-      };
-      const placement = this.sceneMap.projectNear(plan.surface, target, query, 0.16);
-      if (placement) return placement;
-    }
-    return undefined;
-  }
-
   private resolveFlockPlacements(
     plans: ReturnType<typeof createFlockPlans>,
     query: { speciesId: string; birdFamily: BirdBehaviorProfile['family'] },
   ): Array<WorldScenePoint | undefined> {
     const leaderPlan = plans[0];
     if (!leaderPlan) return [];
-    let best: Array<WorldScenePoint | undefined> = [];
-    const desiredVisibleMembers = Math.min(plans.length, 4);
+    const { width, height } = this.scene.scale;
+    const gap = Math.min(width * 0.17, this.sceneMap.worldObjectScale(
+      query.birdFamily === 'crane' ? 110 : query.birdFamily === 'goose' ? 82 : 66,
+    ));
+    const occupied = this.birds.filter(bird => bird.isSurfaceBound).map(({ x, y }) => ({ x, y }));
+    const clearance = ({ worldX: x, worldY: y }: WorldScenePoint) => Math.min(
+      x * 2, (width - x) * 2, (height - y) * 2,
+      ...occupied.map(point => Math.hypot(x - point.x, (y - point.y) * 1.65)),
+    );
+
+    let leader: WorldScenePoint | undefined;
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      const leader = this.sceneMap.sample(leaderPlan.surface, this.rng, query);
-      if (!leader) break;
-      const placements = plans.map((plan, index) =>
-        index === 0 ? leader : this.resolveFlockPlacement(plan, leader, query),
-      );
-      if (placements.filter(Boolean).length > best.filter(Boolean).length) best = placements;
-      if (best.filter(Boolean).length >= desiredVisibleMembers) break;
+      const candidate = this.sceneMap.sample(leaderPlan.surface, this.rng, query);
+      if (!candidate) continue;
+      if (!leader || clearance(candidate) > clearance(leader)) leader = candidate;
+      if (clearance(leader) >= gap * 1.5) break;
     }
-    return best;
+    if (!leader) return [];
+    const placed: WorldScenePoint[] = [leader];
+    occupied.push({ x: leader.worldX, y: leader.worldY });
+
+    for (const [index, plan] of plans.entries()) {
+      if (index === 0) continue;
+      const side = Math.sign(plan.formationOffsetX) || 1;
+      const rank = Math.ceil(index / 2);
+      const dx = Math.max(gap * rank, this.sceneMap.worldObjectScale(Math.abs(plan.formationOffsetX) * 1280));
+      const dy = this.sceneMap.worldObjectScale(plan.formationOffsetY * 720);
+      let best: WorldScenePoint | undefined;
+      // Try the intended slot first, then the other flank and staggered rows.
+      // A narrow shore can project several nominal slots onto the same point.
+      for (const row of [0, 0.65, -0.65, 1.25, -1.25]) {
+        for (const sign of [side, -side]) {
+          const target = this.sceneMap.fromWorld({
+            x: Math.max(gap / 2, Math.min(width - gap / 2, leader.worldX + sign * dx)),
+            y: leader.worldY + dy + row * gap,
+          });
+          const candidate = this.sceneMap.projectNear(plan.surface, target, query, 0.16);
+          if (candidate && (!best || clearance(candidate) > clearance(best))) best = candidate;
+          if (best && clearance(best) >= gap * 0.92) break;
+        }
+        if (best && clearance(best) >= gap * 0.92) break;
+      }
+      if (!best || clearance(best) < gap * 0.42) break;
+      placed.push(best);
+      occupied.push({ x: best.worldX, y: best.worldY });
+    }
+    return placed;
   }
 
   private applyDebugSpawnOverride() {

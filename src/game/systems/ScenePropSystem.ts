@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { habitatFrame } from '../../data/scene-art';
 import { hashSeed } from '../../core/rng';
 import {
   resolveActorPropDepth,
@@ -31,12 +32,19 @@ export class ScenePropSystem {
     const errors = validations.filter(({ valid }) => !valid);
     this.rendered = layout.placements.map((placement) => {
       const displayDepth = scenePropDisplayDepth(placement);
+      const texture = scene.textures.get(`habitat-${placement.atlas}`);
+      const frame = `prop-${placement.frame}`;
+      if (!texture.has(frame)) {
+        const { x, y, width, height } = habitatFrame(placement.atlas, placement.frame);
+        texture.add(frame, 0, x, y, width, height);
+      }
       return {
         placement,
         displayDepth,
         baseRotation: placement.rotation ?? 0,
         windPhase: (hashSeed(placement.id) / 0xffff_ffff) * Math.PI * 2,
-        sprite: scene.add.sprite(0, 0, `habitat-${placement.atlas}`, placement.frame)
+        sprite: scene.add.sprite(0, 0, texture, frame)
+          .setAlpha(placement.type === 'shorelineEdge' ? 0.48 : 1)
           .setOrigin(...placement.origin)
           .setFlipX(Boolean(placement.flip))
           .setDepth(displayDepth),

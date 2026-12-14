@@ -12,6 +12,7 @@ export class DogFlushSystem {
   private direction: 1 | -1 = 1;
   private flushStartedAt = Number.NEGATIVE_INFINITY;
   private turnUntil = 0;
+  private nowMs = 0;
   private progress = 0;
   private progressRange: readonly [number, number] = [0, 1];
   private readonly path: DogPatrolPath;
@@ -47,6 +48,7 @@ export class DogFlushSystem {
   }
 
   update(nowMs: number, deltaMs: number, birds: readonly BirdEntity[]) {
+    this.nowMs = nowMs;
     const flushElapsed = nowMs - this.flushStartedAt;
     const flushMotion = huskyFlushMotion(flushElapsed);
     const patrolMotion = huskyPatrolMotion(nowMs, this.phaseOffsetMs);
@@ -62,11 +64,17 @@ export class DogFlushSystem {
     const state = flushMotion?.state ?? (nowMs < this.turnUntil ? 'turnTransition' : patrolMotion.state);
     this.playState(state);
     this.positionOnPath(flushElapsed);
-    for (const bird of birds) {
+    if (flushMotion) return;
+    const candidates = birds.filter(bird => bird.isSurfaceBound)
+      .sort((a, b) => Math.hypot(a.x - this.sprite.x, a.y - this.sprite.y)
+        - Math.hypot(b.x - this.sprite.x, b.y - this.sprite.y));
+    for (const bird of candidates) {
       if (bird.disturb(this.sprite.x, this.sprite.y, nowMs)) {
+        for (const other of candidates) other.hearFlockAlarm(bird, nowMs);
         this.flushStartedAt = nowMs;
         this.playState('boundCover');
         this.scene.events.emit('dog-flush', { speciesId: bird.plan.speciesId, surface: bird.plan.surface, initialState: bird.state });
+        break;
       }
     }
   }
@@ -86,7 +94,7 @@ export class DogFlushSystem {
     });
     this.progressRange = visibleSamples.length ? [visibleSamples[0]!, visibleSamples[visibleSamples.length - 1]!] : [0, 1];
     this.progress = Math.min(this.progressRange[1], Math.max(this.progressRange[0], this.progress || this.progressRange[0]));
-    this.positionOnPath(this.scene.time.now - this.flushStartedAt);
+    this.positionOnPath(this.nowMs - this.flushStartedAt);
   }
 
   private playState(state: HuskyAnimationState) {

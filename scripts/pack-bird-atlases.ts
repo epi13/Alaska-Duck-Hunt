@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { atlasPoses as poses } from '../src/data/bird-clips';
 
 type Family = 'dabbler' | 'diver' | 'goose' | 'upland' | 'crane';
 type Sheet = { name: string; source?: string; deriveFrom?: string; modulate?: string };
@@ -30,14 +31,6 @@ const packs: SpeciesPack[] = [
   { id: 'ptarmigan', family: 'upland', sheets: [{ name: 'summer', source: 'ptarmigan-summer.png' }, { name: 'winter', source: 'ptarmigan-winter.png' }] },
   { id: 'spectacled', family: 'diver', sheets: [{ name: 'drake', source: 'spectacled-drake.png' }, { name: 'hen', source: 'spectacled-hen.png' }] },
 ];
-
-const poses: Record<Family, string[]> = {
-  dabbler: ['concealed', 'resting', 'foraging', 'alert', 'preTakeoff', 'walking', 'takeoff', 'landing', 'climbing', 'flying-up', 'flying', 'flying-down', 'banking', 'descending', 'hit', 'falling'],
-  diver: ['resting', 'swimming', 'preDive', 'diving', 'surfacing', 'alert', 'preTakeoff', 'takeoff', 'climbing', 'flying-up', 'flying', 'flying-down', 'banking', 'landing', 'hit', 'falling'],
-  goose: ['resting', 'foraging', 'sentry', 'alert', 'walking', 'alert-call', 'preTakeoff', 'run', 'takeoff', 'flying-up', 'flying', 'flying-down', 'banking', 'landing', 'hit', 'falling'],
-  upland: ['concealed', 'resting', 'walking', 'foraging', 'alert', 'preTakeoff', 'hop', 'takeoff', 'flying-up', 'flying', 'flying-down', 'glide', 'descending', 'landing', 'hit', 'falling'],
-  crane: ['concealed', 'foraging', 'revealing', 'standingBonus', 'standing', 'alert', 'preTakeoff', 'run', 'takeoff', 'flying-up', 'flying', 'flying-down', 'landing', 'display', 'hit', 'falling'],
-};
 
 function run(command: string, args: string[]) {
   execFileSync(command, args, { stdio: 'inherit' });

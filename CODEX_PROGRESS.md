@@ -1,6 +1,15 @@
 # Codex Progress
 
-Last updated: 2026-07-22
+Last updated: 2026-12-14
+
+## Flight and scene polish (2026-12-14)
+
+- Reviewed the 16 species sheets in both biological variants. Fixed authored directions, including winter ptarmigan and grouse, used velocity for mirroring through turns, limited pitch in both directions, and replaced the inverted landing and tumbling behavior.
+- Shared the pose layout between the packer, Phaser and CSS previews. Use clean flight cells in the title, briefing and field guide; missing clips now fail validation rather than disappearing. Corrected overlapping rows in regional scenery and isolated the irregular winter log and snow frames without modifying source art.
+- Added seeded launches, altitude control, glide cycles, staggered alarm responses, idle shifts, flock spacing, departure and return approaches. Distant birds no longer occupy a slot indefinitely. Game time, animation and effects freeze on pause, and layout changes preserve the in-flight position relative to the viewport.
+- Added shallow-water ripples, contact shadows, weather details, legible compact HUD styling, functional display options and a separate visual random stream. The opening wave now reaches the HUD, and the briefing loads under a Pages subdirectory.
+- Reviewed phone and desktop captures. Reframed the phone title, matched the progress thumbnail to the current map, refined snow, branch and water placement, and scoped confirmed resets to game-prefixed browser storage. Eight focused production-preview browser tests cover these paths and controls.
+- Validation: `npm run check` (93 Vitest checks and production PWA build), `npm run validate:assets`, and new Chromium coverage in `npm run test:e2e` for motion reduction and a winter flight, landing and return. The browser fixture checks the direction actually shown by the illustrated atlas, not only the movement plan.
 
 ## Completed work
 
