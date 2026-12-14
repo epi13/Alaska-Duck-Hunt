@@ -109,3 +109,37 @@ test('cropping and pausing preserves a visible encounter and restarts its search
   expect(Number(await surface.getAttribute('data-target-x'))).toBeGreaterThan(0);
   expect(failures).toEqual([]);
 });
+
+test('winter Willow Ptarmigan poses keep pale feathering and dark tail tips', async ({ page }) => {
+  await page.goto('/');
+  const points = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = './assets/birds/ptarmigan/atlas.png';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ink = canvas.getContext('2d')!;
+    ink.drawImage(image, 0, 0);
+    return [1024, 1536].map((offset) => {
+      const channels = (x: number, y: number) =>
+        Array.from(ink.getImageData(offset + x, y, 1, 1).data);
+      return [
+        channels(173, 49),
+        channels(159, 307), // Alert and flight neck.
+        channels(230, 94),
+        channels(232, 320), // Black tail feathers in the same poses.
+      ];
+    });
+  });
+  for (const [neck, flightNeck, tail, flightTail] of points) {
+    for (const pale of [neck!, flightNeck!]) {
+      expect(Math.min(...pale.slice(0, 3))).toBeGreaterThan(185);
+      expect(pale[3]).toBe(255);
+    }
+    for (const dark of [tail!, flightTail!]) {
+      expect(Math.max(...dark.slice(0, 3))).toBeLessThan(80);
+      expect(dark[3]).toBe(255);
+    }
+  }
+});

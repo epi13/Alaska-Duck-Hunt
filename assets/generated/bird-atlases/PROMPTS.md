@@ -8,6 +8,8 @@ Generated 2026-07-20 with the built-in ImageGen tool. All outputs are original p
 
 ImageGen returned white rather than the requested key for Spectacled Eider, summer Willow Ptarmigan, and blue-morph Snow Goose. The packer normalizes only the corner-connected background before applying the same alpha workflow.
 
+The final packer also corrects the generated Willow Ptarmigan's winter feather tones in both winter treatments. The source introduced an incorrect dark hood and back spots; white plumage, the dark tail and small face marks follow the [ADF&G species profile](https://www.adfg.alaska.gov/index.cfm?adfg=willowptarmigan.main). The palette pass preserves authored poses, alpha and all summer pixels; keyed sources remain untouched.
+
 ## Family sequence suffixes
 
 - Dabbler: `row 1 concealed/resting, swimming or foraging, feeding, alert; row 2 pre-takeoff, spring/run, takeoff, landing; row 3 flight wing-up, wing-level, wing-down, glide; row 4 bank, climb/descend, hit reaction, falling.`

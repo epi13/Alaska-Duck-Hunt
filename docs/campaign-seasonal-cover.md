@@ -7,7 +7,7 @@ The campaign stages small, fictional encounters in a version of each Alaska habi
 - Each area has three authored cover pockets and matched seasonal wildlife. The first encounter is a single bird; later encounters are singles or staggered pairs. A short delay between pockets and a four-bird total cap prevent the field from filling with stationary birds.
 - The husky walks or trots along dry, mapped terrain, slows, checks scent, and watches the release. Birds under cover cannot be hit. The best clue is the dog's change of posture and the short readable playfield cue, not a marker over an invisible target. Marine encounters use the water's activity while the dog watches from land.
 - Grasses and branches respond to the regional wind, with a short rustle at an active cover pocket. Water lines stay in their mapped channels; pond ripples, tidal streaks, river current and surf move differently. The foothills and winter willow have low drifting particles instead of water effects. Reduced-motion mode keeps the same event order but stops decorative sway and drift.
-- Only campaign mode uses this release system. Other play modes retain their established spawn sets, timing, and controls. Campaign tolerances are tuned with time and opportunity windows, not changes to the input or the game's aiming rules.
+- Only campaign mode uses this release system. Other play modes retain their established spawn sets, timing, and controls. Both winter Willow Ptarmigan sprite treatments share the corrected white feathering and dark tail; the summer images and frame bounds are unchanged. Campaign tolerances are tuned with time and opportunity windows, not changes to the input or the game's aiming rules.
 
 ## Ecology references
 
