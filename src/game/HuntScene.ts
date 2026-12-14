@@ -8,6 +8,7 @@ import { habitatAtlasPaths, sceneArt, sceneArtByLocation, type SceneArt } from '
 import { huskySprite } from '../data/husky-sprites';
 import { sceneMapByLocation } from '../data/scene-maps';
 import { scenePropLayoutByLocation } from '../data/scene-props';
+import { HabitatDetailSystem } from './systems/HabitatDetailSystem';
 import { BirdSpawnSystem } from './systems/BirdSpawnSystem';
 import { DogFlushSystem } from './systems/DogFlushSystem';
 import { registerBirdAnimations } from './systems/BirdAnimationSystem';
@@ -31,6 +32,13 @@ export class HuntScene extends Phaser.Scene {
   private paused = false;
   private rng = new SeededRandom('default');
   private audioRng = new SeededRandom('default-audio');
+  private effectRng = new SeededRandom('default-visual');
+  private detail?: HabitatDetailSystem;
+  private readonly reducedMotion = localStorage.getItem('adh-Reduced motion') === 'true'
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly shake = !this.reducedMotion && localStorage.getItem('adh-Screen shake') !== 'false'
+    && localStorage.getItem('adh-Reduced flashing') !== 'true';
+  private readonly sensitivity = 0.5 + Number(localStorage.getItem('adh-Aim sensitivity') ?? 50) / 100;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private moveKeys?: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
   private background?: Phaser.GameObjects.Image;
@@ -45,7 +53,10 @@ export class HuntScene extends Phaser.Scene {
   private nextEnvironmentSoundAt = 8_000;
   private environmentSound: 'rain' | 'water' | 'vegetation' = 'vegetation';
 
-  constructor(private readonly config: RoundConfig) {
+  constructor(
+    private readonly config: RoundConfig,
+    private readonly bindView: () => void,
+  ) {
     super('hunt');
     this.ammo = config.ammunition.magazineSize;
     this.reloadsRemaining = config.ammunition.reloads;
@@ -57,16 +68,21 @@ export class HuntScene extends Phaser.Scene {
       this.load.atlas(sprite.textureKey, sprite.imagePath, sprite.atlasPath);
     const requestedArt = sceneArtByLocation.get(this.config.locationId) ?? sceneArt[2];
     if (requestedArt) this.load.image(`scene-${requestedArt.locationId}`, requestedArt.background);
-    for (const [key, path] of Object.entries(habitatAtlasPaths))
-      this.load.spritesheet(`habitat-${key}`, path, { frameWidth: 256, frameHeight: 256 });
+    const layout = scenePropLayoutByLocation.get(this.config.locationId);
+    for (const key of new Set(layout?.placements.map(({ atlas }) => atlas)))
+      this.load.image(`habitat-${key}`, habitatAtlasPaths[key]);
     this.load.atlas(huskySprite.textureKey, huskySprite.imagePath, huskySprite.atlasPath);
   }
 
   create(data: { seed?: string } = {}) {
+    // Subscribe before spawning: a full opening flock may leave no later
+    // spawn for several seconds, and its first calls must reach the HUD.
+    this.bindView();
     this.rng = new SeededRandom(
       data.seed ?? new URLSearchParams(location.search).get('seed') ?? this.config.seed,
     );
     this.audioRng = this.rng.fork('environment-audio');
+    this.effectRng = this.rng.fork('visual-effects');
     const loc = locations.find(({ id }) => id === this.config.locationId) ?? locations[2]!;
     this.environmentSound = ['aleutian', 'southeast'].includes(loc.id)
       ? 'rain'
@@ -110,6 +126,7 @@ export class HuntScene extends Phaser.Scene {
     );
     this.spawnSystem.seedInitialFlocks();
     this.createVisibilityOverlay();
+    this.detail = new HabitatDetailSystem(this, this.config.weather, this.reducedMotion, this.rng.fork('weather'));
     this.createReticle();
     this.input.setDefaultCursor('none');
     this.cursors = this.input.keyboard?.createCursorKeys();
@@ -182,7 +199,14 @@ export class HuntScene extends Phaser.Scene {
   }
 
   private createReticle() {
-    const graphics = this.add.graphics().lineStyle(3, 0xf4e8cf, 1);
+    const contrast = localStorage.getItem('adh-High-contrast reticle') === 'true';
+    const graphics = this.add.graphics();
+    if (contrast) {
+      graphics.lineStyle(7, 0x071521, 0.95).strokeCircle(0, 0, 18)
+        .lineBetween(-30, 0, -10, 0).lineBetween(10, 0, 30, 0)
+        .lineBetween(0, -30, 0, -10).lineBetween(0, 10, 0, 30);
+    }
+    graphics.lineStyle(3, contrast ? 0xffe465 : 0xf4e8cf, 1);
     graphics
       .strokeCircle(0, 0, 18)
       .lineBetween(-30, 0, -10, 0)
@@ -193,6 +217,7 @@ export class HuntScene extends Phaser.Scene {
       graphics.lineStyle(1, 0xf2a51f, 0.65).lineBetween(-72, 0, -38, 0).lineBetween(38, 0, 72, 0);
     this.reticle = this.add
       .container(this.scale.width / 2, this.scale.height / 2, [graphics])
+      .setScale(0.6 + Number(localStorage.getItem('adh-Reticle size') ?? 50) * 0.008)
       .setDepth(100);
   }
 
@@ -213,7 +238,7 @@ export class HuntScene extends Phaser.Scene {
     this.ammo -= 1;
     this.shots += 1;
     this.events.emit('weapon-fired');
-    this.cameras.main.shake(45, 0.002);
+    if (this.shake) this.cameras.main.shake(45, 0.002);
     const bird = this.spawnSystem?.hitAt(x, y, this.config.assists.aimAssist ? 30 : 0);
     const scoredState = bird?.state;
     if (!bird || !scoredState || !bird.strike()) {
@@ -304,6 +329,7 @@ export class HuntScene extends Phaser.Scene {
     this.fire(this.reticle.x, this.reticle.y);
   }
   aim(x: number, y: number) {
+    if (this.paused || this.ended) return;
     this.reticle.setPosition(x, y);
     this.events.emit('aim', { x, y });
   }
@@ -312,16 +338,21 @@ export class HuntScene extends Phaser.Scene {
   }
   resumeHunt() {
     this.paused = false;
+    this.anims.resumeAll();
+    this.tweens.resumeAll();
     if (this.physics?.world) this.physics.world.isPaused = false;
     this.events.emit('pause', false);
   }
   pauseHunt() {
     this.paused = true;
+    this.anims.pauseAll();
+    this.tweens.pauseAll();
     if (this.physics?.world) this.physics.world.isPaused = true;
     this.events.emit('pause', true);
   }
 
   private feathers(x: number, y: number, color: number) {
+    if (this.reducedMotion) return;
     for (let index = 0; index < 9; index += 1) {
       const feather = this.featherPool.find((entry) => !entry.active);
       if (!feather) break;
@@ -334,9 +365,9 @@ export class HuntScene extends Phaser.Scene {
         .setAngle(0);
       this.tweens.add({
         targets: feather,
-        x: x + this.rng.int(-55, 55),
-        y: y + this.rng.int(-20, 80),
-        angle: this.rng.int(-120, 120),
+        x: x + this.effectRng.int(-55, 55),
+        y: y + this.effectRng.int(-20, 80),
+        angle: this.effectRng.int(-120, 120),
         alpha: 0,
         duration: 650,
         onComplete: () => feather.setActive(false).setVisible(false),
@@ -357,6 +388,7 @@ export class HuntScene extends Phaser.Scene {
       this.events.emit('notice', 'NO RELOADS REMAINING');
       return;
     }
+    if (this.ammo === this.config.ammunition.magazineSize) return;
     if (this.reloadsRemaining !== 'unlimited') this.reloadsRemaining -= 1;
     this.ammo = this.config.ammunition.magazineSize;
     this.events.emit('weapon-reloaded');
@@ -423,18 +455,20 @@ export class HuntScene extends Phaser.Scene {
     );
   }
 
-  update(time: number, delta: number) {
+  update(_time: number, delta: number) {
     if (this.paused || this.ended) return;
-    const speed = 360 * (delta / 1_000);
+    const time = this.elapsedSeconds * 1_000 + delta;
+    const speed = 360 * this.sensitivity * (delta / 1_000);
     if (this.cursors?.left.isDown || this.moveKeys?.left.isDown) this.reticle.x -= speed;
     if (this.cursors?.right.isDown || this.moveKeys?.right.isDown) this.reticle.x += speed;
     if (this.cursors?.up.isDown || this.moveKeys?.up.isDown) this.reticle.y -= speed;
     if (this.cursors?.down.isDown || this.moveKeys?.down.isDown) this.reticle.y += speed;
     this.reticle.x = Phaser.Math.Clamp(this.reticle.x, 30, this.scale.width - 30);
     this.reticle.y = Phaser.Math.Clamp(this.reticle.y, 30, this.scale.height - 30);
-    this.spawnSystem?.update(this.time.now, delta);
-    this.dogSystem?.update(this.time.now, delta, this.spawnSystem?.birds ?? []);
-    this.scenePropSystem?.update(this.time.now);
+    this.spawnSystem?.update(time, delta);
+    this.dogSystem?.update(time, delta, this.spawnSystem?.birds ?? []);
+    if (!this.reducedMotion) this.scenePropSystem?.update(time);
+    this.detail?.update(time, this.scale.width, this.scale.height, this.spawnSystem?.birds ?? []);
     if (time >= this.nextEnvironmentSoundAt) {
       this.events.emit('environment-one-shot', {
         sound: this.environmentSound,

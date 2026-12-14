@@ -14,8 +14,6 @@ export interface BirdBehaviorProfile extends BirdPlanProfile {
   family: BirdFamily;
   locomotion: readonly LocomotionSurface[];
   wingbeatCadence: number;
-  glideDurationMs: readonly [number, number];
-  takeoffStyle: 'verticalLaunch' | 'shortPatter' | 'longWaterRun' | 'heavyRun' | 'explosiveFlush';
   fieldNotes: {
     start: string;
     feeding: string;
@@ -282,7 +280,7 @@ export const birdBehaviors: readonly BirdBehaviorProfile[] = [
     'dabbler',
     ['drake', 'hen'],
     notes('Shallow pond, mudflat, or dense marsh edge', 'Quick paddling, dabbling, and mud probing', 'Instant launch directly from water', 'Very fast tight zigzags and abrupt banks', 'Tightly spaced small flocks', 'Smallest and most agile target silhouette'),
-    { flightProfile: 'dartingFlight', speed: [270, 350], maximumTurnRate: 2.8, flockSize: [2, 6], formationSpacing: [26, 44] },
+    { flightProfile: 'dartingFlight', speed: [270, 350], maximumTurnRate: 2.8, wingbeatCadence: 14, flockSize: [2, 6], formationSpacing: [26, 44] },
   ),
   profile(
     'scaup',

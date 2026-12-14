@@ -1,3 +1,4 @@
+import type { HabitatAtlas } from '../../data/scene-art';
 import { pointInPolygon, projectOntoGeometry, type NormalizedPoint, type SceneMap } from './scene-map';
 
 export type ScenePropLayer = 'background-detail' | 'midground' | 'gameplay-cover' | 'foreground';
@@ -38,7 +39,7 @@ export interface PropOcclusionPolygon {
 
 export interface ScenePropPlacement {
   readonly id: string;
-  readonly atlas: string;
+  readonly atlas: HabitatAtlas;
   readonly frame: number;
   readonly type: ScenePropType;
   readonly anchor: NormalizedPoint;

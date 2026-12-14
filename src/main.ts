@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { HuntScene } from './game/HuntScene';
 import { LEGAL_DISCLAIMER, locations, modes, species, type GameMode } from './data/content';
 import { birdSpriteBySpecies } from './data/bird-sprites';
+import { poseFacing, wingCycle } from './data/bird-clips';
 import { birdBehaviorBySpecies } from './data/bird-behaviors';
 import { sceneMapByLocation } from './data/scene-maps';
 import { scenePropLayoutByLocation } from './data/scene-props';
@@ -177,9 +178,9 @@ function playerProgress() {
 
 function wildlifeLayers() {
   return `<div class="front-wildlife" aria-hidden="true">
-    <div class="front-bird bird-near"><i></i></div>
-    <div class="front-bird bird-mid"><i></i></div>
-    <div class="front-bird bird-far"><i></i></div>
+    <div class="front-bird bird-near"><i style="${flightStyle('mallard')}"></i></div>
+    <div class="front-bird bird-mid"><i style="${flightStyle('pintail', 1)}"></i></div>
+    <div class="front-bird bird-far"><i style="${flightStyle('teal')}"></i></div>
     <div class="front-husky"></div>
   </div>`;
 }
@@ -519,7 +520,7 @@ function briefing() {
     .filter(({ role }) => role === 'non-target')
     .map(({ speciesId }) => speciesName(speciesId));
   shell(
-    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p><dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="background-image:url('/${targetArt.previewPath}')"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
+    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p><dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="${flightStyle(target.id)}"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
   );
   document.querySelector('#start-hunt')?.addEventListener('click', startHunt);
   document.querySelector('#brief-back')?.addEventListener('click', () => {
@@ -529,6 +530,16 @@ function briefing() {
   });
   audio.setMusic('briefing');
 }
+// Reuse the in-game wing cells instead of cycling through the old
+// mixed ground / splash / landing thumbnails while a bird is airborne.
+function flightStyle(id: string, variant: 0 | 1 = 0): string {
+  const art = birdSpriteBySpecies.get(id)!;
+  const face = poseFacing(id, art.biologicalVariants[variant], art.animations.flying.frames[0]!, art.authoredFacing);
+  const offsets = wingCycle(art.family).map((column, index) =>
+    `--wing-${index}:${-(variant * 8 + column) * 128}px`).join(';');
+  return `background-image:url('${art.imagePath}');--bill:${face === 'left' ? -1 : 1};${offsets}`;
+}
+
 function startHunt() {
   if (currentRoundConfig?.mode === 'campaign') {
     saveData = { ...saveData, campaign: startCampaign(saveData.campaign) };
@@ -550,23 +561,17 @@ function startHunt() {
   audio.cleanupScene();
   const selectedSceneMap = sceneMapByLocation.get(selectedLocation.id);
   const selectedPropLayout = scenePropLayoutByLocation.get(selectedLocation.id);
-  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface with working Alaskan Husky companion" data-round-mode="${config.mode}" data-round-seed="${config.seed}" data-round-config='${JSON.stringify(config)}' data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-character="alaska-husky" data-dog-animation-state="idle" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective"><b>${modePresentations.find(({ id }) => id === config.mode)?.name.toUpperCase()}</b><span>${config.targetSpeciesIds.map(speciesName).join(' • ')}</span><small>${config.objective.description}</small>${config.assists.identificationLabels ? '<em id="assist-label">IDENTIFICATION LABELS ON</em>' : ''}</div><div><small>${config.endless ? 'SURVIVAL' : 'TIME'}</small><b id="time">${config.endless ? 'WAVE 01' : formatTime(config.durationSeconds ?? 0)}</b><span id="mistakes">${config.endless ? '0 / 3 MISTAKES' : config.weather.toUpperCase()}</span></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">${'●'.repeat(config.ammunition.magazineSize)}</b><span id="reloads">R RELOAD • ${config.ammunition.reloads === 'unlimited' ? '∞' : config.ammunition.reloads} LEFT</span></div><div id="notice" aria-live="polite"></div><div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
+  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface with working Alaskan Husky companion" data-round-mode="${config.mode}" data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-character="alaska-husky" data-dog-animation-state="idle" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective"><b>${modePresentations.find(({ id }) => id === config.mode)?.name.toUpperCase()}</b><span>${config.targetSpeciesIds.map(speciesName).join(' • ')}</span><small>${config.objective.description}</small>${config.assists.identificationLabels ? '<em id="assist-label">IDENTIFICATION LABELS ON</em>' : ''}</div><div><small>${config.endless ? 'SURVIVAL' : 'TIME'}</small><b id="time">${config.endless ? 'WAVE 01' : formatTime(config.durationSeconds ?? 0)}</b><span id="mistakes">${config.endless ? '0 / 3 MISTAKES' : config.weather.toUpperCase()}</span></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">${'●'.repeat(config.ammunition.magazineSize)}</b><span id="reloads">R RELOAD • ${config.ammunition.reloads === 'unlimited' ? '∞' : config.ammunition.reloads} LEFT</span></div><div id="notice" aria-live="polite"></div><div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
+  document.querySelector('#game')?.classList.toggle('scanlines', localStorage.getItem('adh-CRT scanlines') === 'true');
   audio.setAmbience(selectedLocation.id);
   audio.setMusic('hunt');
-  const scene = new HuntScene(config);
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: 'game',
-    backgroundColor: '#071521',
-    pixelArt: true,
-    antialias: false,
-    roundPixels: true,
-    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-    scene: [scene],
-    input: { mouse: { preventDefaultWheel: true } },
-  });
+  const scene = new HuntScene(config, () => bindHuntEvents());
   let huntPaused = false;
   const aimLayer = document.querySelector<HTMLElement>('#aim-layer');
+  if (aimLayer) {
+    aimLayer.dataset.roundSeed = config.seed;
+    aimLayer.dataset.roundConfig = JSON.stringify(config);
+  }
   const handleInput = (event: InputEvent) => {
     if (!game || event.phase === 'released') return;
     if (event.action === 'aim') {
@@ -599,10 +604,12 @@ function startHunt() {
     browserInput = new BrowserInputProvider(aimLayer, game.canvas);
     browserInput.connect(handleInput);
   };
-  const waitForCanvas = () => {
-    if (!game || browserInput) return;
-    if (game.canvas && scene.sys?.isActive()) {
+  const bindHuntEvents = () => {
+    if (aimLayer) {
       connectBrowserInput();
+      scene.events.on('bird-count', (count: number) => {
+        aimLayer.dataset.spriteBirds = String(count);
+      });
       scene.events.on(
         'hud',
         (h: {
@@ -712,8 +719,6 @@ function startHunt() {
           aimLayer?.setAttribute('data-scene-world-x', worldX.toFixed(2));
           aimLayer?.setAttribute('data-scene-world-y', worldY.toFixed(2));
           if (illustrated && aimLayer) {
-            const count = Number(aimLayer.dataset.spriteBirds ?? 0) + 1;
-            aimLayer.dataset.spriteBirds = String(count);
             aimLayer.dataset.lastIllustratedBird = speciesId;
             const roster = JSON.parse(aimLayer.dataset.birdIndividualPlans ?? '[]') as object[];
             roster.push({
@@ -1125,12 +1130,14 @@ function startHunt() {
       scene.events.on('dog-layer', (layer: string) =>
         aimLayer?.setAttribute('data-dog-layer', layer),
       );
+      let noticeTimer: number | undefined;
       scene.events.on('notice', (n: string) => {
         const el = document.querySelector('#notice');
         if (el) {
           el.textContent = n;
           el.classList.add('show');
-          setTimeout(() => el.classList.remove('show'), 700);
+          window.clearTimeout(noticeTimer);
+          noticeTimer = window.setTimeout(() => el.classList.remove('show'), 700);
         }
       });
       scene.events.on('pause', (p: boolean) =>
@@ -1147,9 +1154,19 @@ function startHunt() {
           },
         ) => results(r),
       );
-    } else requestAnimationFrame(waitForCanvas);
+    }
   };
-  waitForCanvas();
+  game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    backgroundColor: '#071521',
+    pixelArt: true,
+    antialias: false,
+    roundPixels: true,
+    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    scene: [scene],
+    input: { mouse: { preventDefaultWheel: true } },
+  });
   document.querySelector('#resume')?.addEventListener('click', () => {
     huntPaused = false;
     const pauseOverlay = document.querySelector<HTMLElement>('#pause');
@@ -1295,7 +1312,7 @@ function guide() {
 function fieldGuideBird(id: string, common: string, target: boolean) {
   const art = birdSpriteBySpecies.get(id);
   if (!art) throw new Error(`Missing bird atlas manifest for ${id}.`);
-  return `<div class="guide-bird has-sprite ${target ? '' : 'protected'}" role="img" aria-label="Animated ${common} behavior preview" style="background-image:url('${art.previewPath}')"></div>`;
+  return `<div class="guide-bird has-sprite ${target ? '' : 'protected'}" role="img" aria-label="${common} flight preview" style="${flightStyle(id)}"></div>`;
 }
 function settings() {
   const audioSettings = ['Master volume', 'Music', 'Effects', 'Ambience', 'Birds', 'Dog', 'UI'];
@@ -1305,6 +1322,7 @@ function settings() {
   root.querySelectorAll<HTMLInputElement>('[data-setting]').forEach((i) => {
     const key = `adh-${i.dataset.setting}`;
     const saved = localStorage.getItem(key);
+    if (saved === null && i.dataset.setting === 'Screen shake') i.checked = true;
     if (saved !== null) {
       if (i.type === 'checkbox') i.checked = saved === 'true';
       else i.value = saved;

@@ -32,7 +32,11 @@ export type BiologicalVariantPolicy = 'independent' | 'flock-consistent' | 'mixe
 export type IndividualVisualVariant = 'natural' | 'alternate';
 export type PosePreference = 'primary' | 'alternate';
 
+export type TakeoffStyle = 'verticalLaunch' | 'shortPatter' | 'longWaterRun' | 'heavyRun' | 'explosiveFlush';
+
 export interface BirdPlanProfile {
+  takeoffStyle: TakeoffStyle;
+  glideDurationMs: readonly [number, number];
   speciesId: string;
   family: BirdFamily;
   variants: readonly string[];
@@ -65,6 +69,9 @@ export interface BirdPlanProfile {
 }
 
 export interface BirdPlan {
+  flockId: number;
+  takeoffStyle: TakeoffStyle;
+  glideDurationMs: number;
   speciesId: string;
   biologicalVariant: string;
   individualVisualSeed: number;
@@ -119,6 +126,9 @@ export function createBirdPlan(profile: BirdPlanProfile, rng: SeededRandom, allo
     ? surface === 'snowGround' ? 'winter' : 'summer'
     : sampledBiologicalVariant;
   return {
+    flockId: rng.fork('flock').int(1, 2_147_483_647),
+    takeoffStyle: profile.takeoffStyle,
+    glideDurationMs: ranged(rng.fork('glide'), profile.glideDurationMs),
     speciesId: profile.speciesId,
     biologicalVariant,
     individualVisualSeed: rng.int(1, 2_147_483_647),
@@ -172,8 +182,12 @@ export function createFlockPlans(
   rng: SeededRandom,
   cap = 8,
 ): BirdPlan[] {
+  if (cap <= 0) return [];
   const leader = createBirdPlan(profile, rng);
   const count = Math.min(cap, leader.flockSize);
+  const formation = count === 1 ? 'single' : leader.formation === 'single'
+    ? count === 2 ? 'pair' : 'cluster'
+    : leader.formation;
   const flockVisualSeed = rng.int(1, 2_147_483_647);
   const treatmentOffset = new SeededRandom(flockVisualSeed).int(0, 1);
   return Array.from({ length: count }, (_, index) => {
@@ -182,12 +196,14 @@ export function createFlockPlans(
     const visualRng = new SeededRandom(individualVisualSeed);
     const rank = Math.ceil(index / 2);
     const centered = index === 0 ? 0 : (index % 2 === 0 ? 1 : -1) * rank;
-    const [baseOffsetX, baseOffsetY] = formationOffset(leader.formation, centered, rank, index, leader.formationSpacing);
+    const [baseOffsetX, baseOffsetY] = formationOffset(formation, centered, rank, index, leader.formationSpacing);
     const formationJitter = index === 0 ? [0, 0] as const : [ranged(memberRng, [-0.006, 0.006]), ranged(memberRng, [-0.004, 0.004])] as const;
     const speedOffset = ranged(memberRng, profile.speedOffsetRatio) * leader.speed;
     const reactionOffsetMs = Math.round(ranged(memberRng, profile.reactionOffsetMs));
     return {
       ...leader,
+      formation,
+      flockSize: count,
       biologicalVariant: memberBiologicalVariant(profile, leader.biologicalVariant, memberRng, index, count),
       individualVisualSeed,
       individualVisualVariant: (index + treatmentOffset) % 2 === 0 ? 'natural' : 'alternate',

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const forbiddenConsole =
-  /disallowed MIME type|text\/vnd\.trolltech\.linguist|failed to load module script|MIME type mismatch/i;
+  /Texture .* has no frame|Missing frame|disallowed MIME type|text\/vnd\.trolltech\.linguist|failed to load module script|MIME type mismatch/i;
 const browserFailures = new WeakMap<Page, string[]>();
 
 test.beforeEach(async ({ page }) => {
@@ -56,7 +56,7 @@ async function startHunt(page: Page, locationIndex = 2) {
   await page.locator('#start-hunt').click();
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('#aim-layer')).toHaveAttribute('data-shots', '0');
-  await expect(page.locator('#aim-layer')).toHaveAttribute('data-sprite-birds', '0');
+  await expect(page.locator('#aim-layer')).toHaveAttribute('data-sprite-birds', /^[1-9]\d*$/);
   const locationId = [
     'matsu',
     'cook',
@@ -80,7 +80,7 @@ async function startHunt(page: Page, locationIndex = 2) {
     `assets/scenes/${locationId ?? 'copper'}.png`,
   );
   await expect(page.locator('#aim-layer')).toHaveAttribute('data-scene-layers', '4');
-  await expect(page.locator('#aim-layer')).toHaveAttribute('data-dog-layer', 'ground');
+  await expect(page.locator('#aim-layer')).toHaveAttribute('data-dog-layer', /^(ground|front)$/);
   await expect(page.locator('#aim-layer')).toHaveAttribute('data-dog-character', 'alaska-husky');
 }
 
@@ -103,7 +103,13 @@ async function startModeHunt(
   if (mode === 'campaign') await page.locator('[data-location="0"]').click();
   else if (mode !== 'daily') await page.locator('#mode-form button[type="submit"]').click();
   await expect(page.locator('.brief')).toHaveAttribute('data-round-mode', mode);
-  await expect(page.locator('.bird-card.production-bird')).toBeVisible();
+  const preview = page.locator('.bird-card.production-bird');
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveCSS('background-position-y', '-256px');
+  expect(await preview.evaluate(element => {
+    const src = getComputedStyle(element).backgroundImage.slice(5, -2);
+    return src.startsWith(new URL('assets/birds/', document.baseURI).href) && src.endsWith('/atlas.png');
+  })).toBe(true);
   await page.locator('#start-hunt').click();
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('#aim-layer')).toHaveAttribute('data-round-mode', mode);
@@ -1060,4 +1066,71 @@ test('field guide, manifest, and responsive mobile layout', async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.guide-grid')).toBeVisible();
   expect((await page.locator('body').evaluate((el) => el.scrollWidth)) <= 390).toBeTruthy();
+});
+
+test('winter ptarmigan keep their bills forward and wings upright from launch through a return', async ({ page }, testInfo) => {
+  test.skip(process.env.PLAYWRIGHT_PRODUCTION === '1', 'Uses the deterministic development flock.');
+  test.setTimeout(55_000);
+  await page.goto('/?seed=wing-check-6&debugBirdSpecies=ptarmigan&debugBirdSurface=snowGround&debugBirdState=walking&debugFlockSize=4');
+  await enterMenu(page);
+  await startHunt(page, 10);
+  const surface = page.locator('#aim-layer');
+  const cap = JSON.parse((await surface.getAttribute('data-round-config'))!).flockCap;
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  const paused = await surface.getAttribute('data-bird-animation-telemetry');
+  await page.waitForTimeout(550);
+  expect(await surface.getAttribute('data-bird-animation-telemetry')).toBe(paused);
+  await page.getByRole('button', { name: 'Resume' }).click();
+
+  const observation = surface.evaluate(async (el, limit) => {
+    const states = new Set<string>();
+    const wingCells = new Set<string>();
+    const directions = new Set<number>();
+    const errors = new Set<string>();
+    const start = performance.now();
+    while (performance.now() - start < 36_000) {
+      await new Promise(requestAnimationFrame);
+      const frames = JSON.parse(el.getAttribute('data-bird-animation-telemetry') ?? '[]');
+      if (frames.length > limit) errors.add('Exceeded flock cap');
+      for (const frame of frames) {
+        const [variant, , pose] = frame.frame.split('/');
+        if (variant !== 'winter' || !pose) errors.add('Bad atlas cell: ' + frame.frame);
+        if (frame.flipY || Math.abs(frame.rotation) > 0.28) errors.add('Inverted: ' + frame.state);
+        if (Math.abs(frame.vx) >= 4) {
+          const drawnRight = pose === 'takeoff';
+          if ((drawnRight !== frame.flipX) !== (frame.vx > 0)) errors.add('Backwards: ' + frame.frame);
+          if (frame.state !== 'walking') directions.add(Math.sign(frame.vx));
+        }
+        if (frame.state === 'flying') wingCells.add(pose);
+        states.add(frame.state);
+      }
+      if (states.has('returning') && states.has('landing') && directions.size > 1) break;
+    }
+    return { states: [...states], wingCells: [...wingCells], errors: [...errors], directions: [...directions] };
+  }, cap);
+  await expect.poll(() => surface.getAttribute('data-bird-state-history'), { timeout: 29_000 }).toMatch(/ptarmigan:flying/);
+  await page.screenshot({ path: testInfo.outputPath('winter-flight.png') });
+  const result = await observation;
+  expect(result.errors).toEqual([]);
+  expect(result.states).toEqual(expect.arrayContaining(['takeoff', 'flying', 'descending', 'landing', 'settled', 'returning']));
+  expect(result.directions).toEqual(expect.arrayContaining([-1, 1]));
+  expect(result.wingCells.length).toBeGreaterThanOrEqual(3);
+});
+
+test('the title flock uses distinct airborne cells, including with OS motion reduction', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const birds = await page.locator('.front-bird i').evaluateAll(elements => elements.map(el => {
+    const css = getComputedStyle(el);
+    return { src: css.backgroundImage, y: css.backgroundPositionY, animation: css.animationName, x: el.getBoundingClientRect().x };
+  }));
+  expect(birds).toHaveLength(3);
+  expect(new Set(birds.map(bird => bird.src)).size).toBe(3);
+  expect(new Set(birds.map(bird => bird.x)).size).toBe(3);
+  for (const bird of birds) {
+    expect(bird.src).toContain('/atlas.png');
+    expect(bird.y).toBe('-256px');
+    expect(bird.animation).toBe('none');
+  }
 });
