@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-14
 
+## Title foreground and flight cleanup (2026-12-14)
+
+- Separated each title duck's full connected silhouette into a dedicated padded flight strip, recovering the pintail's clipped wing tip while removing the detached pieces from neighboring atlas rows. In-game atlases and field-guide previews are unchanged.
+- Placed the husky on the Copper River trail in artwork coordinates. Its two planted poses stay behind the same original reed stalks, with a small contact shadow and lower contrast. The landscape, artwork-aligned dog, and reeds resize as one composition.
+- Added browser checks for all twelve title cells, the loop boundary, static reduced-motion rendering, and actual foreground overlap with both dog poses across five crops.
+
 ## Flight and scene polish (2026-12-14)
 
 - Reviewed the 16 species sheets in both biological variants. Fixed authored directions, including winter ptarmigan and grouse, used velocity for mirroring through turns, limited pitch in both directions, and replaced the inverted landing and tumbling behavior.

@@ -1,5 +1,6 @@
 import { access, copyFile, mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { generateTitleOverlays } from './generate-title-overlays';
 
 const sourceScene = 'public/assets/scenes/copper.png';
 const masterDirectory = 'assets/generated/ui/start-screen/masters';
@@ -30,3 +31,5 @@ const result = spawnSync('ffmpeg', [
 ]);
 if (result.status !== 0)
   throw new Error(`Unable to generate start-screen background: ${result.stderr.toString()}`);
+
+await generateTitleOverlays(outputDirectory, output);

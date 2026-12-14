@@ -7,8 +7,9 @@ Verified: 2026-07-22
 | `masters/copper-river-master.png` | Runtime background master | Copy of the repository's original `public/assets/scenes/copper.png`; project-owned original art, redistributable under the repository license |
 | `concept.png` | Non-runtime layout reference | Built-in ImageGen output created for this repository from project-owned visual references; redistributable as a project asset |
 | `public/assets/ui/start-copper-river.webp` | Processed runtime background | Derived only from the project-owned Copper River master; redistributable under the repository license |
-| Mallard preview/atlas | Runtime foreground birds | Existing original project bird asset and existing license/provenance records |
-| Alaskan Husky preview/atlas | Runtime foreground character | Existing original project character asset and existing license/provenance records |
+| `public/assets/ui/title-flight-{mallard,pintail,teal}.png` | Isolated foreground bird cycles | Complete connected poses from the original repository atlases, with transparent gutters |
+| `public/assets/ui/title-husky-idle.png` | Runtime foreground character | Planted idle and alert poses from the existing original Alaskan Husky atlas |
+| `public/assets/ui/start-foreground-reeds.png` | Occludes the dog at ground level | Hand-traced stalks sampled from the packaged Copper River background without external imagery |
 
 No third-party artwork, proprietary game screen, stock image, or docs-only concept image is used at runtime.
 

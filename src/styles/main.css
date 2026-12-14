@@ -126,12 +126,56 @@ footer {
   min-height: 100svh;
   position: relative;
   overflow: hidden;
-  background:
-    linear-gradient(90deg, #07152182 0, transparent 48%),
-    url('/assets/ui/start-copper-river.webp') center / cover no-repeat;
   display: grid;
   grid-template-columns: minmax(340px, 35vw) 1fr;
   grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.front-landscape {
+  --art-x: 50%;
+  --art-y: 90%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.front-landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #07152182 0, transparent 48%);
+}
+.front-terrain {
+  /* Equivalent to cover, but these layers share the 1280×720 artwork's coordinates. */
+  position: absolute;
+  left: var(--art-x);
+  top: var(--art-y);
+  width: max(100%, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  translate: calc(-1 * var(--art-x)) calc(-1 * var(--art-y));
+  background: url('/assets/ui/start-copper-river.webp') center / 100% 100% no-repeat;
+}
+.front-husky-ground {
+  position: absolute;
+  left: 68.125%; /* x=872 */
+  top: 77.08333%; /* y=555 */
+  width: 6.71875%; /* 86px */
+  aspect-ratio: 1;
+}
+.front-husky-ground::before {
+  content: '';
+  position: absolute;
+  inset: auto 19% 4% 14%;
+  height: 19%;
+  background: radial-gradient(ellipse, #18170fa3, #26211563 45%, transparent 72%);
+}
+.front-reeds {
+  position: absolute;
+  left: 68.671875%; /* x=879 */
+  top: 81.80556%; /* y=589 */
+  width: 6.875%; /* 88px */
+  aspect-ratio: 88 / 62;
+  background: url('/assets/ui/start-foreground-reeds.png') 0 0 / 100% 100% no-repeat;
 }
 .front-door::after {
   content: '';
@@ -264,14 +308,18 @@ footer {
   width: 128px;
   height: 128px;
   animation: bird-cross var(--cross-duration) linear var(--cross-delay) infinite;
-  filter: drop-shadow(4px 5px 1px #07152170);
 }
 .front-bird i {
   display: block;
-  width: 128px;
-  height: 128px;
+  /* Four isolated 152px cells, with 12px around the nominal 128px pose. */
+  position: absolute;
+  inset: -12px;
+  background-position: 0 0;
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  transform: scaleX(var(--bill, 1));
+  animation: title-wingbeat var(--flap-duration) steps(1, end) var(--flap-delay) infinite;
 }
-.front-bird i,
 .guide-bird.has-sprite,
 .bird-card.production-bird {
   width: 128px;
@@ -292,6 +340,9 @@ footer {
   top: 22%;
   transform: scale(1.08);
 }
+.bird-near i {
+  background-image: url('/assets/ui/title-flight-mallard.png');
+}
 .bird-mid {
   --cross-duration: 23s;
   left: min(80%, 100% - 104px);
@@ -301,6 +352,10 @@ footer {
   top: 12%;
   opacity: 0.9;
   transform: scale(0.72);
+}
+.bird-mid i {
+  --bill: -1;
+  background-image: url('/assets/ui/title-flight-pintail.png');
 }
 .bird-far {
   --cross-duration: 31s;
@@ -312,15 +367,16 @@ footer {
   opacity: 0.74;
   transform: scale(0.42);
 }
+.bird-far i {
+  --bill: -1;
+  background-image: url('/assets/ui/title-flight-teal.png');
+}
 .front-husky {
   position: absolute;
-  right: clamp(5%, 11vw, 13%);
-  bottom: 86px;
-  width: 128px;
-  height: 128px;
-  background: url('/assets/characters/alaska-husky/preview.png') 0 0 / 512px 128px no-repeat;
-  filter: drop-shadow(4px 6px 0 #07152188);
-  animation: front-husky-idle 1.7s steps(4) infinite;
+  inset: 0;
+  background: url('/assets/ui/title-husky-idle.png') 0 0 / 200% 100% no-repeat;
+  filter: brightness(0.81) saturate(0.83) sepia(0.11);
+  animation: front-husky-idle 7.5s step-end infinite;
 }
 @keyframes bird-cross {
   from { left: -150px; }
@@ -334,10 +390,15 @@ footer {
   50% { background-position-x: var(--wing-2); }
   75% { background-position-x: var(--wing-3); }
 }
+@keyframes title-wingbeat {
+  0%, 100% { background-position-x: 0%; }
+  25% { background-position-x: 33.333333%; }
+  50% { background-position-x: 66.666667%; }
+  75% { background-position-x: 100%; }
+}
 @keyframes front-husky-idle {
-  to {
-    background-position-x: -512px;
-  }
+  0%, 57%, 100% { background-position-x: 0%; }
+  40% { background-position-x: 100%; }
 }
 .front-destinations {
   z-index: 7;
@@ -1057,8 +1118,8 @@ a {
   }
 }
 @media (max-width: 1024px) {
-  .front-door {
-    background-position: 58% center;
+  .front-landscape {
+    --art-x: 58%;
   }
   .front-destinations {
     grid-template-columns: repeat(3, 1fr);
@@ -1070,6 +1131,11 @@ a {
     display: none;
   }
 }
+@media (max-aspect-ratio: 1 / 1) {
+  .front-landscape {
+    --art-x: 65%;
+  }
+}
 @media (max-width: 600px) {
   .front-door {
     min-height: 100svh;
@@ -1079,15 +1145,14 @@ a {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto;
   }
-  .front-door::before {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0 0 auto;
+  .front-landscape {
+    --art-x: 50%;
+    --art-y: 85%;
+    bottom: auto;
     height: var(--scene-height);
-    background:
-      linear-gradient(180deg, transparent 75%, #071521 100%),
-      url('/assets/ui/start-copper-river.webp') center 70% / cover no-repeat;
+  }
+  .front-landscape::after {
+    background: linear-gradient(180deg, transparent 85%, #071521 100%);
   }
   .front-wildlife {
     height: var(--scene-height);
@@ -1148,12 +1213,6 @@ a {
   .bird-far {
     top: 2px;
     transform: scale(0.32);
-  }
-  .front-husky {
-    right: 4%;
-    bottom: -4px;
-    transform: scale(0.6);
-    transform-origin: bottom right;
   }
   .front-destinations {
     grid-column: 1;
@@ -1256,9 +1315,8 @@ a {
   .front-progress .front-legal {
     display: none;
   }
-  .front-husky {
-    bottom: 48px;
-    transform: scale(0.78);
+  .front-landscape {
+    --art-y: 100%;
   }
   .main-menu-screen .front-panel {
     padding-bottom: 4.5rem;

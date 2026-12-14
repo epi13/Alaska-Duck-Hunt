@@ -1130,8 +1130,8 @@ test('the title flock uses distinct airborne cells, including with OS motion red
   expect(new Set(birds.map(bird => bird.src)).size).toBe(3);
   expect(new Set(birds.map(bird => bird.x)).size).toBe(3);
   for (const bird of birds) {
-    expect(bird.src).toContain('/atlas.png');
-    expect(bird.y).toBe('-256px');
+    expect(bird.src).toMatch(/assets\/ui\/title-flight-[a-z]+\.png/);
+    expect(bird.y).toBe('0px');
     expect(bird.animation).toBe('none');
   }
 });
