@@ -624,6 +624,8 @@ test('state-aware target hit uses an illustrated atlas bird', async ({ page }) =
 });
 
 test('seeded crane visibly reveals before its bonus window and flight', async ({ page }) => {
+  // Phaser advances scene time per frame; software-rendered CI takes longer in wall time.
+  test.setTimeout(55_000);
   test.skip(
     process.env.PLAYWRIGHT_PRODUCTION === '1',
     'Deterministic bird overrides are development-only.',
@@ -638,7 +640,7 @@ test('seeded crane visibly reveals before its bonus window and flight', async ({
     .poll(async () => surface.getAttribute('data-dog-flush'), { timeout: 20_000 })
     .toBe('crane');
   await expect
-    .poll(async () => surface.getAttribute('data-bird-state-history'), { timeout: 10_000 })
+    .poll(async () => surface.getAttribute('data-bird-state-history'), { timeout: 23_000 })
     .toMatch(/crane:revealing.*crane:standingBonus.*crane:preTakeoff.*crane:takeoff.*crane:flying/);
 });
 
@@ -1130,8 +1132,8 @@ test('the title flock uses distinct airborne cells, including with OS motion red
   expect(new Set(birds.map(bird => bird.src)).size).toBe(3);
   expect(new Set(birds.map(bird => bird.x)).size).toBe(3);
   for (const bird of birds) {
-    expect(bird.src).toContain('/atlas.png');
-    expect(bird.y).toBe('-256px');
+    expect(bird.src).toMatch(/assets\/ui\/title-flight-[a-z]+\.png/);
+    expect(bird.y).toBe('0px');
     expect(bird.animation).toBe('none');
   }
 });

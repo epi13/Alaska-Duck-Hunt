@@ -177,11 +177,16 @@ function playerProgress() {
 }
 
 function wildlifeLayers() {
-  return `<div class="front-wildlife" aria-hidden="true">
-    <div class="front-bird bird-near"><i style="${flightStyle('mallard')}"></i></div>
-    <div class="front-bird bird-mid"><i style="${flightStyle('pintail', 1)}"></i></div>
-    <div class="front-bird bird-far"><i style="${flightStyle('teal')}"></i></div>
-    <div class="front-husky"></div>
+  return `<div class="front-landscape" aria-hidden="true">
+    <div class="front-terrain">
+      <div class="front-husky-ground"><div class="front-husky"></div></div>
+      <div class="front-reeds"></div>
+    </div>
+  </div>
+  <div class="front-wildlife" aria-hidden="true">
+    <div class="front-bird bird-near"><i></i></div>
+    <div class="front-bird bird-mid"><i></i></div>
+    <div class="front-bird bird-far"><i></i></div>
   </div>`;
 }
 
