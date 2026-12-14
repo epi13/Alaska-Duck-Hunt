@@ -1074,7 +1074,8 @@ a {
   .front-door {
     min-height: 100svh;
     overflow-y: auto;
-    background-position: 66% center;
+    --scene-height: clamp(144px, 19svh, 198px);
+    background: #071521;
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto;
   }
@@ -1082,8 +1083,15 @@ a {
     content: '';
     position: absolute;
     z-index: 1;
-    inset: 0;
-    background: linear-gradient(180deg, #0715212b 0, #071521a6 47%, #071521 75%);
+    inset: 0 0 auto;
+    height: var(--scene-height);
+    background:
+      linear-gradient(180deg, transparent 75%, #071521 100%),
+      url('/assets/ui/start-copper-river.webp') center 70% / cover no-repeat;
+  }
+  .front-wildlife {
+    height: var(--scene-height);
+    overflow: hidden;
   }
   .front-panel {
     grid-column: 1;
@@ -1091,14 +1099,14 @@ a {
     min-height: 66svh;
     justify-content: flex-end;
     padding: 1.1rem;
-    padding-top: 9rem;
+    padding-top: calc(var(--scene-height) + 1rem);
     padding-bottom: 1.3rem;
-    background: linear-gradient(180deg, #0715210a 0, #071521eb 48%, #071521fa);
+    background: transparent;
     border: 0;
     box-shadow: none;
   }
   .start-screen .front-panel {
-    padding: 9rem 1.1rem 1.3rem;
+    padding: calc(var(--scene-height) + 1rem) 1.1rem 1.3rem;
   }
   .pixel-frame::before {
     inset: 9px;
@@ -1130,22 +1138,21 @@ a {
     text-align: center;
   }
   .bird-near {
-    top: 5%;
+    top: -15px;
     transform: scale(0.72);
   }
   .bird-mid {
-    top: 12%;
+    top: -28px;
     transform: scale(0.5);
   }
   .bird-far {
-    top: 20%;
+    top: 2px;
     transform: scale(0.32);
   }
   .front-husky {
     right: 4%;
-    bottom: auto;
-    top: 24%;
-    transform: scale(0.78);
+    bottom: -4px;
+    transform: scale(0.6);
     transform-origin: bottom right;
   }
   .front-destinations {

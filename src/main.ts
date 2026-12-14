@@ -187,7 +187,7 @@ function wildlifeLayers() {
 
 function progressStrip(progress: ReturnType<typeof playerProgress>) {
   return `<div class="front-progress" aria-label="Campaign progress">
-    <div class="next-location"><img src="/assets/ui/start-copper-river.webp" alt=""><span><b>${progress.campaignComplete ? 'CAMPAIGN COMPLETE' : `NEXT: ${progress.nextLocation.name}`}</b><small>${progress.completedLocations} / ${locations.length} LOCATIONS CLEARED</small></span></div>
+    <div class="next-location"><img src="assets/scenes/${progress.nextLocation.id}.png" alt=""><span><b>${progress.campaignComplete ? 'CAMPAIGN COMPLETE' : `NEXT: ${progress.nextLocation.name}`}</b><small>${progress.completedLocations} / ${locations.length} LOCATIONS CLEARED</small></span></div>
     <div><b>${species.length} SPECIES IN FIELD GUIDE</b><small>${progress.loggedSpecies} identified in completed hunts</small></div>
     <div class="offline-status"><span aria-hidden="true"></span><b>OFFLINE READY</b></div>
     <small class="front-legal">ORIGINAL ART & AUDIO • FICTIONAL GAME RULES • v1.0</small>
@@ -469,7 +469,7 @@ function campaign() {
 function openCampaignLocation(locationId: CampaignLocationId) {
   if (!canPlayCampaignLocation(saveData.campaign, locationId)) return;
   const index = CAMPAIGN_LOCATION_IDS.indexOf(locationId);
-  sessionStorage.setItem('location', String(index));
+  sessionStorage.setItem('adh-location', String(index));
   modeOptions.campaign = { locationId, roundIndex: index };
   saveModeOptions();
   currentRoundConfig = createRoundConfig('campaign', modeOptions.campaign);
@@ -487,7 +487,7 @@ function briefing() {
   const config =
     currentRoundConfig ??
     createRoundConfig(selectedMode === 'campaign' ? 'campaign' : selectedMode, {
-      roundIndex: Number(sessionStorage.getItem('location') ?? 0),
+      roundIndex: Number(sessionStorage.getItem('adh-location') ?? 0),
     });
   currentRoundConfig = config;
   if (import.meta.env.DEV) {
@@ -556,7 +556,7 @@ function startHunt() {
   currentRoundConfig = config;
   const locationIndex = locations.findIndex(({ id }) => id === config.locationId);
   const selectedLocation = locations[locationIndex] ?? locations[2]!;
-  sessionStorage.setItem('location', String(Math.max(0, locationIndex)));
+  sessionStorage.setItem('adh-location', String(Math.max(0, locationIndex)));
   void audio.unlock();
   audio.cleanupScene();
   const selectedSceneMap = sceneMapByLocation.get(selectedLocation.id);
@@ -1357,8 +1357,13 @@ function settings() {
         'Reset the campaign, records, settings, and all other local game data? This cannot be undone.',
       )
     ) {
-      localStorage.clear();
-      sessionStorage.clear();
+      // GitHub Pages projects share their origin. Never clear another game's data.
+      for (const storage of [localStorage, sessionStorage]) {
+        for (const key of Object.keys(storage)) if (key.startsWith('adh-')) storage.removeItem(key);
+      }
+      for (const mode of Object.keys(modeOptions) as GameMode[]) delete modeOptions[mode];
+      currentRoundConfig = undefined;
+      applyStoredAudioSettings();
       saveData = createDefaultSave();
       persistSave();
       splash();

@@ -44,6 +44,7 @@ export class ScenePropSystem {
         baseRotation: placement.rotation ?? 0,
         windPhase: (hashSeed(placement.id) / 0xffff_ffff) * Math.PI * 2,
         sprite: scene.add.sprite(0, 0, texture, frame)
+          .setAlpha(placement.type === 'shorelineEdge' ? 0.48 : 1)
           .setOrigin(...placement.origin)
           .setFlipX(Boolean(placement.flip))
           .setDepth(displayDepth),

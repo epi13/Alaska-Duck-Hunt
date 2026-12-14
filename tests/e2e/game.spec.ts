@@ -153,6 +153,7 @@ test('first launch presents campaign choices and waits for interaction before au
   await expect(page.getByRole('button', { name: 'Field Guide' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
   await expect(page.getByText('OFFLINE READY')).toBeVisible();
+  await expect(page.locator('.next-location img')).toHaveAttribute('src', 'assets/scenes/matsu.png');
   await expect(page.locator('#app')).not.toHaveAttribute('data-audio-unlocked', 'true');
   await page.screenshot({ path: testInfo.outputPath('start-first-launch-widescreen.png') });
 });
@@ -1133,4 +1134,22 @@ test('the title flock uses distinct airborne cells, including with OS motion red
     expect(bird.y).toBe('-256px');
     expect(bird.animation).toBe('none');
   }
+});
+
+
+test('reset only removes Alaska Duck Hunt data on a shared Pages origin', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('other-game', 'keep');
+    sessionStorage.setItem('location', 'untouched');
+    sessionStorage.setItem('adh-location', '4');
+  });
+  await page.getByRole('button', { name: 'Settings' }).first().click();
+  await page.getByRole('checkbox', { name: 'Reduced motion' }).check();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Reset Local Data' }).click();
+  await expect(page.locator('.start-screen')).toBeVisible();
+  expect(await page.evaluate(() => [
+    localStorage.getItem('other-game'), sessionStorage.getItem('location'),
+    localStorage.getItem('adh-Reduced motion'), sessionStorage.getItem('adh-location'),
+  ])).toEqual(['keep', 'untouched', null, null]);
 });
