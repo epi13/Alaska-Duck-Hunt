@@ -7,6 +7,8 @@ import { birdBehaviorBySpecies } from './data/bird-behaviors';
 import { sceneMapByLocation } from './data/scene-maps';
 import { scenePropLayoutByLocation } from './data/scene-props';
 import { campaignMissions } from './data/campaign-missions';
+import { campaignHabitat } from './data/campaign-habitats';
+import type { CoverCue, CoverPhase } from './core/campaign/cover-encounter';
 import { AudioManager } from './services/audio';
 import { BrowserInputProvider, type InputEvent } from './core/input';
 import type { BirdFamily } from './core/birds/bird-placement';
@@ -514,6 +516,7 @@ function briefing() {
   sessionStorage.setItem('adh-round-config', JSON.stringify(config));
   const l = locations.find(({ id }) => id === config.locationId) ?? locations[0]!;
   const target = species.find(({ id }) => id === config.targetSpeciesIds[0]) ?? species[0]!;
+  const habitat = config.mode === 'campaign' ? campaignHabitat(config.locationId) : undefined;
   const targetArt = birdSpriteBySpecies.get(target.id);
   const timeLabel = config.endless ? 'ENDLESS' : `${config.durationSeconds} seconds`;
   const reloadLabel =
@@ -525,7 +528,7 @@ function briefing() {
     .filter(({ role }) => role === 'non-target')
     .map(({ speciesId }) => speciesName(speciesId));
   shell(
-    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p><dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="${flightStyle(target.id)}"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
+    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p>${habitat ? `<p class="brief-habitat"><b>${habitat.season}</b> ${habitat.notes}</p><p class="cover-hint">Wait for birds to clear cover before you take a shot.</p>` : ''}<dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="${flightStyle(target.id)}"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
   );
   document.querySelector('#start-hunt')?.addEventListener('click', startHunt);
   document.querySelector('#brief-back')?.addEventListener('click', () => {
@@ -566,7 +569,7 @@ function startHunt() {
   audio.cleanupScene();
   const selectedSceneMap = sceneMapByLocation.get(selectedLocation.id);
   const selectedPropLayout = scenePropLayoutByLocation.get(selectedLocation.id);
-  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface with working Alaskan Husky companion" data-round-mode="${config.mode}" data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-character="alaska-husky" data-dog-animation-state="idle" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective"><b>${modePresentations.find(({ id }) => id === config.mode)?.name.toUpperCase()}</b><span>${config.targetSpeciesIds.map(speciesName).join(' • ')}</span><small>${config.objective.description}</small>${config.assists.identificationLabels ? '<em id="assist-label">IDENTIFICATION LABELS ON</em>' : ''}</div><div><small>${config.endless ? 'SURVIVAL' : 'TIME'}</small><b id="time">${config.endless ? 'WAVE 01' : formatTime(config.durationSeconds ?? 0)}</b><span id="mistakes">${config.endless ? '0 / 3 MISTAKES' : config.weather.toUpperCase()}</span></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">${'●'.repeat(config.ammunition.magazineSize)}</b><span id="reloads">R RELOAD • ${config.ammunition.reloads === 'unlimited' ? '∞' : config.ammunition.reloads} LEFT</span></div><div id="notice" aria-live="polite"></div><div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
+  root.innerHTML = `<div id="game"></div><div id="aim-layer" aria-label="Hunt aiming surface with working Alaskan Husky companion" data-round-mode="${config.mode}" data-shots="0" data-sprite-birds="0" data-scene-layers="4" data-dog-character="alaska-husky" data-dog-animation-state="idle" data-dog-layer="ground" data-location-id="${selectedLocation.id}" data-scene-background="assets/scenes/${selectedLocation.id}.png" data-scene-map-regions="${selectedSceneMap?.regions.length ?? 0}" data-scene-prop-count="${selectedPropLayout?.placements.length ?? 0}" data-scene-prop-invalid="0" data-dog-path-ids="${selectedSceneMap?.dogPatrolPaths.map(({ id }) => id).join(',') ?? ''}" data-scene-map-debug="${new URLSearchParams(location.search).get('debugSceneMap') === '1'}"></div><div class="hud"><div><small>SCORE</small><b id="score">000000</b><span id="combo">COMBO ×0</span></div><div class="objective"><b>${modePresentations.find(({ id }) => id === config.mode)?.name.toUpperCase()}</b><span>${config.targetSpeciesIds.map(speciesName).join(' • ')}</span><small>${config.objective.description}</small>${config.assists.identificationLabels ? '<em id="assist-label">IDENTIFICATION LABELS ON</em>' : ''}</div><div><small>${config.endless ? 'SURVIVAL' : 'TIME'}</small><b id="time">${config.endless ? 'WAVE 01' : formatTime(config.durationSeconds ?? 0)}</b><span id="mistakes">${config.endless ? '0 / 3 MISTAKES' : config.weather.toUpperCase()}</span></div></div><div class="ammo"><small>SHELLS</small><b id="ammo">${'●'.repeat(config.ammunition.magazineSize)}</b><span id="reloads">R RELOAD • ${config.ammunition.reloads === 'unlimited' ? '∞' : config.ammunition.reloads} LEFT</span></div><div id="notice" aria-live="polite"></div>${config.mode === 'campaign' ? '<div id="cover-status" role="status"><b>HUSKY ON THE BANK</b><span>Watch the cover</span></div>' : ''}<div id="pause" class="overlay hidden"><h2>HUNT PAUSED</h2><button id="resume">RESUME</button><button id="quit">RETURN TO MENU</button></div>`;
   document.querySelector('#game')?.classList.toggle('scanlines', localStorage.getItem('adh-CRT scanlines') === 'true');
   audio.setAmbience(selectedLocation.id);
   audio.setMusic('hunt');
@@ -1084,6 +1087,32 @@ function startHunt() {
           }
         },
       );
+      scene.events.on(
+        'cover-phase',
+        ({ wave, phase, label, siteId, cue, count }: {
+          wave: number; phase: CoverPhase; label: string; siteId: string; cue: CoverCue; count: number;
+        }) => {
+          aimLayer.dataset.coverWave = String(wave);
+          aimLayer.dataset.coverPhase = phase;
+          aimLayer.dataset.coverSite = siteId;
+          aimLayer.dataset.coverCue = cue;
+          aimLayer.dataset.coverCount = String(count);
+          aimLayer.dataset.coverHistory = ((aimLayer.dataset.coverHistory ?? '') + '>' + wave + ':' + phase).slice(-1600);
+          const title = phase === 'searching' ? cue === 'scent' ? 'Husky searching' : 'Husky watching the bank'
+            : phase === 'signalling' ? cue === 'scent' ? 'Scent found' : 'Movement on the water'
+            : phase === 'flushing' ? 'Birds breaking cover' : 'Watch the flight';
+          const status = document.querySelector('#cover-status');
+          if (status) {
+            status.setAttribute('data-phase', phase);
+            status.querySelector('b')!.textContent = title;
+            status.querySelector('span')!.textContent = label;
+          }
+        },
+      );
+      scene.events.on('bird-target-cleared', () => {
+        for (const key of ['species', 'state', 'x', 'y', 'protected']) aimLayer.removeAttribute('data-target-' + key);
+        if (config.assists.identificationLabels) setText('assist-label', 'IDENTIFICATION LABELS ON');
+      });
       scene.events.on('dog-flush', ({ speciesId }: { speciesId: string }) => {
         aimLayer?.setAttribute('data-dog-flush', speciesId);
         aimLayer?.setAttribute('data-dog-layer', 'front');

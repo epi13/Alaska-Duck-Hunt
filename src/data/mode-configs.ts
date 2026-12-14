@@ -9,6 +9,8 @@ import { dailySeed, SeededRandom } from '../core/rng';
 import type { Weather } from '../core/round-generator';
 import { birdHabitats } from './bird-habitats';
 import { campaignMissions } from './campaign-missions';
+import { campaignHabitat } from './campaign-habitats';
+import { COVER_CAP } from '../core/campaign/cover-encounter';
 import { locations, modes, species, type GameMode } from './content';
 
 export interface ModePresentation {
@@ -22,8 +24,8 @@ export interface ModePresentation {
 export const modePresentations: readonly ModePresentation[] = modes.map((mode) => {
   const details: Record<GameMode, Omit<ModePresentation, 'id' | 'name'>> = {
     campaign: {
-      rulesSummary: 'Location missions with progression and qualification standards.',
-      duration: '75 sec missions',
+      rulesSummary: 'Follow the husky and pick out birds as they break cover in twelve habitats.',
+      duration: '75–95 sec missions',
       objectiveStyle: 'Score + accuracy',
     },
     classic: {
@@ -145,18 +147,33 @@ export function createRoundConfig(
   const locationId = locations.some(({ id }) => id === options.locationId)
     ? options.locationId!
     : defaultLocation;
-  const targets = selectedTargets(options, locationId);
+  const habitat = mode === 'campaign' ? campaignHabitat(locationId) : undefined;
+  const requestedCampaignTargets = options.targetSpeciesIds?.filter((id) =>
+    habitat?.targets.includes(id),
+  );
+  const targets = habitat
+    ? requestedCampaignTargets?.length
+      ? requestedCampaignTargets
+      : habitat.targets
+    : selectedTargets(options, locationId);
   const difficulty = Math.max(1, Math.min(5, options.difficulty ?? 2));
-  const weather = options.weather ?? (mode === 'campaign' ? 'rain' : 'clear');
-  const includeProtected = options.includeProtected ?? ['identification', 'custom'].includes(mode);
-  const eligibleProtected = protectedIds.filter((id) => supportsLocation(id, locationId));
+  const weather = options.weather ?? habitat?.weather ?? 'clear';
+  const includeProtected =
+    options.includeProtected ??
+    (habitat
+      ? Boolean(habitat.protectedBirds?.length)
+      : ['identification', 'custom'].includes(mode));
+  const eligibleProtected =
+    habitat?.protectedBirds ?? protectedIds.filter((id) => supportsLocation(id, locationId));
   const protectedSpecies = includeProtected ? eligibleProtected : [];
-  const nonTargets = speciesForLocation(locationId)
-    .filter((id) => !targets.includes(id))
-    .slice(0, mode === 'identification' ? 3 : 1);
+  const nonTargets =
+    habitat?.lookalikes ??
+    speciesForLocation(locationId)
+      .filter((id) => !targets.includes(id))
+      .slice(0, mode === 'identification' ? 3 : 1);
   const assists = { ...defaultAssists, ...options.assists };
   const durationByMode: Record<Exclude<GameMode, 'daily'>, number | null> = {
-    campaign: 75,
+    campaign: habitat?.seconds ?? 75,
     classic: 60,
     endless: null,
     species: 70,
@@ -204,8 +221,13 @@ export function createRoundConfig(
         weight: mode === 'identification' ? 3 : 1,
       })),
     ],
-    flockCap: Math.max(1, Math.min(30, options.flockCap ?? defaults.flockCap)),
-    spawnCadenceMs: Math.round(defaults.spawnCadenceMs / (1 + (difficulty - 2) * 0.08)),
+    flockCap: Math.max(
+      1,
+      Math.min(habitat ? COVER_CAP : 30, options.flockCap ?? defaults.flockCap),
+    ),
+    spawnCadenceMs: Math.round(
+      (habitat?.cadenceMs ?? defaults.spawnCadenceMs) / (1 + (difficulty - 2) * 0.08),
+    ),
     speedMultiplier:
       options.speedMultiplier ??
       Number((defaults.speedMultiplier * (1 + (difficulty - 2) * 0.08)).toFixed(2)),
@@ -337,7 +359,7 @@ function modeRules(mode: Exclude<GameMode, 'daily'>) {
     campaign: {
       magazineSize: 5,
       reloads: 2 as number | 'unlimited',
-      flockCap: 14,
+      flockCap: COVER_CAP,
       spawnCadenceMs: 4_200,
       speedMultiplier: 1,
       scoring: commonScoring,

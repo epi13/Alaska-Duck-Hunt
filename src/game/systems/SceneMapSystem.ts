@@ -38,6 +38,7 @@ export class SceneMapSystem {
     private readonly scene: Phaser.Scene,
     readonly map: SceneMap,
     private readonly debugEnabled = false,
+    private readonly verticalAnchor = .5,
   ) {
     this.width = scene.scale.width;
     this.height = scene.scale.height;
@@ -127,7 +128,7 @@ export class SceneMapSystem {
   }
 
   private coverTransform() {
-    return createCoverTransform(this.map.sourceSize, [this.width, this.height]);
+    return createCoverTransform(this.map.sourceSize, [this.width, this.height], this.verticalAnchor);
   }
 
   private createDebugOverlay() {

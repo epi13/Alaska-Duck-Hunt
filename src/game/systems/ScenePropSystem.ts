@@ -73,11 +73,14 @@ export class ScenePropSystem {
     this.sceneMap.refreshDebug();
   }
 
-  update(nowMs: number) {
+  update(nowMs: number, gust = 1, disturbance?: { id: string; intensity: number }) {
     for (const rendered of this.rendered) {
-      const amplitude = windAmplitude(rendered.placement.wind);
+      const wind = windAmplitude(rendered.placement.wind);
       const speed = windSpeed(rendered.placement.wind);
-      rendered.sprite.setAngle(rendered.baseRotation + Math.sin(nowMs * speed + rendered.windPhase) * amplitude);
+      const shaken = disturbance?.id === rendered.placement.id ? disturbance.intensity * wind : 0;
+      const sway = Math.sin(nowMs * speed + rendered.windPhase) * wind * gust;
+      const rustle = Math.sin(nowMs * .017 + rendered.windPhase) * shaken * 1.7;
+      rendered.sprite.setAngle(rendered.baseRotation + sway + rustle);
     }
   }
 

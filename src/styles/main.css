@@ -877,6 +877,54 @@ footer {
   font-size: 1.05rem;
   letter-spacing: 0.2em;
 }
+#cover-status {
+  position: absolute;
+  z-index: 6;
+  right: max(1.2rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  gap: .2rem;
+  max-width: min(43vw, 16rem);
+  padding: .46rem .7rem;
+  border: 2px solid #7b8c7e;
+  background: #0a1d24ed;
+  color: #d8e5d5;
+  font-size: clamp(.62rem, 1.15vw, .8rem);
+  pointer-events: none;
+}
+#cover-status b {
+  color: #b9d5ae;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+#cover-status span {
+  font-family: ui-monospace, monospace;
+  line-height: 1.2;
+}
+#cover-status[data-phase='signalling'],
+#cover-status[data-phase='flushing'] {
+  border-color: #dec280;
+}
+#cover-status[data-phase='signalling'] b,
+#cover-status[data-phase='flushing'] b {
+  color: #ffe09a;
+}
+.brief-habitat b {
+  color: #f2cc7f;
+  margin-right: .25em;
+}
+.brief .cover-hint {
+  color: #bbcea6;
+  margin-block: .5rem;
+}
+@media (max-width: 560px) {
+  #cover-status {
+    right: max(.45rem, env(safe-area-inset-right));
+    bottom: max(.45rem, env(safe-area-inset-bottom));
+    max-width: 39vw;
+    padding: .33rem .4rem;
+  }
+}
 #notice {
   position: fixed;
   z-index: 11;

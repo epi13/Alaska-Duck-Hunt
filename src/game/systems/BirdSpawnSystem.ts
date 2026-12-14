@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { createFlockPlans, type BirdSurface } from '../../core/birds/bird-plan';
 import { assertBirdPlacement } from '../../core/birds/bird-placement';
 import type { BirdState } from '../../core/birds/bird-state';
+import type { CampaignCover } from '../../data/campaign-habitats';
 import type { SeededRandom } from '../../core/rng';
 import { birdBehaviors, type BirdBehaviorProfile } from '../../data/bird-behaviors';
 import { profilesForLocation } from '../../data/bird-habitats';
@@ -17,8 +18,10 @@ export interface BirdSpawnOptions {
   readonly species: readonly {
     readonly speciesId: string;
     readonly weight: number;
+    readonly role: 'target' | 'non-target' | 'protected';
   }[];
   readonly escalating: boolean;
+  readonly guided?: boolean;
 }
 
 export class BirdSpawnSystem {
@@ -31,6 +34,7 @@ export class BirdSpawnSystem {
   private readonly callRng: SeededRandom;
   private spawnCount = 0;
   private lastCount = 0;
+  private hadTarget = false;
   constructor(
     private scene: Phaser.Scene,
     private rng: SeededRandom,
@@ -61,6 +65,7 @@ export class BirdSpawnSystem {
   }
 
   seedInitialFlocks() {
+    if (this.options.guided) return;
     this.spawnFlock();
     this.spawnFlock();
   }
@@ -69,7 +74,7 @@ export class BirdSpawnSystem {
     this.nowMs = nowMs;
     const escalation = this.options.escalating ? Math.min(1.9, 1 + nowMs / 150_000) : 1;
     if (
-      nowMs - this.lastSpawn > this.options.cadenceMs / escalation &&
+      !this.options.guided && nowMs - this.lastSpawn > this.options.cadenceMs / escalation &&
       this.birds.filter((bird) => bird.active).length < this.options.cap
     )
       this.spawnFlock(escalation);
@@ -125,6 +130,14 @@ export class BirdSpawnSystem {
         });
       } else {
         bird.applyEnvironmentalCover(0);
+        if (this.options.guided) {
+          const center = bird.hitCenter;
+          const point = this.sceneMap.fromWorld(center);
+          const cover = this.sceneProps.resolveActor(point, bird.depth, 'bird');
+          const outside = center.x < 5 || center.x > this.viewport.width - 5 ||
+            center.y < 0 || center.y > this.viewport.height - 10;
+          bird.applyCampaignFlightCover(outside || cover.occlusion >= .7);
+        }
       }
     }
     for (let index = this.birds.length - 1; index >= 0; index -= 1)
@@ -135,7 +148,7 @@ export class BirdSpawnSystem {
     }
     if (nowMs >= this.nextCallAt) {
       const candidates = this.birds.filter(
-        (bird) => bird.active && !['hit', 'falling', 'escaped'].includes(bird.state),
+        (bird) => bird.active && bird.visible && !['hit', 'falling', 'escaped'].includes(bird.state),
       );
       const bird = candidates.length ? this.callRng.pick(candidates) : undefined;
       if (bird) {
@@ -176,6 +189,8 @@ export class BirdSpawnSystem {
       );
     }
     const target = this.birds.find((bird) => bird.active && bird.targetable);
+    if (!target && this.hadTarget && this.options.guided) this.scene.events.emit('bird-target-cleared');
+    this.hadTarget = Boolean(target);
     if (target)
       this.scene.events.emit('bird-target', {
         speciesId: target.plan.speciesId,
@@ -195,6 +210,53 @@ export class BirdSpawnSystem {
         const center = bird.hitCenter;
         return Math.hypot(center.x - x, center.y - y) <= assistRadius;
       });
+  }
+
+  coverSpecies(site: CampaignCover, targets: boolean) {
+    const region = this.sceneMap.map.regions.find(({ id }) => id === site.regionId);
+    if (!region) return [];
+    return this.profiles.filter((profile) =>
+      profile.surfaces.includes(region.surface) &&
+      this.options.species.some(({ speciesId, role }) =>
+        profile.speciesId === speciesId && (role === 'target') === targets) &&
+      this.sceneMap.regions(region.surface, {
+        regionId: region.id, speciesId: profile.speciesId, birdFamily: profile.family,
+      }).length > 0,
+    );
+  }
+
+  stageCover(site: CampaignCover, speciesId: string, count: number, nowMs: number, rng: SeededRandom) {
+    this.nowMs = nowMs;
+    const region = this.sceneMap.map.regions.find(({ id }) => id === site.regionId);
+    const profile = this.profiles.find((entry) => entry.speciesId === speciesId);
+    const definition = birdSpriteBySpecies.get(speciesId);
+    if (!region || !profile || !definition || count <= 0) return [];
+    const water = ['openWater', 'shallowWater'].includes(region.surface);
+    const hiddenState = water ? 'swimming' :
+      site.cue === 'scent' && assertCompatible(profile, 'concealed', region.surface) ? 'concealed' : 'resting';
+    const speedScale = Math.max(.69, Math.min(1, this.scene.scale.width / 960));
+    const plans = createFlockPlans({
+      ...profile,
+      surfaces: [region.surface],
+      initialStates: [hiddenState],
+      flockSize: [count, count],
+      speed: [profile.speed[0] * speedScale, profile.speed[1] * speedScale],
+      revealBeforeFlush: false,
+      landingProbability: 0,
+      returnProbability: 0,
+    }, rng, count);
+    const query = { regionId: site.regionId, speciesId, birdFamily: profile.family };
+    const placed = plans.map((plan, index) => {
+      const point = index === 0 ? site.point : {
+        x: site.point.x + (plan.direction > 0 ? -.034 : .034),
+        y: site.point.y - .018,
+      };
+      return this.sceneMap.projectNear(region.surface, point, query, .055);
+    });
+    if (!placed[0]) return [];
+    if (placed[1] && Math.hypot(placed[0].worldX - placed[1].worldX, placed[0].worldY - placed[1].worldY) < 17)
+      placed[1] = undefined;
+    return this.instantiateFlock(plans, placed, definition, true);
   }
 
   private spawnFlock(escalation = 1) {
@@ -229,6 +291,17 @@ export class BirdSpawnSystem {
         );
       return;
     }
+    this.instantiateFlock(plans, placements, definition, false, escalation);
+  }
+
+  private instantiateFlock(
+    plans: ReturnType<typeof createFlockPlans>,
+    placements: Array<WorldScenePoint | undefined>,
+    definition: NonNullable<ReturnType<typeof birdSpriteBySpecies.get>>,
+    guided: boolean,
+    escalation = 1,
+  ): BirdEntity[] {
+    const spawned: BirdEntity[] = [];
     for (const [index, plan] of plans.entries()) {
       const placement = placements[index];
       if (!placement) continue;
@@ -245,7 +318,7 @@ export class BirdSpawnSystem {
         definition,
         placement.worldX,
         placement.worldY,
-        profile.speciesId === 'spectacled',
+        plan.speciesId === 'spectacled',
         {
           regionId: placement.regionId,
           normalizedX: placement.point.x,
@@ -254,18 +327,20 @@ export class BirdSpawnSystem {
           authoredScale: placement.scale,
           displayDepth: placement.displayDepth,
           depth: placement.depth,
-          occluded: placement.occluded,
+          occluded: guided || placement.occluded,
         },
         this.nowMs,
       );
+      if (guided) bird.holdInCampaignCover();
       const cover = this.sceneProps.resolveActor(placement.point, placement.displayDepth, 'bird');
       bird.applyEnvironmentalCover(cover.occlusion, cover.depth);
       if (import.meta.env.DEV) bird.assertContactAt(placement.worldX, placement.worldY);
       this.birds.push(bird);
+      spawned.push(bird);
       this.scene.events.emit('bird-spawned', {
         speciesId: plan.speciesId,
         illustrated: true,
-        lane: 'habitat',
+        lane: guided ? 'cover' : 'habitat',
         initialState: plan.initialState,
         surface: plan.surface,
         contactType: compatibility.contact,
@@ -296,11 +371,13 @@ export class BirdSpawnSystem {
       speedMultiplier: this.options.speedMultiplier * escalation,
       cadenceMs: this.options.cadenceMs / escalation,
     });
+    return spawned;
   }
 
   resize() {
     const { width, height } = this.scene.scale;
     for (const bird of this.birds) {
+      if (!bird.active) continue;
       bird.resizeAirborne(width / this.viewport.width, height / this.viewport.height,
         this.sceneMap.worldObjectScale(bird.authoredSceneScale));
       const pending = bird.pendingLandingAnchor;

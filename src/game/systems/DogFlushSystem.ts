@@ -4,6 +4,8 @@ import { huskySprite, type HuskyAnimationState } from '../../data/husky-sprites'
 import { huskyBoundLift, huskyFlushMotion, huskyPatrolMotion } from '../../core/dog/husky-motion';
 import { samplePathAt, type DogPatrolPath } from '../../core/scenes/scene-map';
 import type { SeededRandom } from '../../core/rng';
+import type { CoverPhase } from '../../core/campaign/cover-encounter';
+import type { CampaignCover } from '../../data/campaign-habitats';
 import type { SceneMapSystem } from './SceneMapSystem';
 import type { ScenePropSystem } from './ScenePropSystem';
 
@@ -21,8 +23,11 @@ export class DogFlushSystem {
   private readonly animationRateMultiplier: number;
   private readonly reducedMotion: boolean;
   private currentState: HuskyAnimationState = 'idle';
-  constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, rng: SeededRandom) {
+  private searchGoal?: { id: string; progress: number };
+
+  constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, rng: SeededRandom, guided = false) {
     this.path = rng.pick(sceneMap.dogPatrolPaths());
+    if (guided) this.progress = .5;
     this.phaseOffsetMs = rng.int(0, 9_799);
     this.animationPhase = this.phaseOffsetMs / 9_800;
     this.animationRateMultiplier = .96 + ((this.phaseOffsetMs * 2_654_435_761) >>> 0) / 0xffff_ffff * .08;
@@ -79,11 +84,58 @@ export class DogFlushSystem {
     }
   }
 
+  seekCampaignCover(deltaMs: number, intent?: { site: CampaignCover; phase: CoverPhase; nowMs: number }) {
+    if (!intent) {
+      this.playState('idle');
+      this.positionOnPath(0);
+      return false;
+    }
+    const { site, phase, nowMs } = intent;
+    this.nowMs = nowMs;
+    if (site.id !== this.searchGoal?.id) {
+      const [low, high] = this.progressRange;
+      let goal = this.progress;
+      let best = Infinity;
+      // Follow the mapped dry-path bend nearest this cover pocket. The dog does
+      // not wade out to a sea duck or run directly through a shoreline rock.
+      for (let index = 0; index <= 48; index++) {
+        const sample = low + (high - low) * index / 48;
+        const point = samplePathAt(this.path.points, sample);
+        const distance = Math.hypot(point.x - site.point.x, (point.y - site.point.y) * .7);
+        if (distance < best) {
+          best = distance;
+          goal = sample;
+        }
+      }
+      this.searchGoal = { id: site.id, progress: goal };
+    }
+    const distance = this.searchGoal.progress - this.progress;
+    const near = Math.abs(distance) < .024;
+    const water = site.cue === 'water';
+    if (phase === 'searching' && !near) {
+      this.direction = distance < 0 ? -1 : 1;
+      const rate = Math.abs(distance) < .097 ? .15 : water ? .24 : .31;
+      this.progress += this.direction * Math.min(Math.abs(distance), rate * deltaMs / 1_000);
+    } else {
+      const point = samplePathAt(this.path.points, this.progress);
+      if (Math.abs(site.point.x - point.x) > .014) this.direction = site.point.x < point.x ? -1 : 1;
+    }
+    this.sprite.setFlipX(this.direction < 0);
+    const searching = near ? water ? 'stopWatch' : 'sniff'
+      : Math.abs(distance) < .097 ? 'slowCautious' : water ? 'searchWalk' : 'searchTrot';
+    this.playState(phase === 'searching' ? searching
+      : phase === 'signalling' ? water ? 'lookHiddenBird' : 'sniff'
+      : phase === 'flushing' && !water ? 'flushReaction' : 'stopWatch');
+    this.positionOnPath(0);
+    return near;
+  }
+
   celebrate() {
     this.playState('celebrate');
   }
 
   resize() {
+    this.searchGoal = undefined;
     const visible = this.sceneMap.visibleBounds();
     const spriteMargin = 62 * this.sceneMap.worldObjectScale(this.path.objectScale[1]);
     const visibleSamples = Array.from({ length: 101 }, (_, index) => index / 100).filter((progress) => {
