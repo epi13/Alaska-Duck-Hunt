@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { atlasPoses as poses } from '../src/data/bird-clips';
+import { tintWillowWinterAtlas } from './tint-willow-winter';
 
 type Family = 'dabbler' | 'diver' | 'goose' | 'upland' | 'crane';
 type Sheet = { name: string; source?: string; deriveFrom?: string; modulate?: string };
@@ -92,6 +93,7 @@ for (const pack of packs) {
   const orderedSheets = pack.sheets.flatMap((sheet) =>
     individualTreatments.map((treatment) => processed.get(`${sheet.name}/${treatment}`)!));
   run('magick', [...orderedSheets, '+append', atlasPng]);
+  if (pack.id === 'ptarmigan') tintWillowWinterAtlas(atlasPng);
 
   const frames: Record<string, object> = {};
   pack.sheets.forEach((sheet, sheetIndex) => {

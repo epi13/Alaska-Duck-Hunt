@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-14
 
+## Seasonal campaign cover (2026-12-14)
+
+- Set twelve distinct seasonal rosters, authored cover pockets, terrain effects, and mission clocks. Keep marine breakers, estuary tide, river current, tundra pond ripples, and dry or snowy wind in their respective settings.
+- Replaced exposed opening rows with singles and staggered pairs, a four-bird cap, and short search, cue and flight phases. The husky follows the mapped ground path; on marine encounters it stays on the bank. Hidden birds only become candidates once they clear cover.
+- Kept the same inputs, aiming logic, scoring and non-campaign pacing. Corrected the winter Willow Ptarmigan's feather palette without changing poses or summer art. Briefings explain the fictional season and the field cue. Documented the ecology sources in [Campaign: seasonal cover and wildlife](docs/campaign-seasonal-cover.md).
+- Added pure validation of each area's cover and species in desktop, ultrawide and phone crops, plus browser checks for initial concealment, phased release, readable cues and resizing/pause behavior.
+
 ## Title foreground and flight cleanup (2026-12-14)
 
 - Separated each title duck's full connected silhouette into a dedicated padded flight strip, recovering the pintail's clipped wing tip while removing the detached pieces from neighboring atlas rows. In-game atlases and field-guide previews are unchanged.

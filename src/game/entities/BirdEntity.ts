@@ -46,6 +46,9 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   private lastAnimationStartFrame = 0;
   private lastAnimationKey?: string;
   private readonly reducedMotion: boolean;
+  private campaignEncounter = false;
+  private coverReleaseAt: number | undefined;
+  private campaignScreened = false;
 
   constructor(scene: Phaser.Scene, plan: BirdPlan, definition: BirdSpriteDefinition, x: number, y: number, protectedBird: boolean, placement: BirdScenePlacement, nowMs: number) {
     const variantIndex = Math.max(0, definition.biologicalVariants.findIndex((variant) => plan.biologicalVariant === variant));
@@ -71,7 +74,31 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     scene.events.emit('bird-state', { speciesId: plan.speciesId, from: null, to: this.state, surface: plan.surface });
   }
 
+  holdInCampaignCover() {
+    this.campaignEncounter = true;
+    this.coverReleaseAt = Infinity;
+    this.setVisible(false);
+  }
+
+  releaseFromCampaignCover(nowMs: number) {
+    if (this.coverReleaseAt !== undefined) this.coverReleaseAt = nowMs;
+  }
+
+  get campaignExposed() {
+    return this.campaignEncounter && this.visible && !this.campaignScreened &&
+      (this.state !== 'takeoff' || this.nowMs - this.stateSince >= 220);
+  }
+
+  applyCampaignFlightCover(covered: boolean) {
+    if (!this.campaignEncounter || this.isSurfaceBound) return;
+    this.campaignScreened = covered;
+    const depth = this.definition.visuals[this.state]?.depth ?? 50;
+    // Once clear, fly ahead of mid-depth cover but still behind the foremost scenery.
+    this.setDepth(covered ? depth : Math.max(depth, 67));
+  }
+
   get targetable() {
+    if (this.campaignEncounter && !this.campaignExposed) return false;
     const visual = this.definition.visuals[this.state];
     return this.definition.targetableStates.includes(this.state) && isTargetableState(this.state, Math.max(visual?.occlusion ?? 0, this.environmentalOcclusion));
   }
@@ -185,6 +212,9 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       speciesId: this.plan.speciesId,
       individualVisualSeed: this.plan.individualVisualSeed,
       state: this.state,
+      visible: this.visible,
+      exposed: this.campaignExposed,
+      targetable: this.targetable,
       animationKey: key ?? 'static',
       frame: String(this.frame.name),
       x: this.x, y: this.y, vx: this.vx, vy: this.vy,
@@ -206,7 +236,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   disturb(dogX: number, dogY: number, nowMs: number): boolean {
-    if (this.pendingDisturbance !== undefined || !canFlush(this.state)) return false;
+    if (this.campaignEncounter || this.pendingDisturbance !== undefined || !canFlush(this.state)) return false;
     const delay = disturbanceDelay(this.plan, { dogX, dogY, birdX: this.x, birdY: this.y, nowMs });
     if (delay === undefined) return false;
     this.pendingDisturbance = nowMs + delay;
@@ -214,7 +244,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   hearFlockAlarm(source: BirdEntity, nowMs: number) {
-    if (this === source || this.plan.flockId !== source.plan.flockId || !canFlush(this.state)) return;
+    if (this.campaignEncounter || this === source || this.plan.flockId !== source.plan.flockId || !canFlush(this.state)) return;
     const delay = flockAlarmDelay(this.plan, Math.hypot(source.x - this.x, source.y - this.y));
     if (delay !== undefined) this.pendingDisturbance = Math.min(this.pendingDisturbance ?? Infinity, nowMs + delay);
   }
@@ -228,6 +258,11 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   updateBehavior(nowMs: number, deltaMs: number, width: number, height: number) {
     if (!this.active) return;
     this.nowMs = nowMs;
+    if (this.coverReleaseAt !== undefined) {
+      if (nowMs < this.coverReleaseAt) return;
+      this.coverReleaseAt = undefined;
+      this.nextDeparture = nowMs;
+    }
     const elapsed = nowMs - this.stateSince;
     const launch = launches[this.plan.takeoffStyle];
     const dt = deltaMs / 1_000;
@@ -298,6 +333,13 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       if (this.x < 30) this.heading = 1;
       if (this.x > width - 30) this.heading = -1;
       this.move(this.heading * speed, 0, dt);
+    }
+
+    if (this.campaignEncounter) {
+      // Stay concealed through the ground reaction. Blend into view as the bird rises
+      // above the solid cover, instead of exposing an immobile pre-takeoff silhouette.
+      this.setVisible(!this.isSurfaceBound);
+      this.setAlpha(this.state === 'takeoff' ? Math.min(1, Math.max(.16, (nowMs - this.stateSince) / 190)) : 1);
     }
 
     // Only retire departing birds once their whole silhouette has cleared the sky.

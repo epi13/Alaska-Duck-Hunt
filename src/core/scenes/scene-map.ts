@@ -47,6 +47,7 @@ export interface SceneMap {
 }
 
 export interface SceneMapQuery {
+  readonly regionId?: string;
   readonly speciesId?: string;
   readonly birdFamily?: string;
   readonly visibleBounds?: Readonly<{ minX: number; maxX: number; minY: number; maxY: number }>;
@@ -76,12 +77,13 @@ const EPSILON = 1e-9;
 export function createCoverTransform(
   sourceSize: readonly [number, number],
   worldSize: readonly [number, number],
+  verticalAnchor = .5,
 ): SceneCoordinateTransform {
   const scale = Math.max(worldSize[0] / sourceSize[0], worldSize[1] / sourceSize[1]);
   return {
     scale,
     offsetX: (worldSize[0] - sourceSize[0] * scale) / 2,
-    offsetY: (worldSize[1] - sourceSize[1] * scale) / 2,
+    offsetY: (worldSize[1] - sourceSize[1] * scale) * verticalAnchor,
     sourceWidth: sourceSize[0],
     sourceHeight: sourceSize[1],
   };
@@ -102,6 +104,7 @@ export function regionsForSurface(
 ): readonly SceneRegion[] {
   return map.regions.filter((region) =>
     region.surface === surface
+    && (!query.regionId || region.id === query.regionId)
     && (!region.species || !query.speciesId || region.species.includes(query.speciesId))
     && (!region.birdFamilies || !query.birdFamily || region.birdFamilies.includes(query.birdFamily))
     && (!query.visibleBounds || geometryIntersectsBounds(region.geometry, query.visibleBounds)),
