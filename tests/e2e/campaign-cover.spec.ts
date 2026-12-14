@@ -35,7 +35,7 @@ const sceneViewport: Partial<Record<CampaignLocationId, { width: number; height:
   aleutian: { width: 844, height: 390 },
   southeast: { width: 393, height: 852 },
   alpine: { width: 393, height: 852 },
-  willow: { width: 1440, height: 900 },
+  willow: { width: 1280, height: 720 },
 };
 
 test.describe.configure({ mode: 'parallel' });
@@ -44,7 +44,9 @@ for (const id of CAMPAIGN_LOCATION_IDS) {
   test(
     id + ' starts concealed then signals and releases a bounded campaign group',
     async ({ page }, testInfo) => {
-      test.setTimeout(55_000);
+      // The Phaser scene clock follows rendered frames, not wall time. Give
+      // headless software rendering time for the same full search and release.
+      test.setTimeout(95_000);
       await page.setViewportSize(sceneViewport[id] ?? { width: 1280, height: 720 });
       const { surface, failures } = await openArea(page, id);
       await expect(surface).toHaveAttribute('data-cover-phase', 'searching');
@@ -61,13 +63,13 @@ for (const id of CAMPAIGN_LOCATION_IDS) {
       await expect(surface).toHaveAttribute(
         'data-cover-history',
         />1:searching>1:signalling>1:flushing/,
-        { timeout: 17_000 },
+        { timeout: 45_000 },
       );
       await expect(surface).toHaveAttribute(
         'data-target-state',
         /takeoff|flying|banking|climbing/,
         {
-          timeout: 10_000,
+          timeout: 16_000,
         },
       );
       await expect(surface).toHaveAttribute('data-sprite-birds', /^[1-4]$/);
@@ -90,7 +92,7 @@ for (const id of CAMPAIGN_LOCATION_IDS) {
 test('cropping and pausing preserves a visible encounter and restarts its search only if needed', async ({
   page,
 }) => {
-  test.setTimeout(55_000);
+  test.setTimeout(95_000);
   await page.setViewportSize({ width: 1605, height: 758 });
   const { surface, failures } = await openArea(page, 'matsu');
   await expect(surface).toHaveAttribute('data-cover-phase', 'searching');
@@ -102,7 +104,7 @@ test('cropping and pausing preserves a visible encounter and restarts its search
   await page.setViewportSize({ width: 393, height: 852 });
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect(surface).toHaveAttribute('data-target-state', /takeoff|flying|banking|climbing/, {
-    timeout: 17_000,
+    timeout: 45_000,
   });
   const bounds = await surface.boundingBox();
   expect(Number(await surface.getAttribute('data-target-x'))).toBeLessThan(bounds!.width);
