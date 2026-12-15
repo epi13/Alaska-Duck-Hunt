@@ -387,13 +387,15 @@ test('custom hunt validates and preserves selected options across back navigatio
 test('classic ammunition exhaustion produces mode-specific results and actions', async ({
   page,
 }) => {
+  test.setTimeout(65_000);
   await startModeHunt(page, 'classic');
   for (let magazine = 0; magazine < 3; magazine += 1) {
     for (let shot = 0; shot < 5; shot += 1) await page.keyboard.press('Space');
     if (magazine < 2) await page.keyboard.press('r');
   }
   await page.keyboard.press('Space');
-  await expect(page.locator('.mode-results')).toHaveAttribute('data-result-mode', 'classic');
+  // The finish beat uses rendered scene time, which can lag on software browsers.
+  await expect(page.locator('.mode-results')).toHaveAttribute('data-result-mode', 'classic', { timeout: 20_000 });
   await expect(page.getByText('SHOT ACCURACY', { exact: true })).toBeVisible();
   await expect(page.getByText('IDENTIFICATION', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next Classic Round' })).toBeVisible();
