@@ -22,7 +22,9 @@ test.afterEach(async ({ page }) => {
 
 async function enterMenu(page: Page) {
   const mode = page.getByRole('button', { name: 'Choose Hunt Mode' });
-  if (await mode.isVisible().catch(() => false)) {
+  // Navigation can finish before the client renders the first screen.
+  await expect(mode.or(page.locator('.main-menu-screen')).first()).toBeVisible({ timeout: 15_000 });
+  if (await mode.isVisible()) {
     await mode.click();
     await page.getByRole('button', { name: /Alaska Duck Hunt/i }).click();
   }
