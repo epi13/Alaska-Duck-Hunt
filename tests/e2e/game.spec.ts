@@ -1067,7 +1067,9 @@ test('field guide, manifest, and responsive mobile layout', async ({ page }) => 
   }
   const huskyAtlas = await page.request.get('/assets/characters/alaska-husky/atlas.json');
   expect(huskyAtlas.ok()).toBeTruthy();
-  expect(Object.keys((await huskyAtlas.json()).frames)).toHaveLength(16);
+  const dogFrames = Object.keys((await huskyAtlas.json()).frames);
+  expect(dogFrames).toHaveLength(20);
+  expect(dogFrames).toEqual(expect.arrayContaining(['idle/1', 'sniff/1', 'stop-watch/1', 'celebrate/1']));
   const manifest = await page.request.get('/manifest.webmanifest');
   expect(manifest.ok()).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
