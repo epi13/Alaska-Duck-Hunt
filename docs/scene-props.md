@@ -8,7 +8,13 @@ Pure types, validation, occlusion geometry, and actor-depth resolution live in `
 
 `src/data/landscapes.ts` maps each 1280×720 painting to the gameplay plane. The first number in each row pair is a row of the original art; the second is its new row. The bottom stays fixed to the patrol path. Trace water and cover against the **projected** image, not the unprojected source. The two northern pools extend the open channels to the encounter anchors.
 
-`LandscapeSystem` composes these strips, low banks, atmospheric tint and understory once per scene. A separate fringe has at most 13 native pixels of lateral parallax and stays still with reduced motion. The four prop layers, map transform and interaction geometry do not move with it. Regional frame bounds in `scene-art.ts` follow visible ink, not atlas gutters. Semantic shoreline edges still locate water, but use narrow glints in place of rectangular texture patches.
+`LandscapeSystem` composes these strips, low banks, atmospheric tint and understory once per scene. A separate fringe has at most 13 native pixels of lateral parallax (versus at most 3 for the far haze) and stays still with reduced motion. The four prop layers, map transform and interaction geometry do not move with it. Regional frame bounds in `scene-art.ts` follow visible ink, not atlas gutters. Semantic shoreline edges still locate water, but use narrow glints in place of rectangular texture patches.
+
+## Wind and light
+
+`src/data/landscape-weather.ts` gives all twelve fields their own wind exposure, prevailing direction, palette and atmospheric character. A broad gust travels through the authored plate coordinates and reaches plants in sequence. Sedges and beach rye yield first, leaves flutter, and the woody crowns move much less. A brief recoil travels outward from a scented cover pocket; water cues make confined wakes instead. Rock, wood, prop origins, cover volumes and shoreline geometry never animate. The materials table describes the actual drawings in each atlas.
+
+`FoliagePose` bakes a small reusable pose strip from each moving atlas frame used in the scene. The part at ground level stays unchanged while the upper rows bend progressively; this works in both renderers without uploading animated textures every frame. The mist glides independently of the fixed terrain. Light is a diffuse wash at the painted horizon and a narrow reflection on mapped water: warm on the migration flats and cool over estuaries or snow. Brightness never changes the animal, HUD or hit geometry. Reduced motion keeps the landscape, haze and plants still while preserving static game cues.
 
 ## Placement format
 

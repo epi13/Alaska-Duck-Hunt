@@ -2,6 +2,13 @@ import Phaser from 'phaser';
 import { habitatFrame } from '../../data/scene-art';
 import { hashSeed } from '../../core/rng';
 import {
+  coverRecoil,
+  foliageDeflection,
+  type CoverRustle,
+  type Foliage,
+} from '../../core/scenes/landscape-weather';
+import { foliageMaterial, type WeatherField } from '../../data/landscape-weather';
+import {
   resolveActorPropDepth,
   scenePropDisplayDepth,
   validateScenePropLayout,
@@ -10,6 +17,7 @@ import {
   type ActorPropDepth,
 } from '../../core/scenes/scene-props';
 import type { NormalizedPoint } from '../../core/scenes/scene-map';
+import { bakeFoliage, neutralFoliageFrame, renderFoliage } from './FoliagePose';
 import type { SceneMapSystem } from './SceneMapSystem';
 
 interface RenderedProp {
@@ -18,6 +26,8 @@ interface RenderedProp {
   readonly displayDepth: number;
   readonly baseRotation: number;
   readonly windPhase: number;
+  readonly material?: Foliage;
+  readonly width: number;
 }
 
 export class ScenePropSystem {
@@ -28,6 +38,8 @@ export class ScenePropSystem {
     private readonly scene: Phaser.Scene,
     private readonly sceneMap: SceneMapSystem,
     readonly layout: ScenePropLayout,
+    private readonly weather: WeatherField,
+    reducedMotion: boolean,
   ) {
     this.ground = scene.add.graphics().setDepth(8);
     const validations = validateScenePropLayout(layout, sceneMap.map);
@@ -39,22 +51,36 @@ export class ScenePropSystem {
       .filter((p) => p.type !== 'shorelineEdge')
       .map((placement) => {
         const displayDepth = scenePropDisplayDepth(placement);
-        const texture = scene.textures.get(`habitat-${placement.atlas}`);
-        const frame = `prop-${placement.frame}`;
-        if (!texture.has(frame)) {
-          const { x, y, width, height } = habitatFrame(placement.atlas, placement.frame);
-          texture.add(frame, 0, x, y, width, height);
+        const { x, y, width, height } = habitatFrame(placement.atlas, placement.frame);
+        const material =
+          reducedMotion || placement.wind === 'none'
+            ? undefined
+            : foliageMaterial(placement.atlas, placement.frame);
+        let sprite: Phaser.GameObjects.Sprite;
+        if (material) {
+          const pose = bakeFoliage(scene, placement.atlas, placement.frame);
+          sprite = scene.add
+            .sprite(0, 0, pose.key, neutralFoliageFrame)
+            .setOrigin(
+              (pose.padding + pose.width * placement.origin[0]) / pose.paddedWidth,
+              placement.origin[1],
+            );
+        } else {
+          const texture = scene.textures.get(`habitat-${placement.atlas}`);
+          const frame = `prop-${placement.frame}`;
+          if (!texture.has(frame)) texture.add(frame, 0, x, y, width, height);
+          sprite = scene.add.sprite(0, 0, texture, frame).setOrigin(...placement.origin);
         }
         return {
           placement,
           displayDepth,
+          material,
+          width,
           baseRotation: placement.rotation ?? 0,
           windPhase: (hashSeed(placement.id) / 0xffff_ffff) * Math.PI * 2,
-          sprite: scene.add
-            .sprite(0, 0, texture, frame)
+          sprite: sprite
             .setAlpha(placement.layer === 'background-detail' ? 0.62 : 0.95)
             .setAngle(placement.rotation ?? 0)
-            .setOrigin(...placement.origin)
             .setFlipX(Boolean(placement.flip))
             .setDepth(displayDepth),
         };
@@ -95,7 +121,7 @@ export class ScenePropSystem {
       const p = rendered.placement;
       const factor = p.layer === 'gameplay-cover' ? 0.86 : 0.28 + 0.66 * p.perspectiveDepth;
       const scale = this.sceneMap.worldObjectScale(p.baseScale * factor);
-      const span = rendered.sprite.width * scale;
+      const span = rendered.width * scale;
       ground
         .fillStyle(this.layout.locationId === 'willow' ? 0x294771 : 0x171626, 0.31)
         .fillEllipse(world.x, world.y - span * 0.031, span * 0.94, span * 0.12, 16);
@@ -123,14 +149,23 @@ export class ScenePropSystem {
     this.sceneMap.refreshDebug();
   }
 
-  update(nowMs: number, gust = 1, disturbance?: { id: string; intensity: number }) {
+  update(nowMs: number, disturbance?: CoverRustle) {
+    const seconds = nowMs / 1_000;
     for (const rendered of this.rendered) {
-      const wind = windAmplitude(rendered.placement.wind);
-      const speed = windSpeed(rendered.placement.wind);
-      const shaken = disturbance?.id === rendered.placement.id ? disturbance.intensity * wind : 0;
-      const sway = Math.sin(nowMs * speed + rendered.windPhase) * wind * gust;
-      const rustle = Math.sin(nowMs * 0.017 + rendered.windPhase) * shaken * 1.7;
-      rendered.sprite.setAngle(rendered.baseRotation + sway + rustle);
+      if (!rendered.material) continue;
+      const { anchor, wind, id } = rendered.placement;
+      const gust = this.weather.wind(anchor, seconds);
+      const response = wind === 'strong' ? 1 : wind === 'moderate' ? 0.71 : 0.47;
+      const tap = coverRecoil(disturbance, anchor, disturbance?.id === id);
+      const bend = foliageDeflection(
+        rendered.material,
+        gust,
+        response,
+        rendered.windPhase,
+        seconds,
+        tap,
+      );
+      renderFoliage(rendered.sprite, bend, rendered.baseRotation);
     }
   }
 
@@ -143,18 +178,4 @@ export class ScenePropSystem {
   get placements() {
     return this.layout.placements;
   }
-}
-
-function windAmplitude(profile: ScenePropPlacement['wind']) {
-  if (profile === 'light') return 0.6;
-  if (profile === 'moderate') return 1.2;
-  if (profile === 'strong') return 2;
-  return 0;
-}
-
-function windSpeed(profile: ScenePropPlacement['wind']) {
-  if (profile === 'light') return 0.0007;
-  if (profile === 'moderate') return 0.0011;
-  if (profile === 'strong') return 0.0016;
-  return 0;
 }

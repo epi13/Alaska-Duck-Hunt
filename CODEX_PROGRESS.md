@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-14
 
+## Regional wind, light and landscape motion (2026-12-14)
+
+- Gave each area rolling, seeded wind and material-specific vegetation poses. The near reeds yield from their roots, stiff twigs move less, and disturbance ripples through nearby cover without moving a rock or encounter anchor.
+- Added shore-confined foam, current and pond glints, with diffuse mist and reflected light in the painted sky's colors. Near scenery has a little more look-lag than distant haze; terrain, input and the bird interaction plane remain fixed.
+- Kept reduced-motion scenery static. Added deterministic wind, material, and pose checks plus a desktop pause/foreground and portrait release browser regression.
+
 ## Layered regional artwork (2026-12-14)
 
 - Reframed all twelve painted plates with measured horizon and bank rows. Brought the northern wetlands down from an aerial view, traced their water and added shallow pools beneath the existing Arctic and Yukon–Kuskokwim encounters.
