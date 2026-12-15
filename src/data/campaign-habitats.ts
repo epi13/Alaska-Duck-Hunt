@@ -200,7 +200,7 @@ export const campaignHabitats: Readonly<Record<CampaignLocationId, CampaignHabit
     atlas: 'arctic-alpine',
     motion: { gust: 1.27, water: 'pond', mist: 0.24, drift: 0.42 },
     covers: [
-      cover('low-sedge', 'low pond sedge', 'arctic-wet-sedge', 0.546, 0.752, 6, 'sedge', 0.53),
+      cover('low-sedge', 'low pond sedge', 'arctic-wet-sedge', 0.546, 0.752, 0, 'sedge', 0.53),
       cover(
         'tundra-ledge',
         'dwarf willow edge',
@@ -264,7 +264,7 @@ export const campaignHabitats: Readonly<Record<CampaignLocationId, CampaignHabit
         'aleutian-rock-platform',
         0.747,
         0.721,
-        11,
+        8,
         'rock',
         0.78,
         'water',
@@ -362,7 +362,7 @@ export const campaignHabitats: Readonly<Record<CampaignLocationId, CampaignHabit
         'alpine-tundra-slope',
         0.583,
         0.814,
-        10,
+        9,
         'rock',
         0.73,
       ),
