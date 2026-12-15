@@ -82,7 +82,7 @@ export const campaignHabitats: Readonly<Record<CampaignLocationId, CampaignHabit
     motion: { gust: 1.35, water: 'tide', mist: 0.08, drift: 0.3 },
     covers: [
       cover('salt-sedge', 'saltmarsh sedge', 'cook-saltmarsh', 0.374, 0.836, 3, 'sedge', 0.72),
-      cover('tide-rim', 'tide line', 'cook-tide-line', 0.542, 0.736, 2, 'grass', 0.53),
+      cover('tide-rim', 'tide line', 'cook-tide-line', 0.462, 0.729, 2, 'grass', 0.53),
       cover(
         'tidal-shallows',
         'shallow tide channel',
