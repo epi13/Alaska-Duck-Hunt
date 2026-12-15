@@ -109,12 +109,22 @@ test('cropping and pausing preserves a visible encounter and restarts its search
   expect(await surface.getAttribute('data-cover-history')).toBe(before);
   await page.setViewportSize({ width: 393, height: 852 });
   await page.getByRole('button', { name: 'Resume' }).click();
-  await expect(surface).toHaveAttribute('data-target-state', /takeoff|flying|banking|climbing/, {
-    timeout: 45_000,
-  });
-  const bounds = await surface.boundingBox();
-  expect(Number(await surface.getAttribute('data-target-x'))).toBeLessThan(bounds!.width);
-  expect(Number(await surface.getAttribute('data-target-x'))).toBeGreaterThan(0);
+  // The bird may leave this narrow crop between two automation calls.
+  // Check its state and the shared viewport bounds in a single browser frame.
+  await expect
+    .poll(
+      () =>
+        surface.evaluate((element) => {
+          const x = Number(element.dataset.targetX);
+          return (
+            /takeoff|flying|banking|climbing/.test(element.dataset.targetState ?? '') &&
+            x > 0 &&
+            x < element.getBoundingClientRect().width
+          );
+        }),
+      { timeout: 45_000, intervals: [50, 100, 200] },
+    )
+    .toBe(true);
   expect(failures).toEqual([]);
 });
 
