@@ -250,3 +250,8 @@ Last updated: 2026-12-14
   instead of asserting a transient state after a bird has begun takeoff.
 - Documented that repository Pages must use GitHub Actions rather than the
   legacy `main /` source.
+
+## Bird cutout isolation
+
+- Repacked all 16 bird atlases from complete connected poses, with two transparent pixels on each side. Recovered clipped feather tips without carrying across neighboring poses; title art remained byte-identical. Kept every texture dimension, species/variant key, logical frame origin and scoring contact.
+- All 1,024 runtime art cells and 64 preview cells are covered by exact alpha tests. See [Bird atlas isolation](docs/bird-atlas-isolation.md) for the audit and regeneration procedure.

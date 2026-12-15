@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { cruiseMotion, disturbanceDelay, flockAlarmDelay, isTargetableState, launches, launchVector } from '../../core/birds/bird-behavior';
 import { animationStartFrame, isLoopingBirdAnimation, shouldStartAnimation } from '../../core/birds/bird-animation';
-import { motionPose, shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
+import { compensatedBirdOrigin, motionPose, shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
 import type { BirdPlan } from '../../core/birds/bird-plan';
 import { assertBirdPlacement, birdPlacementCompatibility, type SpriteContactType } from '../../core/birds/bird-placement';
 import { poseFacing, type BirdClip } from '../../data/bird-clips';
@@ -40,6 +40,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   private vy = 0;
   private placement: BirdScenePlacement;
   private landingTarget?: BirdScenePlacement & { readonly worldX: number; readonly worldY: number };
+  private logicalOrigin: readonly [number, number] = [.5, .5];
   private environmentalOcclusion = 0;
   private environmentalDepth?: number;
   private animationStartCount = 0;
@@ -174,10 +175,13 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     const type = this.contactType;
     if (!type) return undefined;
     const anchor = contactAnchorFor(this.definition, this.state, type);
-    const renderedX = this.flipX ? 1 - anchor.x : anchor.x;
+    const { x: ox, y: oy } = this.artOffset();
+    const placedX = anchor.x + ox / this.definition.frameSize;
+    const placedY = anchor.y + oy / this.definition.frameSize;
+    const renderedX = this.flipX ? 1 - placedX : placedX;
     return {
       x: this.x + (renderedX - this.originX) * this.displayWidth,
-      y: this.y + (anchor.y - this.originY) * this.displayHeight,
+      y: this.y + (placedY - this.originY) * this.displayHeight,
     };
   }
 
@@ -200,8 +204,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
 
   get hitCenter() {
     return {
-      x: this.x + (.5 - this.originX) * this.displayWidth,
-      y: this.y + (.5 - this.originY) * this.displayHeight,
+      x: this.x + (.5 - this.logicalOrigin[0]) * this.displayWidth,
+      y: this.y + (.5 - this.logicalOrigin[1]) * this.displayHeight,
     };
   }
 
@@ -432,15 +436,27 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
           return [contact.x, contact.y] as const;
         })()
       : visual.origin;
+    this.logicalOrigin = origin;
     this.setScale(visual.scale * this.plan.scaleMultiplier * this.placement.scale)
-      .setOrigin(...origin)
       .setDepth(anchored ? (this.environmentalDepth ?? this.placement.displayDepth) : visual.depth);
+    this.applyFrameOrigin();
+  }
+
+  private artOffset() {
+    const data = this.frame.customData as { artOffset?: { x: number; y: number } };
+    return data.artOffset ?? { x: 0, y: 0 };
+  }
+
+  private applyFrameOrigin() {
+    const [x, y] = compensatedBirdOrigin(this.logicalOrigin, this.artOffset(), this.definition.frameSize, this.flipX);
+    if (x !== this.originX || y !== this.originY) this.setOrigin(x, y);
   }
 
   private applyFacing() {
     const pose = String(this.frame.name).split('/')[2]!;
     const facing = poseFacing(this.plan.speciesId, this.resolvedBiologicalVariant, pose, this.definition.authoredFacing);
     this.setFlipX(shouldFlipSprite(facing, this.heading));
+    this.applyFrameOrigin();
   }
 
   private playState(clip: BirdClip | 'escaped') {

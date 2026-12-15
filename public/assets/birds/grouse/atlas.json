@@ -7,6 +7,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -26,6 +30,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -47,6 +55,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -66,6 +78,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -87,6 +103,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -106,6 +126,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -127,6 +151,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -146,6 +174,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 1
       },
       "rotated": false,
       "trimmed": false,
@@ -167,6 +199,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 10
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -186,6 +222,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -207,6 +247,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -226,6 +270,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -247,6 +295,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 16
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -266,6 +318,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 10
       },
       "rotated": false,
       "trimmed": false,
@@ -287,6 +343,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -306,6 +366,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -327,6 +391,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -346,6 +414,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -367,6 +439,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -386,6 +462,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -407,6 +487,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -426,6 +510,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -447,6 +535,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -466,6 +558,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 1
       },
       "rotated": false,
       "trimmed": false,
@@ -487,6 +583,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 10
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -506,6 +606,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -527,6 +631,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -546,6 +654,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -567,6 +679,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 16
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -586,6 +702,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 10
       },
       "rotated": false,
       "trimmed": false,
@@ -607,6 +727,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -626,6 +750,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -647,6 +775,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -666,6 +798,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -687,6 +823,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -706,6 +846,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -727,6 +871,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -746,6 +894,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -767,6 +919,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -786,6 +942,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -807,6 +967,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 9
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -826,6 +990,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -847,6 +1015,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -866,6 +1038,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -887,6 +1063,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 16
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -906,6 +1086,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 10
       },
       "rotated": false,
       "trimmed": false,
@@ -927,6 +1111,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -946,6 +1134,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -967,6 +1159,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -986,6 +1182,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1007,6 +1207,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1026,6 +1230,10 @@
         "y": 0,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1047,6 +1255,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1066,6 +1278,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1087,6 +1303,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1106,6 +1326,10 @@
         "y": 128,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1127,6 +1351,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 9
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1146,6 +1374,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1167,6 +1399,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1186,6 +1422,10 @@
         "y": 256,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 0
       },
       "rotated": false,
       "trimmed": false,
@@ -1207,6 +1447,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 16
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1226,6 +1470,10 @@
         "y": 384,
         "w": 128,
         "h": 128
+      },
+      "artOffset": {
+        "x": 0,
+        "y": 10
       },
       "rotated": false,
       "trimmed": false,
@@ -1247,6 +1495,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1267,6 +1519,10 @@
         "w": 128,
         "h": 128
       },
+      "artOffset": {
+        "x": 0,
+        "y": 0
+      },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
@@ -1283,7 +1539,8 @@
   },
   "meta": {
     "app": "Alaska Duck Hunt original atlas packer",
-    "version": "3",
+    "version": "4",
+    "transparentFrameGutter": 2,
     "image": "atlas.png",
     "format": "RGBA8888",
     "size": {

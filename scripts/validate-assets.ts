@@ -1,5 +1,6 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { auditFrameAlpha, pngAlpha } from './png-frame-audit';
 import { birdBehaviorBySpecies } from '../src/data/bird-behaviors';
 import { birdPlacementCompatibility } from '../src/core/birds/bird-placement';
 import { birdScoringBySpecies, scoreBird } from '../src/data/bird-scoring';
@@ -62,9 +63,10 @@ for (const id of birdIds) {
   }
   if (!pngHasAlpha(png)) throw new Error(`${path} must preserve an alpha channel.`);
   const atlas = JSON.parse(await readFile(`public/assets/birds/${id}/atlas.json`, 'utf8')) as {
-    frames?: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
+    frames?: Record<string, { frame: { x: number; y: number; w: number; h: number }; artOffset?: { x: number; y: number } }>;
     meta?: {
       speciesId?: string;
+      transparentFrameGutter?: number;
       biologicalVariants?: string[];
       individualVisualVariants?: string[];
       assetBudget?: {
@@ -94,6 +96,9 @@ for (const id of birdIds) {
       `${id} atlas must stay within the two-biological-by-two-individual treatment budget (${expectedFrameCount} named frames).`,
     );
   }
+  if (atlas.meta.transparentFrameGutter !== 2)
+    throw new Error(id + ' is missing the two-pixel transparent gutter contract.');
+  const texture = pngAlpha(png);
   for (const [name, value] of Object.entries(atlas.frames ?? {})) {
     const frame = value.frame;
     if (
@@ -105,7 +110,11 @@ for (const id of birdIds) {
       frame.x + frame.w > width ||
       frame.y + frame.h > height
     )
-      throw new Error(`${id} has an invalid or out-of-bounds atlas frame: ${name}.`);
+      throw new Error(id + ' has an invalid or out-of-bounds atlas frame: ' + name + '.');
+    const stats = auditFrameAlpha(texture, frame, 2);
+    if (!stats.active || stats.contaminated || stats.disconnected ||
+        !Number.isInteger(value.artOffset?.x) || !Number.isInteger(value.artOffset?.y))
+      throw new Error(id + '/' + name + ' has a clipped, detached or uncalibrated cutout.');
   }
   const requiredStates =
     id === 'crane'

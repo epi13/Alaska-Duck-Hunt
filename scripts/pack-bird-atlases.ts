@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { atlasPoses as poses } from '../src/data/bird-clips';
 import { tintWillowWinterAtlas } from './tint-willow-winter';
+import { FRAME_GUTTER, isolateBirdAtlas } from './bird-atlas-isolation';
 
 type Family = 'dabbler' | 'diver' | 'goose' | 'upland' | 'crane';
 type Sheet = { name: string; source?: string; deriveFrom?: string; modulate?: string };
@@ -11,7 +12,7 @@ const individualTreatments = ['natural', 'alternate'] as const;
 
 const keyedRoot = 'assets/generated/bird-atlases/keyed';
 const outputRoot = 'public/assets/birds';
-const workRoot = 'assets/generated/bird-atlases/processed';
+const workRoot = process.env.BIRD_PACK_WORK_DIR ?? 'assets/generated/bird-atlases/processed';
 const chromaTool = '/home/epi13/.codex/skills/.system/imagegen/scripts/remove_chroma_key.py';
 
 const packs: SpeciesPack[] = [
@@ -94,15 +95,18 @@ for (const pack of packs) {
     individualTreatments.map((treatment) => processed.get(`${sheet.name}/${treatment}`)!));
   run('magick', [...orderedSheets, '+append', atlasPng]);
   if (pack.id === 'ptarmigan') tintWillowWinterAtlas(atlasPng);
+  const artOffsets = isolateBirdAtlas(atlasPng, sheetSize, pack.id);
 
   const frames: Record<string, object> = {};
   pack.sheets.forEach((sheet, sheetIndex) => {
     individualTreatments.forEach((treatment, treatmentIndex) => {
       poses[pack.family].forEach((pose, index) => {
-        const x = (sheetIndex * individualTreatments.length + treatmentIndex) * sheetSize + (index % 4) * frameSize;
+        const strip = sheetIndex * individualTreatments.length + treatmentIndex;
+        const x = strip * sheetSize + (index % 4) * frameSize;
         const y = Math.floor(index / 4) * frameSize;
         frames[`${sheet.name}/${treatment}/${pose}/0`] = {
           frame: { x, y, w: frameSize, h: frameSize },
+          artOffset: artOffsets[strip]![index],
           rotated: false,
           trimmed: false,
           spriteSourceSize: { x: 0, y: 0, w: frameSize, h: frameSize },
@@ -113,7 +117,8 @@ for (const pack of packs) {
   });
   writeFileSync(path.join(destinationDir, 'atlas.json'), JSON.stringify({ frames, meta: {
     app: 'Alaska Duck Hunt original atlas packer',
-    version: '3',
+    version: '4',
+    transparentFrameGutter: FRAME_GUTTER,
     image: 'atlas.png',
     format: 'RGBA8888',
     size: { w: sheetSize * pack.sheets.length * individualTreatments.length, h: sheetSize },
@@ -133,7 +138,7 @@ for (const pack of packs) {
   const previewFrames = pack.family === 'crane' ? [2, 3, 8, 10] : [5, 7, 9, 11];
   const crops = previewFrames.map((index, cropIndex) => {
     const crop = path.join(workRoot, `${pack.id}-preview-${cropIndex}.png`);
-    run('magick', [processed.get(`${pack.sheets[0].name}/natural`)!, '-crop', `${frameSize}x${frameSize}+${(index % 4) * frameSize}+${Math.floor(index / 4) * frameSize}`, '+repage', crop]);
+    run('magick', [atlasPng, '-crop', `${frameSize}x${frameSize}+${(index % 4) * frameSize}+${Math.floor(index / 4) * frameSize}`, '+repage', crop]);
     return crop;
   });
   run('magick', [...crops, '+append', path.join(destinationDir, 'preview.png')]);
