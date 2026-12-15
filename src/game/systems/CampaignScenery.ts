@@ -156,7 +156,7 @@ export class CampaignScenery {
       const x = phase * 1.7 - 0.35;
       const y = this.horizon - 0.043 + i * 0.021 + Math.sin(time * 0.27 + i * 0.85) * 0.005;
       const p = this.map.toWorld({ x, y });
-      this.mist[i]!.setPosition(p.x, p.y)
+      this.mist[i]!.setPosition(p.x - native * 3 * lookLag * (0.55 + i * 0.11), p.y)
         .setDisplaySize(native * (412 + (i % 3) * 115), native * (32 + (i % 3) * 12))
         .setAlpha(this.motion.mist * (0.13 + (i % 3) * 0.04));
     }
