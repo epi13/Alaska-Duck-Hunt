@@ -19,10 +19,27 @@ import { propContainsPoint, validateScenePropLayout } from '../core/scenes/scene
 import { birdBehaviors } from './bird-behaviors';
 import { profilesForLocation } from './bird-habitats';
 import { campaignHabitats, campaignPropId, campaignPropLayout } from './campaign-habitats';
+import { habitatReference, habitatReferences } from './habitat-references';
 import { createRoundConfig } from './mode-configs';
 import { sceneMapByLocation } from './scene-maps';
 
 describe('guided campaign habitat and wave rules', () => {
+  it('keeps a regional field source for every stage and distinctive local wildlife roles', () => {
+    expect(Object.keys(habitatReferences)).toEqual([...CAMPAIGN_LOCATION_IDS]);
+    for (const location of CAMPAIGN_LOCATION_IDS) {
+      const note = habitatReference(location)!;
+      const reference = new URL(note.url);
+      expect(reference.protocol).toBe('https:');
+      expect(reference.hostname).toMatch(/\.(gov)$/);
+      expect(note.observation.length).toBeGreaterThan(40);
+    }
+    expect(habitatReference('toString')).toBeUndefined();
+    expect(campaignHabitats.copper.targets).not.toContain('canada-goose');
+    expect(campaignHabitats.copper.lookalikes).toContain('canada-goose');
+    expect(campaignHabitats.yk.targets).toContain('scaup');
+    expect(campaignHabitats.arctic.targets).not.toContain('scaup');
+    expect(campaignHabitats.arctic.lookalikes).toContain('scaup');
+  });
   it('covers all twelve areas with different cover pockets and region-calibrated visual motion', () => {
     expect(Object.keys(campaignHabitats)).toEqual([...CAMPAIGN_LOCATION_IDS]);
     expect(

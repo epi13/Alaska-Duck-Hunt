@@ -4,6 +4,7 @@ import {
   type CampaignLocationId,
 } from '../../src/core/campaign/campaign-progression';
 import { campaignHabitats } from '../../src/data/campaign-habitats';
+import { habitatReferences } from '../../src/data/habitat-references';
 
 async function openArea(page: Page, id: CampaignLocationId) {
   const failures: string[] = [];
@@ -25,6 +26,11 @@ async function openArea(page: Page, id: CampaignLocationId) {
   await page.locator('#brief').click();
   await page.locator('[data-location-id="' + id + '"]').click();
   await expect(page.locator('.brief-habitat')).toContainText(campaignHabitats[id].season);
+  const field = page.locator('.habitat-source');
+  await field.locator('summary').click();
+  await expect(field).toContainText(habitatReferences[id].observation);
+  await expect(field.getByRole('link')).toHaveAttribute('href', habitatReferences[id].url);
+  await field.locator('summary').click();
   await page.locator('#start-hunt').click();
   await expect(page.locator('#game canvas')).toBeVisible();
   return { surface: page.locator('#aim-layer'), failures };
