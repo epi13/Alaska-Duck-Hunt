@@ -8,6 +8,7 @@ import { sceneMapByLocation } from './data/scene-maps';
 import { scenePropLayoutByLocation } from './data/scene-props';
 import { campaignMissions } from './data/campaign-missions';
 import { campaignHabitat } from './data/campaign-habitats';
+import { habitatReference } from './data/habitat-references';
 import type { CoverCue, CoverPhase } from './core/campaign/cover-encounter';
 import { AudioManager } from './services/audio';
 import { BrowserInputProvider, type InputEvent } from './core/input';
@@ -517,6 +518,10 @@ function briefing() {
   const l = locations.find(({ id }) => id === config.locationId) ?? locations[0]!;
   const target = species.find(({ id }) => id === config.targetSpeciesIds[0]) ?? species[0]!;
   const habitat = config.mode === 'campaign' ? campaignHabitat(config.locationId) : undefined;
+  const reference = habitat ? habitatReference(config.locationId) : undefined;
+  const habitatPanel =
+    habitat &&
+    `<p class="brief-habitat"><b>${habitat.season}</b> ${habitat.notes}</p>${reference ? `<details class="habitat-source"><summary>Alaska field notes</summary><p>${reference.observation}</p><a href="${reference.url}" target="_blank" rel="noopener noreferrer">${reference.label}</a></details>` : ''}<p class="cover-hint">Wait for birds to clear cover before you take a shot.</p>`;
   const targetArt = birdSpriteBySpecies.get(target.id);
   const timeLabel = config.endless ? 'ENDLESS' : `${config.durationSeconds} seconds`;
   const reloadLabel =
@@ -528,7 +533,7 @@ function briefing() {
     .filter(({ role }) => role === 'non-target')
     .map(({ speciesId }) => speciesName(speciesId));
   shell(
-    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p>${habitat ? `<p class="brief-habitat"><b>${habitat.season}</b> ${habitat.notes}</p><p class="cover-hint">Wait for birds to clear cover before you take a shot.</p>` : ''}<dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="${flightStyle(target.id)}"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
+    `<section class="brief" data-round-mode="${config.mode}"><div><p>PRE-HUNT BRIEFING${config.challengeDate ? ` • UTC ${config.challengeDate}` : ''}</p><h1>${l.name}</h1><h2>${modePresentations.find(({ id }) => id === config.mode)?.name}</h2><p>${l.habitat}. ${config.weather.toUpperCase()} weather • ${Math.round(config.visibility * 100)}% visibility.</p>${habitatPanel || ''}<dl><div><dt>OBJECTIVE</dt><dd>${config.objective.description}</dd></div><div><dt>TARGETS</dt><dd>${config.targetSpeciesIds.map(speciesName).join(', ')}</dd></div><div><dt>TIME</dt><dd>${timeLabel}</dd></div><div><dt>AMMUNITION</dt><dd>${config.ammunition.magazineSize} shells • ${reloadLabel}</dd></div><div><dt>PENALTIES</dt><dd>Miss −${config.scoring.missPenalty} • Non-target −${config.scoring.nonTargetPenalty} • Protected −${config.scoring.protectedPenalty}</dd></div><div><dt>LOOKALIKES</dt><dd>${[...nonTargetNames, ...protectedNames].join(', ') || 'None included in this round'}</dd></div></dl><div class="mode-actions"><button id="brief-back">BACK</button><button class="primary large" id="start-hunt">START HUNT</button></div><p class="disclaimer">This game uses fictional scoring, ammunition, seasons, and limits. It does not represent real hunting rules.</p></div><aside><h3>TARGET PROFILE</h3>${targetArt ? `<div class="bird-card production-bird" role="img" aria-label="${target.common}" style="${flightStyle(target.id)}"></div>` : ''}<b>${target.common.toUpperCase()}</b><p>${target.traits}</p><small>${target.flight}</small></aside></section>`,
   );
   document.querySelector('#start-hunt')?.addEventListener('click', startHunt);
   document.querySelector('#brief-back')?.addEventListener('click', () => {

@@ -4,6 +4,12 @@
 
 Pure types, validation, occlusion geometry, and actor-depth resolution live in `src/core/scenes/scene-props.ts`. `src/game/systems/ScenePropSystem.ts` is the Phaser presentation adapter. `HuntScene` creates the background, scene-map adapter, and prop system, but does not own prop placement or depth rules.
 
+## Landscape projection
+
+`src/data/landscapes.ts` maps each 1280×720 painting to the gameplay plane. The first number in each row pair is a row of the original art; the second is its new row. The bottom stays fixed to the patrol path. Trace water and cover against the **projected** image, not the unprojected source. The two northern pools extend the open channels to the encounter anchors.
+
+`LandscapeSystem` composes these strips, low banks, atmospheric tint and understory once per scene. A separate fringe has at most 13 native pixels of lateral parallax and stays still with reduced motion. The four prop layers, map transform and interaction geometry do not move with it. Regional frame bounds in `scene-art.ts` follow visible ink, not atlas gutters. Semantic shoreline edges still locate water, but use narrow glints in place of rectangular texture patches.
+
 ## Placement format
 
 Each `ScenePropPlacement` contains:

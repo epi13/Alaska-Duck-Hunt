@@ -917,6 +917,21 @@ footer {
   color: #bbcea6;
   margin-block: .5rem;
 }
+.brief .habitat-source {
+  margin-block: .45rem;
+  color: #c5d9df;
+}
+.habitat-source summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #f2cc7f;
+}
+.habitat-source p {
+  margin-block: .45rem;
+}
+.habitat-source a {
+  color: #9edbe6;
+}
 @media (max-width: 560px) {
   #cover-status {
     right: max(.45rem, env(safe-area-inset-right));

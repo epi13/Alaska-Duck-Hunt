@@ -6,6 +6,7 @@ import {
 } from '../../core/scenes/scene-map';
 import type { SeededRandom } from '../../core/rng';
 import type { CampaignHabitat } from '../../data/campaign-habitats';
+import { landscapes } from '../../data/landscapes';
 import type { SceneMapSystem } from './SceneMapSystem';
 
 interface Ripple {
@@ -26,6 +27,7 @@ const waterProfiles = {
 
 /** In-game movement runs under the birds, aligned to the authored image coordinates. */
 export class CampaignScenery {
+  private readonly horizon: number;
   private readonly waterInk: Phaser.GameObjects.Graphics;
   private readonly airInk: Phaser.GameObjects.Graphics;
   private readonly ripples: readonly Ripple[];
@@ -39,6 +41,8 @@ export class CampaignScenery {
     private readonly reducedMotion: boolean,
     rng: SeededRandom,
   ) {
+    this.horizon =
+      landscapes[map.map.locationId as keyof typeof landscapes].horizon / map.map.sourceSize[1];
     this.waterInk = scene.add.graphics().setDepth(7);
     this.airInk = scene.add.graphics().setDepth(33);
     this.water = waterProfiles[motion.water];
@@ -81,14 +85,18 @@ export class CampaignScenery {
       const x = ripple.point.x + (u - 0.5) * this.water.x;
       const y = ripple.point.y + (u - 0.5) * this.water.y;
       const a = { x, y };
-      const b = { x: x + ripple.span * (0.55 + u * 0.8), y: y - Math.sin(u * Math.PI) * 0.0025 };
+      const near = Math.max(0, Math.min(1, (y - this.horizon) / 0.19));
+      const b = {
+        x: x + ripple.span * (0.55 + u * 0.8) * (0.42 + 0.72 * near),
+        y: y - Math.sin(u * Math.PI) * 0.002 * near,
+      };
       if (!pointInPolygon(a, ripple.bank) || !pointInPolygon(b, ripple.bank)) continue;
       const p = this.map.toWorld(a);
       const q = this.map.toWorld(b);
       const fade = Math.sin(Math.PI * u);
       waterInk
         .lineStyle(
-          this.motion.water === 'surf' ? 2 : 1.25,
+          this.map.worldObjectScale(this.motion.water === 'surf' ? 2 : 0.8 + near),
           this.water.tint,
           this.water.alpha * fade,
         )
@@ -112,14 +120,17 @@ export class CampaignScenery {
     for (let index = 0; index < 7; index++) {
       const phase = (index * 0.181 + time * (0.022 + index * 0.0013)) % 1;
       const x = (phase * 1.26 - 0.13) * width;
-      const y = height * (0.525 + index * 0.021 + Math.sin(time * 0.42 + index) * 0.009);
+      const y = this.map.toWorld({
+        x: 0,
+        y: this.horizon - 0.052 + index * 0.012 + Math.sin(time * 0.42 + index) * 0.007,
+      }).y;
       air
         .fillStyle(0xcbdcde, this.motion.mist * (0.044 + (index % 3) * 0.019))
         .fillEllipse(
           x,
           y,
           width * (0.24 + (index % 3) * 0.08),
-          height * (0.019 + (index % 3) * 0.007),
+          this.map.worldObjectScale(11 + (index % 3) * 4),
           30,
         );
     }

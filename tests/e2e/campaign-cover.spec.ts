@@ -4,6 +4,7 @@ import {
   type CampaignLocationId,
 } from '../../src/core/campaign/campaign-progression';
 import { campaignHabitats } from '../../src/data/campaign-habitats';
+import { habitatReferences } from '../../src/data/habitat-references';
 
 async function openArea(page: Page, id: CampaignLocationId) {
   const failures: string[] = [];
@@ -25,6 +26,11 @@ async function openArea(page: Page, id: CampaignLocationId) {
   await page.locator('#brief').click();
   await page.locator('[data-location-id="' + id + '"]').click();
   await expect(page.locator('.brief-habitat')).toContainText(campaignHabitats[id].season);
+  const field = page.locator('.habitat-source');
+  await field.locator('summary').click();
+  await expect(field).toContainText(habitatReferences[id].observation);
+  await expect(field.getByRole('link')).toHaveAttribute('href', habitatReferences[id].url);
+  await field.locator('summary').click();
   await page.locator('#start-hunt').click();
   await expect(page.locator('#game canvas')).toBeVisible();
   return { surface: page.locator('#aim-layer'), failures };
@@ -103,12 +109,22 @@ test('cropping and pausing preserves a visible encounter and restarts its search
   expect(await surface.getAttribute('data-cover-history')).toBe(before);
   await page.setViewportSize({ width: 393, height: 852 });
   await page.getByRole('button', { name: 'Resume' }).click();
-  await expect(surface).toHaveAttribute('data-target-state', /takeoff|flying|banking|climbing/, {
-    timeout: 45_000,
-  });
-  const bounds = await surface.boundingBox();
-  expect(Number(await surface.getAttribute('data-target-x'))).toBeLessThan(bounds!.width);
-  expect(Number(await surface.getAttribute('data-target-x'))).toBeGreaterThan(0);
+  // The bird may leave this narrow crop between two automation calls.
+  // Check its state and the shared viewport bounds in a single browser frame.
+  await expect
+    .poll(
+      () =>
+        surface.evaluate((element) => {
+          const x = Number(element.dataset.targetX);
+          return (
+            /takeoff|flying|banking|climbing/.test(element.dataset.targetState ?? '') &&
+            x > 0 &&
+            x < element.getBoundingClientRect().width
+          );
+        }),
+      { timeout: 45_000, intervals: [50, 100, 200] },
+    )
+    .toBe(true);
   expect(failures).toEqual([]);
 });
 

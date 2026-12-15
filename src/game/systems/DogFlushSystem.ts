@@ -11,6 +11,7 @@ import type { ScenePropSystem } from './ScenePropSystem';
 
 export class DogFlushSystem {
   readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly contact: Phaser.GameObjects.Ellipse;
   private direction: 1 | -1 = 1;
   private flushStartedAt = Number.NEGATIVE_INFINITY;
   private turnUntil = 0;
@@ -44,6 +45,7 @@ export class DogFlushSystem {
         });
       }
     }
+    this.contact = scene.add.ellipse(0, 0, 96, 12, sceneMap.map.locationId === 'willow' ? 0x2f4f86 : 0x0d1019, .43);
     this.sprite = scene.add.sprite(0, 0, huskySprite.textureKey, 'idle/0')
       .setOrigin(huskySprite.contactAnchor.x, huskySprite.contactAnchor.y)
       .setDepth(this.path.displayDepth);
@@ -186,6 +188,8 @@ export class DogFlushSystem {
     this.sprite.setPosition(world.x, world.y - lift).setScale(worldScale);
     const propDepth = this.sceneProps.resolveActor(normalized, this.path.displayDepth, 'dog');
     this.sprite.setDepth(propDepth.depth);
+    this.contact.setPosition(world.x, world.y - worldScale).setScale(worldScale)
+      .setDepth(propDepth.depth - .1).setAlpha(lift > 0 ? .45 : 1);
     this.scene.events.emit('dog-map-position', {
       characterId: huskySprite.characterId,
       animationState: this.currentState,

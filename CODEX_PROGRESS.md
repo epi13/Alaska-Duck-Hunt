@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-14
 
+## Layered regional artwork (2026-12-14)
+
+- Reframed all twelve painted plates with measured horizon and bank rows. Brought the northern wetlands down from an aerial view, traced their water and added shallow pools beneath the existing Arctic and Yukon–Kuskokwim encounters.
+- Grounded plants, rocks and husky shadows, replaced rectangular water swatches with local glints, and framed the field with a separate close plane. Reduced motion leaves that plane still. The original plates and sprite sources remain intact.
+- Added projection, habitat and depth checks in `src/data/landscapes.test.ts`. See [Scene-map prop placement](docs/scene-props.md) for authoring.
+- Checked all twelve seasonal rosters and added optional regional references in the campaign briefings. Greater Scaup are featured in the Yukon–Kuskokwim Delta and incidental on the Arctic coast; Copper River Delta geese are there to observe. The campaign browser checks open each field note and verify a complete release phase.
+
 ## Seasonal campaign cover (2026-12-14)
 
 - Set twelve distinct seasonal rosters, authored cover pockets, terrain effects, and mission clocks. Keep marine breakers, estuary tide, river current, tundra pond ripples, and dry or snowy wind in their respective settings.

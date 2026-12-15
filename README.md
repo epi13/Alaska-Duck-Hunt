@@ -4,6 +4,8 @@
 
 An original retro-modern browser hunting game set across Alaska’s flyways, coasts, forests, tundra, and alpine country. Track fast procedural flights, identify targets, avoid protected lookalikes, master shifting weather, and progress north through a local-first campaign.
 
+**[Play Alaska Duck Hunt in your browser](https://epi13.github.io/Alaska-Duck-Hunt/)**. Campaign briefings include **Alaska field notes** with regional references and identification context.
+
 This project is an affectionate tribute to the _format and spirit_ of classic light-gun arcade games. It contains no Nintendo code, ROM data, art, audio, characters, typography, or other proprietary assets.
 
 ## Release status
