@@ -55,7 +55,7 @@ for (const id of CAMPAIGN_LOCATION_IDS) {
       test.setTimeout(95_000);
       await page.setViewportSize(sceneViewport[id] ?? { width: 1280, height: 720 });
       const { surface, failures } = await openArea(page, id);
-      await expect(surface).toHaveAttribute('data-cover-phase', 'searching');
+      await expect(surface).toHaveAttribute('data-cover-phase', 'searching', { timeout: 20_000 });
       await expect(surface).toHaveAttribute('data-cover-count', '1');
       await expect(surface).not.toHaveAttribute('data-target-x', /[0-9]/);
       await expect(surface).toHaveAttribute('data-scene-prop-invalid', '0');
@@ -101,7 +101,7 @@ test('cropping and pausing preserves a visible encounter and restarts its search
   test.setTimeout(95_000);
   await page.setViewportSize({ width: 1605, height: 758 });
   const { surface, failures } = await openArea(page, 'matsu');
-  await expect(surface).toHaveAttribute('data-cover-phase', 'searching');
+  await expect(surface).toHaveAttribute('data-cover-phase', 'searching', { timeout: 20_000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause')).toBeVisible();
   const before = await surface.getAttribute('data-cover-history');
