@@ -5,6 +5,7 @@ import { locations } from '../data/content';
 import { birdScoringBySpecies, scoreBird } from '../data/bird-scoring';
 import { birdSprites } from '../data/bird-sprites';
 import { habitatAtlasPaths, sceneArt, sceneArtByLocation, type SceneArt } from '../data/scene-art';
+import { createWeatherField } from '../data/landscape-weather';
 import { huskySprite } from '../data/husky-sprites';
 import { sceneMapByLocation } from '../data/scene-maps';
 import { scenePropLayoutByLocation } from '../data/scene-props';
@@ -111,8 +112,11 @@ export class HuntScene extends Phaser.Scene {
     );
     const propLayout = this.campaign ? campaignPropLayout(loc.id) : scenePropLayoutByLocation.get(loc.id);
     if (!propLayout) throw new Error(`No authored prop layout for ${loc.id}.`);
-    this.landscape = new LandscapeSystem(this, this.sceneMapSystem, propLayout.placements[0]!.atlas);
-    this.scenePropSystem = new ScenePropSystem(this, this.sceneMapSystem, propLayout);
+    const weather = createWeatherField(loc.id, this.config.weather, String(this.rng.fork('breeze').next()));
+    this.landscape = new LandscapeSystem(
+      this, this.sceneMapSystem, propLayout.placements[0]!.atlas, weather, this.reducedMotion,
+    );
+    this.scenePropSystem = new ScenePropSystem(this, this.sceneMapSystem, propLayout, weather, this.reducedMotion);
     registerBirdAnimations(this);
     this.createFeatherPool();
     this.dogSystem = new DogFlushSystem(
@@ -143,11 +147,12 @@ export class HuntScene extends Phaser.Scene {
         this, this.sceneMapSystem, this.spawnSystem, this.dogSystem, this.campaign,
         this.config.spawnCadenceMs, this.config.flockCap, this.rng.fork('cover'),
       );
-      this.campaignScenery = new CampaignScenery(
-        this, this.sceneMapSystem, this.campaign.motion, this.reducedMotion, this.rng.fork('landscape'),
-      );
       this.layoutHabitat();
     }
+    const habitatMotion = campaignHabitat(loc.id)?.motion;
+    if (habitatMotion) this.campaignScenery = new CampaignScenery(
+      this, this.sceneMapSystem, habitatMotion, weather, this.reducedMotion, this.rng.fork('landscape'),
+    );
     this.createVisibilityOverlay();
     this.detail = new HabitatDetailSystem(this, this.config.weather, this.reducedMotion, this.rng.fork('weather'));
     this.createReticle();
@@ -484,11 +489,13 @@ export class HuntScene extends Phaser.Scene {
     if (!this.coverSystem) this.dogSystem?.update(time, delta, this.spawnSystem?.birds ?? []);
     const disturbance = this.coverSystem?.disturbance;
     if (!this.reducedMotion) {
-      const gust = this.campaign ? 1 + this.campaign.motion.gust * (.55 + .28 * Math.sin(time / 845)) : 1;
-      this.landscape?.update(2 * this.reticle.x / Math.max(1, this.scale.width) - 1, delta);
-      this.scenePropSystem?.update(time, gust, disturbance);
+      this.landscape?.update(time, 2 * this.reticle.x / Math.max(1, this.scale.width) - 1, delta);
+      this.scenePropSystem?.update(time, disturbance);
     }
-    this.campaignScenery?.update(time, this.scale.width, this.scale.height, disturbance?.cue === 'water' ? disturbance : undefined);
+    this.campaignScenery?.update(
+      time, this.scale.width, this.scale.height,
+      disturbance?.cue === 'water' ? disturbance : undefined, this.landscape?.lookLag,
+    );
     this.detail?.update(time, this.scale.width, this.scale.height, this.spawnSystem?.birds ?? []);
     if (time >= this.nextEnvironmentSoundAt) {
       this.events.emit('environment-one-shot', {

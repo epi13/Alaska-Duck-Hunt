@@ -1,5 +1,6 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { auditFrameAlpha, pngAlpha } from './png-frame-audit';
 import { birdBehaviorBySpecies } from '../src/data/bird-behaviors';
 import { birdPlacementCompatibility } from '../src/core/birds/bird-placement';
 import { birdScoringBySpecies, scoreBird } from '../src/data/bird-scoring';
@@ -62,9 +63,10 @@ for (const id of birdIds) {
   }
   if (!pngHasAlpha(png)) throw new Error(`${path} must preserve an alpha channel.`);
   const atlas = JSON.parse(await readFile(`public/assets/birds/${id}/atlas.json`, 'utf8')) as {
-    frames?: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
+    frames?: Record<string, { frame: { x: number; y: number; w: number; h: number }; artOffset?: { x: number; y: number } }>;
     meta?: {
       speciesId?: string;
+      transparentFrameGutter?: number;
       biologicalVariants?: string[];
       individualVisualVariants?: string[];
       assetBudget?: {
@@ -94,6 +96,9 @@ for (const id of birdIds) {
       `${id} atlas must stay within the two-biological-by-two-individual treatment budget (${expectedFrameCount} named frames).`,
     );
   }
+  if (atlas.meta.transparentFrameGutter !== 2)
+    throw new Error(id + ' is missing the two-pixel transparent gutter contract.');
+  const texture = pngAlpha(png);
   for (const [name, value] of Object.entries(atlas.frames ?? {})) {
     const frame = value.frame;
     if (
@@ -105,7 +110,11 @@ for (const id of birdIds) {
       frame.x + frame.w > width ||
       frame.y + frame.h > height
     )
-      throw new Error(`${id} has an invalid or out-of-bounds atlas frame: ${name}.`);
+      throw new Error(id + ' has an invalid or out-of-bounds atlas frame: ' + name + '.');
+    const stats = auditFrameAlpha(texture, frame, 2);
+    if (!stats.active || stats.contaminated || stats.disconnected ||
+        !Number.isInteger(value.artOffset?.x) || !Number.isInteger(value.artOffset?.y))
+      throw new Error(id + '/' + name + ' has a clipped, detached or uncalibrated cutout.');
   }
   const requiredStates =
     id === 'crane'
@@ -352,8 +361,8 @@ for (const map of sceneMaps) {
 
 const huskyPng = await readFile(`public/${huskySprite.imagePath}`);
 const huskySize = pngSize(huskyPng);
-if (huskySize.width !== 512 || huskySize.height !== 512 || !pngHasAlpha(huskyPng)) {
-  throw new Error('The Alaskan Husky production atlas must be a 512x512 alpha PNG.');
+if (huskySize.width !== 512 || huskySize.height !== 640 || !pngHasAlpha(huskyPng)) {
+  throw new Error('The Alaskan Husky production atlas must be a 512x640 alpha PNG.');
 }
 const huskyAtlas = JSON.parse(await readFile(`public/${huskySprite.atlasPath}`, 'utf8')) as {
   frames?: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
@@ -363,14 +372,14 @@ const huskyAtlas = JSON.parse(await readFile(`public/${huskySprite.atlasPath}`, 
     contactAnchor?: { x?: number; y?: number };
   };
 };
-const expectedHuskyFrames = huskySprite.animations.flatMap(({ frames }) => frames);
+const expectedHuskyFrames = new Set(huskySprite.animations.flatMap(({ frames }) => frames));
 if (
   huskyAtlas.meta?.characterId !== huskySprite.characterId ||
   huskyAtlas.meta.canonicalFacing !== huskySprite.canonicalFacing ||
   huskyAtlas.meta.contactAnchor?.x !== huskySprite.contactAnchor.x ||
   huskyAtlas.meta.contactAnchor.y !== huskySprite.contactAnchor.y ||
-  Object.keys(huskyAtlas.frames ?? {}).length !== 16 ||
-  expectedHuskyFrames.some((frame) => !huskyAtlas.frames?.[frame])
+  Object.keys(huskyAtlas.frames ?? {}).length !== expectedHuskyFrames.size ||
+  [...expectedHuskyFrames].some((frame) => !huskyAtlas.frames?.[frame])
 ) {
   throw new Error('The Alaskan Husky atlas metadata does not match its typed runtime manifest.');
 }
@@ -381,8 +390,8 @@ for (const [name, value] of Object.entries(huskyAtlas.frames ?? {})) {
     frame.h !== 128 ||
     frame.x < 0 ||
     frame.y < 0 ||
-    frame.x + frame.w > 512 ||
-    frame.y + frame.h > 512
+    frame.x + frame.w > huskySize.width ||
+    frame.y + frame.h > huskySize.height
   ) {
     throw new Error(`Alaskan Husky frame ${name} must be a valid 128x128 atlas cell.`);
   }

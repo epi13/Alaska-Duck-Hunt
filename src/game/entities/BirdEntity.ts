@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
-import { cruiseMotion, disturbanceDelay, flockAlarmDelay, isTargetableState, launches, launchVector } from '../../core/birds/bird-behavior';
+import {
+  awayFromDisturbance, cruiseMotion, departureDirection, disturbanceDelay, flockAlarmDelay,
+  isTargetableState, launches, launchVector,
+} from '../../core/birds/bird-behavior';
 import { animationStartFrame, isLoopingBirdAnimation, shouldStartAnimation } from '../../core/birds/bird-animation';
-import { motionPose, shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
+import { compensatedBirdOrigin, motionPose, shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
 import type { BirdPlan } from '../../core/birds/bird-plan';
+import { birdTone, createBirdRhythm, type BirdRhythm } from '../../core/birds/bird-rhythm';
 import { assertBirdPlacement, birdPlacementCompatibility, type SpriteContactType } from '../../core/birds/bird-placement';
 import { poseFacing, type BirdClip } from '../../data/bird-clips';
-import { canFlush, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
+import { AIRBORNE_STATES, canFlush, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
 import { contactAnchorFor, frameFor, type BirdSpriteDefinition } from '../../data/bird-sprites';
 import { birdAnimationKey } from '../systems/BirdAnimationSystem';
 
@@ -27,7 +31,10 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   state: BirdState;
   stateSince: number;
   flightSince = 0;
-  private pendingDisturbance?: number;
+  private pendingDisturbance?: { at: number; away?: FacingDirection };
+  private departureBias?: FacingDirection;
+  private readonly rhythm: BirdRhythm;
+  private nextAirCueAt = 0;
   private resolvedBiologicalVariant: string;
   private nowMs: number;
   private course: BirdPlan;
@@ -40,6 +47,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   private vy = 0;
   private placement: BirdScenePlacement;
   private landingTarget?: BirdScenePlacement & { readonly worldX: number; readonly worldY: number };
+  private logicalOrigin: readonly [number, number] = [.5, .5];
   private environmentalOcclusion = 0;
   private environmentalDepth?: number;
   private animationStartCount = 0;
@@ -56,7 +64,9 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     super(scene, x, y, definition.textureKey, frameFor(definition, biologicalVariant, plan.individualVisualVariant, definition.animations[plan.initialState as BirdClip].frames[0]!));
     this.plan = plan;
     this.course = plan;
-    this.heading = plan.idleDirection;
+    this.rhythm = createBirdRhythm(plan);
+    this.heading = AIRBORNE_STATES.has(plan.initialState) ? plan.direction : plan.idleDirection;
+    this.flightSince = nowMs;
     this.nowMs = nowMs;
     this.nextDeparture = nowMs + 9_000 + (plan.flockId % 5_000) + plan.reactionDelayMs;
     this.definition = definition;
@@ -68,6 +78,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     this.state = plan.initialState;
     this.stateSince = nowMs;
     scene.add.existing(this);
+    this.setTint(birdTone(this.rhythm.colorValue));
     this.applyStateVisual();
     this.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.applyFacing, this);
     this.playState(this.state);
@@ -80,8 +91,10 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     this.setVisible(false);
   }
 
-  releaseFromCampaignCover(nowMs: number) {
-    if (this.coverReleaseAt !== undefined) this.coverReleaseAt = nowMs;
+  releaseFromCampaignCover(nowMs: number, cueX?: number) {
+    if (this.coverReleaseAt === undefined) return;
+    this.coverReleaseAt = nowMs;
+    if (cueX !== undefined) this.pendingDisturbance = { at: nowMs, away: awayFromDisturbance(this.x, cueX) };
   }
 
   get campaignExposed() {
@@ -112,7 +125,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   get normalizedAnchor() { return { x: this.placement.normalizedX, y: this.placement.normalizedY }; }
   get authoredSceneScale() { return this.placement.authoredScale; }
   get mappedDisplayDepth() { return this.placement.displayDepth; }
-  get isSurfaceBound() { return !['takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing', 'returning', 'hit', 'falling', 'escaped'].includes(this.state); }
+  get isSurfaceBound() { return !AIRBORNE_STATES.has(this.state) && this.state !== 'escaped'; }
   get landingDirection() { return this.heading; }
   get needsLandingAnchor() { return this.state === 'descending' && !this.landingTarget; }
   get pendingLandingAnchor() {
@@ -174,10 +187,13 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     const type = this.contactType;
     if (!type) return undefined;
     const anchor = contactAnchorFor(this.definition, this.state, type);
-    const renderedX = this.flipX ? 1 - anchor.x : anchor.x;
+    const { x: ox, y: oy } = this.artOffset();
+    const placedX = anchor.x + ox / this.definition.frameSize;
+    const placedY = anchor.y + oy / this.definition.frameSize;
+    const renderedX = this.flipX ? 1 - placedX : placedX;
     return {
       x: this.x + (renderedX - this.originX) * this.displayWidth,
-      y: this.y + (anchor.y - this.originY) * this.displayHeight,
+      y: this.y + (placedY - this.originY) * this.displayHeight,
     };
   }
 
@@ -200,8 +216,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
 
   get hitCenter() {
     return {
-      x: this.x + (.5 - this.originX) * this.displayWidth,
-      y: this.y + (.5 - this.originY) * this.displayHeight,
+      x: this.x + (.5 - this.logicalOrigin[0]) * this.displayWidth,
+      y: this.y + (.5 - this.logicalOrigin[1]) * this.displayHeight,
     };
   }
 
@@ -221,6 +237,12 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       flipX: this.flipX, flipY: this.flipY, rotation: this.rotation,
       heading: this.heading, clip: this.clip,
       animationPhase: this.plan.animationPhase,
+      individualRhythm: {
+        poweredMs: this.rhythm.poweredMs,
+        glideMs: this.rhythm.glideMs,
+        wingRate: this.rhythm.wingRate,
+        colorValue: this.rhythm.colorValue,
+      },
       animationProgress: this.anims.currentAnim ? this.anims.getProgress() : 0,
       animationRateMultiplier: this.anims.timeScale,
       animationStartFrame: this.lastAnimationStartFrame,
@@ -239,14 +261,18 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     if (this.campaignEncounter || this.pendingDisturbance !== undefined || !canFlush(this.state)) return false;
     const delay = disturbanceDelay(this.plan, { dogX, dogY, birdX: this.x, birdY: this.y, nowMs });
     if (delay === undefined) return false;
-    this.pendingDisturbance = nowMs + delay;
+    this.pendingDisturbance = { at: nowMs + delay, away: awayFromDisturbance(this.x, dogX) };
     return true;
   }
 
   hearFlockAlarm(source: BirdEntity, nowMs: number) {
     if (this.campaignEncounter || this === source || this.plan.flockId !== source.plan.flockId || !canFlush(this.state)) return;
     const delay = flockAlarmDelay(this.plan, Math.hypot(source.x - this.x, source.y - this.y));
-    if (delay !== undefined) this.pendingDisturbance = Math.min(this.pendingDisturbance ?? Infinity, nowMs + delay);
+    if (delay === undefined) return;
+    const at = nowMs + delay;
+    if (at < (this.pendingDisturbance?.at ?? Infinity)) {
+      this.pendingDisturbance = { at, away: source.pendingDisturbance?.away };
+    }
   }
 
   strike() {
@@ -267,21 +293,25 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     const launch = launches[this.plan.takeoffStyle];
     const dt = deltaMs / 1_000;
     this.vx = this.vy = 0;
-    if (canFlush(this.state) && nowMs >= Math.min(this.pendingDisturbance ?? Infinity, this.nextDeparture)) {
+    if (canFlush(this.state) && nowMs >= Math.min(this.pendingDisturbance?.at ?? Infinity, this.nextDeparture)) {
+      this.departureBias = this.pendingDisturbance && this.pendingDisturbance.at <= this.nextDeparture
+        ? this.pendingDisturbance.away : undefined;
       this.pendingDisturbance = undefined;
       this.advance('disturbed');
     } else if (this.state === 'revealing' && elapsed >= this.plan.revealDurationMs) this.advance('reveal-complete');
     else if (this.state === 'hit' && elapsed >= 180) this.advanceTo('falling');
     else if ((this.state === 'standingBonus' || this.state === 'alert') && elapsed >= this.plan.alertDurationMs) {
-      const preferred = this.returning ? -this.course.direction : this.plan.direction;
-      const margin = Math.min(width * 0.28, this.plan.speed * 1.2);
-      const direction = this.x < margin ? 1 : this.x > width - margin ? -1 : preferred < 0 ? -1 : 1;
+      const opposite = this.course.direction === 1 ? -1 : 1;
+      const preferred = this.returning ? opposite : this.departureBias ?? this.plan.direction;
+      const direction = departureDirection(this.x, width, this.plan.speed, preferred);
+      this.departureBias = undefined;
       this.course = { ...this.plan, direction, flightProfile: this.returning ? 'circlingReturn' : this.plan.flightProfile };
       this.heading = direction;
       this.advance('alert-complete');
     } else if (this.state === 'preTakeoff' && elapsed >= launch.windup) this.advance('anticipation-complete');
     else if (this.state === 'takeoff' && elapsed >= launch.duration) {
       this.flightSince = nowMs;
+      this.nextAirCueAt = nowMs;
       this.departures += 1;
       if (this.returning) this.advanceTo('returning');
       else this.advance('takeoff-complete');
@@ -312,24 +342,28 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       }
     } else if (['flying', 'banking', 'climbing', 'returning'].includes(this.state)) {
       const flightElapsed = nowMs - this.flightSince;
-      const vector = cruiseMotion(this.course, flightElapsed, this.y, height);
+      const vector = cruiseMotion(this.course, flightElapsed, this.y, height, this.rhythm);
       this.move(vector.x, vector.y, dt);
       const approachingEdge = vector.x > 0 ? this.x > width * 0.88 : this.x < width * 0.12;
       const shouldLand = this.plan.willLand && (this.departures === 1 || this.returning);
       if (shouldLand && (approachingEdge || flightElapsed >= this.plan.flightDurationMs)) {
         this.advance('descend');
-      } else if (this.state !== 'returning' && flightElapsed > 320) {
-        const banking = this.plan.flightProfile === 'dartingFlight' && vector.y > 42;
-        this.playState(vector.gliding ? 'glide' : banking ? 'banking' : 'flying');
+      } else if (!this.reducedMotion && flightElapsed > 320 && nowMs >= this.nextAirCueAt) {
+        const clip = vector.banking ? 'banking' : vector.gliding ? 'glide'
+          : this.state === 'returning' ? 'returning' : 'flying';
+        if (clip !== this.clip) {
+          this.playState(clip);
+          this.nextAirCueAt = nowMs + this.rhythm.minimumCueMs;
+        }
       }
     } else if (this.state === 'takeoff') {
-      const launchVelocity = launchVector(this.course, nowMs - this.stateSince);
+      const launchVelocity = launchVector(this.course, nowMs - this.stateSince, this.rhythm);
       this.move(launchVelocity.x, launchVelocity.y, dt);
     } else if (this.state === 'falling') {
       this.y += 230 * dt;
       if (this.y > height + 90) this.advance('fall-complete');
     } else if (this.state === 'walking' || this.state === 'swimming') {
-      const speed = this.state === 'walking' ? 12 : 8;
+      const speed = (this.state === 'walking' ? 12 : 8) / this.rhythm.idlePace;
       if (this.x < 30) this.heading = 1;
       if (this.x > width - 30) this.heading = -1;
       this.move(this.heading * speed, 0, dt);
@@ -350,7 +384,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
 
   private updateIdle(elapsed: number) {
     if (!['resting', 'foraging', 'walking', 'swimming', 'diving'].includes(this.state)) return;
-    const dwell = this.state === 'diving' ? 1_650 : 2_000 + (this.plan.idleDelay ?? 0) * 7;
+    const dwell = (this.state === 'diving' ? 1_650 : 2_000 + (this.plan.idleDelay ?? 0) * 7) * this.rhythm.idlePace;
     if (elapsed < dwell) return;
     const water = this.plan.surface === 'openWater' || this.plan.surface === 'shallowWater';
     const dive = ['diver', 'seaDuck'].includes(this.definition.family);
@@ -432,15 +466,27 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
           return [contact.x, contact.y] as const;
         })()
       : visual.origin;
+    this.logicalOrigin = origin;
     this.setScale(visual.scale * this.plan.scaleMultiplier * this.placement.scale)
-      .setOrigin(...origin)
       .setDepth(anchored ? (this.environmentalDepth ?? this.placement.displayDepth) : visual.depth);
+    this.applyFrameOrigin();
+  }
+
+  private artOffset() {
+    const data = this.frame.customData as { artOffset?: { x: number; y: number } };
+    return data.artOffset ?? { x: 0, y: 0 };
+  }
+
+  private applyFrameOrigin() {
+    const [x, y] = compensatedBirdOrigin(this.logicalOrigin, this.artOffset(), this.definition.frameSize, this.flipX);
+    if (x !== this.originX || y !== this.originY) this.setOrigin(x, y);
   }
 
   private applyFacing() {
     const pose = String(this.frame.name).split('/')[2]!;
     const facing = poseFacing(this.plan.speciesId, this.resolvedBiologicalVariant, pose, this.definition.authoredFacing);
     this.setFlipX(shouldFlipSprite(facing, this.heading));
+    this.applyFrameOrigin();
   }
 
   private playState(clip: BirdClip | 'escaped') {
@@ -458,7 +504,12 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       this.anims.timeScale = 1;
     } else {
       this.play({ key, startFrame }, true);
-      this.anims.timeScale = looping ? this.plan.animationRateMultiplier : 1;
+      const airborne = !this.isSurfaceBound && this.state !== 'landing';
+      const takeoffRate = animation.frames.length * 1_000
+        / (animation.frameRate * launches[this.plan.takeoffStyle].duration);
+      this.anims.timeScale = clip === 'takeoff' ? takeoffRate
+        : looping ? this.plan.animationRateMultiplier * (airborne ? this.rhythm.wingRate : 1)
+          : 1;
     }
     this.applyFacing();
     this.lastAnimationStartFrame = startFrame;

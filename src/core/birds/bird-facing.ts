@@ -24,3 +24,16 @@ export function motionPose(
   const start = direction === previous ? pitch : -pitch;
   return { direction, pitch: start + Math.max(-step, Math.min(step, desired - start)) };
 }
+
+/** Preserve the original sprite-space anchor when the packer moves a whole silhouette within its cell. */
+export function compensatedBirdOrigin(
+  origin: readonly [number, number],
+  offset: Readonly<{ x: number; y: number }>,
+  frameSize: number,
+  mirrored: boolean,
+): readonly [number, number] {
+  return [
+    origin[0] + (mirrored ? -offset.x : offset.x) / frameSize,
+    origin[1] + offset.y / frameSize,
+  ];
+}

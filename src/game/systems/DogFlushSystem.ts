@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import type { BirdEntity } from '../entities/BirdEntity';
 import { huskySprite, type HuskyAnimationState } from '../../data/husky-sprites';
-import { huskyBoundLift, huskyFlushMotion, huskyPatrolMotion } from '../../core/dog/husky-motion';
+import { huskyBoundLift, huskyFlushMotion, huskyPatrolMotion, huskySearchPlan, huskySearchMotion, stepHuskyToward, type HuskySearchPlan } from '../../core/dog/husky-motion';
 import { samplePathAt, type DogPatrolPath } from '../../core/scenes/scene-map';
-import type { SeededRandom } from '../../core/rng';
+import { SeededRandom } from '../../core/rng';
 import type { CoverPhase } from '../../core/campaign/cover-encounter';
 import type { CampaignCover } from '../../data/campaign-habitats';
 import type { SceneMapSystem } from './SceneMapSystem';
@@ -24,9 +24,15 @@ export class DogFlushSystem {
   private readonly animationRateMultiplier: number;
   private readonly reducedMotion: boolean;
   private currentState: HuskyAnimationState = 'idle';
-  private searchGoal?: { id: string; progress: number };
+  private searchGoal?: { id: string; visit: number; progress: number; plan: HuskySearchPlan };
+  private searchVelocity = 0;
+  private celebrationUntil = 0;
+  private readonly searchRng: SeededRandom;
+  private phaseSince = 0;
+  private currentPhase?: CoverPhase;
 
   constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, rng: SeededRandom, guided = false) {
+    this.searchRng = rng.fork('cover-search');
     this.path = rng.pick(sceneMap.dogPatrolPaths());
     if (guided) this.progress = .5;
     this.phaseOffsetMs = rng.int(0, 9_799);
@@ -45,7 +51,10 @@ export class DogFlushSystem {
         });
       }
     }
-    this.contact = scene.add.ellipse(0, 0, 96, 12, sceneMap.map.locationId === 'willow' ? 0x2f4f86 : 0x0d1019, .43);
+    const terrain = sceneMap.map.locationId;
+    const contactColor = ['arctic', 'willow', 'alpine'].includes(terrain) ? 0x304f76
+      : ['cook', 'aleutian', 'copper', 'southeast'].includes(terrain) ? 0x14232d : 0x191c15;
+    this.contact = scene.add.ellipse(0, 0, 84, 10, contactColor, .45);
     this.sprite = scene.add.sprite(0, 0, huskySprite.textureKey, 'idle/0')
       .setOrigin(huskySprite.contactAnchor.x, huskySprite.contactAnchor.y)
       .setDepth(this.path.displayDepth);
@@ -59,7 +68,8 @@ export class DogFlushSystem {
     const flushElapsed = nowMs - this.flushStartedAt;
     const flushMotion = huskyFlushMotion(flushElapsed);
     const patrolMotion = huskyPatrolMotion(nowMs, this.phaseOffsetMs);
-    const motion = flushMotion ?? patrolMotion;
+    const celebrating = !flushMotion && nowMs < this.celebrationUntil;
+    const motion = flushMotion ?? (celebrating ? { state: 'celebrate', speedFactor: 0 } : patrolMotion);
     const dt = deltaMs / 1_000;
     this.progress += this.direction * .12 * motion.speedFactor * dt;
     if ((this.direction > 0 && this.progress >= this.progressRange[1]) || (this.direction < 0 && this.progress <= this.progressRange[0])) {
@@ -68,7 +78,7 @@ export class DogFlushSystem {
       this.turnUntil = nowMs + (this.reducedMotion ? 100 : 280);
       this.sprite.setFlipX(this.direction < 0);
     }
-    const state = flushMotion?.state ?? (nowMs < this.turnUntil ? 'turnTransition' : patrolMotion.state);
+    const state = flushMotion || celebrating ? motion.state : nowMs < this.turnUntil ? 'turnTransition' : patrolMotion.state;
     this.playState(state);
     this.positionOnPath(flushElapsed);
     if (flushMotion) return;
@@ -86,22 +96,23 @@ export class DogFlushSystem {
     }
   }
 
-  seekCampaignCover(deltaMs: number, intent?: { site: CampaignCover; phase: CoverPhase; nowMs: number }) {
+  seekCampaignCover(nowMs: number, deltaMs: number, intent?: { site: CampaignCover; phase: CoverPhase; visit: number }) {
+    this.nowMs = nowMs;
     if (!intent) {
-      this.playState('idle');
+      const cycle = (nowMs + this.phaseOffsetMs) % 3_700;
+      this.playState(nowMs < this.celebrationUntil ? 'celebrate' : cycle < 650 ? 'lookHiddenBird' : 'idle');
       this.positionOnPath(0);
       return false;
     }
-    const { site, phase, nowMs } = intent;
-    this.nowMs = nowMs;
-    if (site.id !== this.searchGoal?.id) {
+    const { site, phase, visit } = intent;
+    if (site.id !== this.searchGoal?.id || visit !== this.searchGoal.visit) {
       const [low, high] = this.progressRange;
       let goal = this.progress;
       let best = Infinity;
       // Follow the mapped dry-path bend nearest this cover pocket. The dog does
       // not wade out to a sea duck or run directly through a shoreline rock.
-      for (let index = 0; index <= 48; index++) {
-        const sample = low + (high - low) * index / 48;
+      for (let index = 0; index <= 56; index++) {
+        const sample = low + (high - low) * index / 56;
         const point = samplePathAt(this.path.points, sample);
         const distance = Math.hypot(point.x - site.point.x, (point.y - site.point.y) * .7);
         if (distance < best) {
@@ -109,35 +120,40 @@ export class DogFlushSystem {
           goal = sample;
         }
       }
-      this.searchGoal = { id: site.id, progress: goal };
+      this.searchGoal = { id: site.id, visit, progress: goal, plan: huskySearchPlan(site.cue, this.searchRng.fork(visit + ':' + site.id).next()) };
+      this.currentPhase = undefined;
     }
-    const distance = this.searchGoal.progress - this.progress;
-    const near = Math.abs(distance) < .024;
-    const water = site.cue === 'water';
-    if (phase === 'searching' && !near) {
-      this.direction = distance < 0 ? -1 : 1;
-      const rate = Math.abs(distance) < .097 ? .15 : water ? .24 : .31;
-      this.progress += this.direction * Math.min(Math.abs(distance), rate * deltaMs / 1_000);
+    if (this.currentPhase !== phase) {
+      this.currentPhase = phase;
+      this.phaseSince = nowMs;
+    }
+    let distance = this.searchGoal.progress - this.progress;
+    const motion = huskySearchMotion(this.searchGoal.plan, phase, nowMs - this.phaseSince, Math.abs(distance));
+    if (phase === 'searching') {
+      const step = stepHuskyToward(distance, this.searchVelocity, motion.speedFactor, deltaMs / 1_000);
+      this.progress += step.delta;
+      this.searchVelocity = step.velocity;
+      if (motion.speedFactor > 0) this.direction = distance < 0 ? -1 : 1;
+      distance -= step.delta;
     } else {
+      this.searchVelocity = 0;
       const point = samplePathAt(this.path.points, this.progress);
       if (Math.abs(site.point.x - point.x) > .014) this.direction = site.point.x < point.x ? -1 : 1;
     }
     this.sprite.setFlipX(this.direction < 0);
-    const searching = near ? water ? 'stopWatch' : 'sniff'
-      : Math.abs(distance) < .097 ? 'slowCautious' : water ? 'searchWalk' : 'searchTrot';
-    this.playState(phase === 'searching' ? searching
-      : phase === 'signalling' ? water ? 'lookHiddenBird' : 'sniff'
-      : phase === 'flushing' && !water ? 'flushReaction' : 'stopWatch');
+    this.playState(phase === 'watching' && nowMs < this.celebrationUntil ? 'celebrate' : motion.state);
     this.positionOnPath(0);
-    return near;
+    return Math.abs(distance) < .024;
   }
 
   celebrate() {
+    this.celebrationUntil = this.nowMs + 1_250;
     this.playState('celebrate');
   }
 
   resize() {
     this.searchGoal = undefined;
+    this.searchVelocity = 0;
     const visible = this.sceneMap.visibleBounds();
     const spriteMargin = 62 * this.sceneMap.worldObjectScale(this.path.objectScale[1]);
     const visibleSamples = Array.from({ length: 101 }, (_, index) => index / 100).filter((progress) => {
@@ -188,11 +204,14 @@ export class DogFlushSystem {
     this.sprite.setPosition(world.x, world.y - lift).setScale(worldScale);
     const propDepth = this.sceneProps.resolveActor(normalized, this.path.displayDepth, 'dog');
     this.sprite.setDepth(propDepth.depth);
-    this.contact.setPosition(world.x, world.y - worldScale).setScale(worldScale)
-      .setDepth(propDepth.depth - .1).setAlpha(lift > 0 ? .45 : 1);
+    const airborne = Math.min(1, lift / Math.max(1, 18 * worldScale));
+    this.contact.setPosition(world.x, world.y - worldScale)
+      .setScale(worldScale * (1 + airborne * .28), worldScale * (1 + airborne * .16))
+      .setDepth(propDepth.depth - .1).setAlpha(1 - airborne * .57);
     this.scene.events.emit('dog-map-position', {
       characterId: huskySprite.characterId,
       animationState: this.currentState,
+      searchStyle: this.searchGoal?.plan.style ?? 'patrol',
       frame: this.sprite.frame.name,
       facing: this.direction > 0 ? 'right' : 'left',
       flipX: this.sprite.flipX,

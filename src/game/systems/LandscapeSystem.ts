@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { SeededRandom } from '../../core/rng';
+import { foliageDeflection, type Foliage } from '../../core/scenes/landscape-weather';
+import { foliageMaterial, type WeatherField } from '../../data/landscape-weather';
 import { landscapes, type Landscape } from '../../data/landscapes';
 import { habitatFrame, type HabitatAtlas } from '../../data/scene-art';
+import { bakeFoliage, neutralFoliageFrame, renderFoliage } from './FoliagePose';
 import type { SceneMapSystem } from './SceneMapSystem';
 
 type Ink = CanvasRenderingContext2D;
@@ -121,6 +124,7 @@ function paintBack(
   sheet: Source,
   atlas: HabitatAtlas,
   profile: Landscape,
+  light: WeatherField['light'],
   rng: SeededRandom,
 ) {
   // Project from the actual plate's horizon into the authored water plane.
@@ -140,6 +144,18 @@ function paintBack(
   air.addColorStop(1, haze + '00');
   ink.fillStyle = air;
   ink.fillRect(0, horizon - 220, 1280, 361);
+  // Diffuse backlight follows the existing sky and never overprints actors.
+  ink.save();
+  ink.translate(light.x * 1280, horizon - light.height * 720);
+  ink.scale(1280 * light.softness, 225);
+  const scatter = ink.createRadialGradient(0, 0, 0, 0, 0, 1);
+  scatter.addColorStop(0, light.tint);
+  scatter.addColorStop(0.44, light.tint + '70');
+  scatter.addColorStop(1, light.tint + '00');
+  ink.globalAlpha = light.intensity;
+  ink.fillStyle = scatter;
+  ink.fillRect(-1, -1, 2, 2);
+  ink.restore();
   if (profile.pool) pool(ink, rng, profile.pool);
   ink.globalAlpha = 0.46;
   for (const strip of profile.banks) bank(ink, rng, colors, strip);
@@ -157,17 +173,33 @@ function paintBack(
 const edgeHeight = 240;
 const overhang = 24;
 
-/** Static layered art is built once per round. Only the close leaves move with
- * the view; mapped cover, the dog, encounters and input all keep one transform. */
+interface FringePlant {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  readonly material: Foliage;
+  readonly phase: number;
+}
+
+/** The painted horizon and ground never pan. A separate close fringe has
+ * restrained parallax and rooted leaf poses; no encounter geometry moves. */
 export class LandscapeSystem {
   private readonly distance: Phaser.GameObjects.Image;
   private readonly fringe: Phaser.GameObjects.Image;
+  private readonly plants: FringePlant[] = [];
   private look = 0;
   private centerX = 0;
+
+  get lookLag() {
+    return this.look;
+  }
   constructor(
     scene: Phaser.Scene,
     private readonly map: SceneMapSystem,
     atlas: HabitatAtlas,
+    private readonly weather: WeatherField,
+    reducedMotion: boolean,
   ) {
     const id = map.map.locationId;
     const profile = landscapes[id as keyof typeof landscapes];
@@ -192,16 +224,45 @@ export class LandscapeSystem {
       return image;
     };
     this.distance = layer('distance', 1280, 720, 0, (ink) =>
-      paintBack(ink, plate, sheet, atlas, profile, rng),
+      paintBack(ink, plate, sheet, atlas, profile, weather.light, rng),
     );
     this.fringe = layer('fringe', 1280 + overhang * 2, edgeHeight, 85, (ink) => {
       ink.translate(overhang, edgeHeight - 720);
-      clumps(ink, sheet, atlas, profile.apron, rng);
+      clumps(
+        ink,
+        sheet,
+        atlas,
+        reducedMotion
+          ? profile.apron
+          : profile.apron.filter(([frame]) => !foliageMaterial(atlas, frame)),
+        rng,
+      );
       if (id !== 'willow') blades(ink, rng, profile.ink);
       ink.globalCompositeOperation = 'source-atop';
       ink.fillStyle = profile.ink[0] + (id === 'willow' ? '36' : '50');
       ink.fillRect(-overhang, 720 - edgeHeight, 1280 + overhang * 2, edgeHeight);
     });
+    if (!reducedMotion) {
+      for (const [frame, x, y, height] of profile.apron) {
+        const material = foliageMaterial(atlas, frame);
+        if (!material) continue;
+        const pose = bakeFoliage(scene, atlas, frame);
+        const sprite = scene.add
+          .sprite(0, 0, pose.key, neutralFoliageFrame)
+          .setOrigin(0.5, 1)
+          .setDepth(85.01)
+          .setFlipX(rng.next() < 0.5)
+          .setTint(id === 'willow' ? 0xcddded : 0xc5b9ac);
+        this.plants.push({
+          sprite,
+          x,
+          y,
+          scale: height / pose.height,
+          material,
+          phase: rng.next() * Math.PI * 2,
+        });
+      }
+    }
     this.resize();
   }
 
@@ -209,11 +270,27 @@ export class LandscapeSystem {
     const { x, y } = this.map.toWorld({ x: 0.5, y: 1 });
     this.centerX = x;
     this.distance.setPosition(x, y).setScale(this.map.worldObjectScale(1));
-    this.fringe.setPosition(x, y).setScale(this.map.worldObjectScale(1));
+    const offset = Math.round(this.map.worldObjectScale(13 * this.look));
+    this.fringe.setPosition(x - offset, y).setScale(this.map.worldObjectScale(1));
+    for (const plant of this.plants) {
+      const root = this.map.toWorld({ x: plant.x / 1280, y: plant.y / 720 });
+      plant.sprite
+        .setPosition(root.x - offset, root.y)
+        .setScale(this.map.worldObjectScale(plant.scale));
+    }
   }
 
-  update(look: number, delta: number) {
+  update(nowMs: number, look: number, delta: number) {
     this.look += (look - this.look) * (1 - Math.exp(-delta / 215));
-    this.fringe.x = this.centerX - Math.round(this.map.worldObjectScale(13 * this.look));
+    const offset = Math.round(this.map.worldObjectScale(13 * this.look));
+    this.fringe.x = this.centerX - offset;
+    const seconds = nowMs / 1_000;
+    const scale = this.map.worldObjectScale(1);
+    for (const plant of this.plants) {
+      plant.sprite.x = this.fringe.x + (plant.x - 640) * scale;
+      const point = { x: plant.x / 1280, y: 1 };
+      const wind = this.weather.wind(point, seconds);
+      renderFoliage(plant.sprite, foliageDeflection(plant.material, wind, 1, plant.phase, seconds));
+    }
   }
 }

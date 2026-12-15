@@ -74,7 +74,7 @@ export class CampaignCoverSystem {
     if (nowMs >= this.nextAt && clearForNext) this.openEncounter(nowMs);
     const active = this.current;
     if (!active) {
-      this.dog.seekCampaignCover(deltaMs);
+      this.dog.seekCampaignCover(nowMs, deltaMs);
       return;
     }
     if (
@@ -84,10 +84,10 @@ export class CampaignCoverSystem {
     )
       active.visibleAt = nowMs;
     const phase = coverPhase(nowMs, active);
-    const close = this.dog.seekCampaignCover(deltaMs, {
+    const close = this.dog.seekCampaignCover(nowMs, deltaMs, {
       site: active.site,
       phase,
-      nowMs,
+      visit: active.wave,
     });
     if (phase === 'searching' && canSignalCover(nowMs, active.startedAt, close, active.site.cue)) {
       active.signalledAt = nowMs;
@@ -97,8 +97,9 @@ export class CampaignCoverSystem {
       canReleaseCover(nowMs, active.signalledAt!, active.site.cue)
     ) {
       active.releasedAt = nowMs;
+      const sourceX = active.site.cue === 'scent' ? this.dog.sprite.x : undefined;
       active.birds.forEach((bird, index) =>
-        bird.releaseFromCampaignCover(nowMs + index * this.rng.int(210, 380)),
+        bird.releaseFromCampaignCover(nowMs + index * this.rng.int(210, 380), sourceX),
       );
       if (active.site.cue === 'scent')
         this.scene.events.emit('dog-flush', {

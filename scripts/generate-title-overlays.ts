@@ -5,7 +5,7 @@ import { birdSpriteBySpecies, frameFor } from '../src/data/bird-sprites';
 type Rect = { x: number; y: number; w: number; h: number };
 type PixelImage = { data: Buffer; w: number; h: number };
 type Point = readonly [number, number];
-type Atlas = { frames: Record<string, { frame: Rect }>; meta: { size: { w: number; h: number } } };
+type Atlas = { frames: Record<string, { frame: Rect; artOffset?: { x: number; y: number } }>; meta: { size: { w: number; h: number } } };
 
 const bytesPerPixel = 4;
 const titleFrame = 152;
@@ -207,10 +207,10 @@ export async function generateTitleOverlays(outputDir: string, backgroundPath: s
     if (cycle.length !== 4) throw new Error('Expected four title flight poses for ' + id);
     const strip = blank(titleFrame * cycle.length, titleFrame);
     cycle.forEach((pose, index) => {
-      const cell = frames[frameFor(bird, variant, 'natural', pose)]!.frame;
+      const { frame: cell, artOffset } = frames[frameFor(bird, variant, 'natural', pose)]!;
       for (const [x, y] of isolateTitleBird(image, cell, id + '/' + pose)) {
-        const dx = x - cell.x + (titleFrame - cell.w) / 2;
-        const dy = y - cell.y + (titleFrame - cell.h) / 2;
+        const dx = x - cell.x - (artOffset?.x ?? 0) + (titleFrame - cell.w) / 2;
+        const dy = y - cell.y - (artOffset?.y ?? 0) + (titleFrame - cell.h) / 2;
         if (dx < 2 || dx >= titleFrame - 2 || dy < 2 || dy >= titleFrame - 2)
           throw new Error('Title pose too large for its isolated frame: ' + id + '/' + pose);
         copyPixel(image, strip, x, y, dx + index * titleFrame, dy);
