@@ -6,6 +6,20 @@ on:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
+  browser:
+    name: Browser checks (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --fully-parallel --shard=${{ matrix.shard }}/4
   test:
     runs-on: ubuntu-latest
     steps:
@@ -13,10 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: npm run validate:assets
-      - run: npm run test:e2e
       - name: Verify production Pages artifact
         run: |
           if grep -q '/src/main.ts' dist/index.html; then
@@ -32,7 +44,7 @@ jobs:
         with: { path: dist }
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
     steps:
