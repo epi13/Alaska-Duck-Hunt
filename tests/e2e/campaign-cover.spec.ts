@@ -71,21 +71,34 @@ for (const id of CAMPAIGN_LOCATION_IDS) {
         />1:searching>1:signalling>1:flushing/,
         { timeout: 45_000 },
       );
-      await expect(surface).toHaveAttribute(
-        'data-target-state',
-        /takeoff|flying|banking|climbing/,
-        {
-          timeout: 16_000,
-        },
-      );
+      if (id === 'willow') {
+        // Observe the live winter target and its state together: the screenshot
+        // may take longer than this species' short crossing on CI.
+        await expect.poll(
+          () => surface.evaluate((element, inspectArt) => {
+            const { targetSpecies, targetState, birdAnimationTelemetry } = element.dataset;
+            if (targetSpecies !== 'ptarmigan' || !/takeoff|flying|banking|climbing/.test(targetState ?? ''))
+              return false;
+            if (!inspectArt) return true;
+            const birds = JSON.parse(birdAnimationTelemetry ?? '[]') as Array<{
+              speciesId: string; targetable: boolean; frame: string;
+            }>;
+            return birds.some(({ speciesId, targetable, frame }) =>
+              speciesId === 'ptarmigan' && targetable && frame.startsWith('winter/'),
+            );
+          }, process.env.PLAYWRIGHT_PRODUCTION !== '1'),
+          { timeout: 16_000 },
+        ).toBe(true);
+      } else {
+        await expect(surface).toHaveAttribute(
+          'data-target-state',
+          /takeoff|flying|banking|climbing/,
+          { timeout: 16_000 },
+        );
+      }
       await expect(surface).toHaveAttribute('data-sprite-birds', /^[1-4]$/);
       if (id === 'matsu' || id === 'aleutian' || id === 'willow')
         await page.screenshot({ path: testInfo.outputPath(id + '-flight.png') });
-      if (id === 'willow') {
-        expect(await surface.getAttribute('data-target-species')).toBe('ptarmigan');
-        if (process.env.PLAYWRIGHT_PRODUCTION !== '1')
-          expect(await surface.getAttribute('data-bird-animation-telemetry')).toContain('winter/');
-      }
       if (id === 'aleutian') {
         await expect(surface).toHaveAttribute('data-cover-cue', 'water');
         await expect(surface).not.toHaveAttribute('data-dog-flush', /[a-z]/);
