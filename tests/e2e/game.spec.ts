@@ -809,6 +809,63 @@ test('seeded multi-bird flocks render distinct reproducible individuals', async 
   await expect(replaySurface).toHaveAttribute('data-bird-individual-plans', snowGooseReplay!);
 });
 
+test('seeded snow geese carry distinct rhythms and markings from a run through a glide', async ({
+  page,
+}, testInfo) => {
+  test.skip(process.env.PLAYWRIGHT_PRODUCTION === '1', 'Uses the deterministic development flock.');
+  test.setTimeout(65_000);
+  await page.goto('/?seed=individual-snow-goose-morphs&debugBirdSpecies=snow-goose&debugBirdSurface=shallowWater&debugBirdState=resting&debugFlockSize=6');
+  await enterMenu(page);
+  await startHunt(page, 5);
+  const surface = page.locator('#aim-layer');
+  const observation = surface.evaluate(async el => {
+    const samples = new Map<number, { identity: string; states: Set<string>; poses: Set<string>; clips: Set<string>; fieldMark: string; power: number; tint: number }>();
+    const failures = new Set<string>();
+    const end = performance.now() + 27_000;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      const frames = JSON.parse(el.getAttribute('data-bird-animation-telemetry') ?? '[]');
+      for (const bird of frames) {
+        if (bird.speciesId !== 'snow-goose') continue;
+        const [fieldMark, _, pose] = bird.frame.split('/');
+        const { poweredMs, colorValue } = bird.individualRhythm;
+        const identity = JSON.stringify([fieldMark, _, bird.individualRhythm]);
+        const key = bird.individualVisualSeed;
+        const sample = samples.get(key) ?? {
+          identity, states: new Set(), poses: new Set(), clips: new Set(),
+          fieldMark, power: poweredMs, tint: colorValue,
+        };
+        if (sample.identity !== identity) failures.add('Changed a bird’s marks or identity.');
+        sample.states.add(bird.state);
+        if (bird.state === 'flying') {
+          sample.poses.add(pose);
+          sample.clips.add(bird.clip);
+          if (bird.flipY || Math.abs(bird.rotation) > .28 || (Math.abs(bird.vx) >= 4 && bird.flipX !== (bird.vx > 0))) {
+            failures.add('Flight art was inverted or faced away from travel.');
+          }
+        }
+        samples.set(key, sample);
+      }
+      if ([...samples.values()].some(sample => sample.states.has('takeoff') && sample.poses.size >= 3 && sample.clips.has('glide'))) break;
+    }
+    return {
+      failures: [...failures],
+      samples: [...samples.values()].map(sample => ({
+        ...sample, states: [...sample.states], poses: [...sample.poses], clips: [...sample.clips],
+      })),
+    };
+  });
+  await expect.poll(() => surface.getAttribute('data-bird-state-history'), { timeout: 24_000 }).toMatch(/snow-goose:flying/);
+  await page.screenshot({ path: testInfo.outputPath('snow-goose-flock-in-flight.png') });
+  const { samples, failures } = await observation;
+  expect(failures).toEqual([]);
+  expect(new Set(samples.map(sample => sample.fieldMark))).toEqual(new Set(['white', 'blue']));
+  expect(new Set(samples.map(sample => sample.power)).size).toBeGreaterThanOrEqual(4);
+  expect(new Set(samples.map(sample => sample.tint)).size).toBeGreaterThanOrEqual(3);
+  expect(samples.some(sample => sample.states.includes('takeoff') && sample.poses.length >= 3
+    && sample.clips.includes('flying') && sample.clips.includes('glide'))).toBe(true);
+});
+
 test('scene-map debug overlay and telemetry survive a mobile resize', async ({
   page,
 }, testInfo) => {

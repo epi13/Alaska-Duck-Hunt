@@ -97,8 +97,9 @@ export class CampaignCoverSystem {
       canReleaseCover(nowMs, active.signalledAt!, active.site.cue)
     ) {
       active.releasedAt = nowMs;
+      const sourceX = active.site.cue === 'scent' ? this.dog.sprite.x : undefined;
       active.birds.forEach((bird, index) =>
-        bird.releaseFromCampaignCover(nowMs + index * this.rng.int(210, 380)),
+        bird.releaseFromCampaignCover(nowMs + index * this.rng.int(210, 380), sourceX),
       );
       if (active.site.cue === 'scent')
         this.scene.events.emit('dog-flush', {

@@ -1,5 +1,7 @@
 import type { BirdPlan, TakeoffStyle } from './bird-plan';
 import type { BirdState } from './bird-state';
+import type { FacingDirection } from './bird-facing';
+import { createBirdRhythm, type BirdRhythm } from './bird-rhythm';
 
 export interface Disturbance {
   dogX: number;
@@ -16,6 +18,17 @@ export function disturbanceDelay(plan: BirdPlan, event: Disturbance): number | u
   return Math.max(0, Math.round(plan.reactionDelayMs * (1 - proximity * 0.45)));
 }
 
+/** Ignore side-to-side jitter while an alarm source is effectively centered. */
+export function awayFromDisturbance(birdX: number, cueX: number): FacingDirection | undefined {
+  return Math.abs(birdX - cueX) < 12 ? undefined : birdX > cueX ? 1 : -1;
+}
+
+export function departureDirection(birdX: number, width: number, speed: number, preferred: FacingDirection): FacingDirection {
+  // Never make an otherwise readable escape vanish instantly at a screen edge.
+  const margin = Math.min(width * .28, speed * 1.2);
+  return birdX < margin ? 1 : birdX > width - margin ? -1 : preferred;
+}
+
 export function isTargetableState(state: BirdState, occlusion: number): boolean {
   if (occlusion >= 0.72) return false;
   return !['concealed', 'revealing', 'hit', 'falling', 'escaped'].includes(state);
@@ -26,16 +39,17 @@ export interface FlightVector {
   y: number;
 }
 
-export function flightVector(plan: BirdPlan, elapsedMs: number): FlightVector {
+export function flightVector(plan: BirdPlan, elapsedMs: number, rhythm = createBirdRhythm(plan)): FlightVector {
   const t = Math.max(0, elapsedMs + plan.glideTimingOffsetMs) / 1_000;
   const direction = plan.direction;
-  const baseX = direction * (plan.speed + plan.acceleration * Math.min(2.5, t));
+  const pulse = 1 + .022 * Math.sin(elapsedMs / 1_000 * rhythm.pulseRate + rhythm.phase);
+  const baseX = direction * (plan.speed + plan.acceleration * Math.min(2.5, t)) * pulse;
   const localPath = Math.sin(t * 1.35 + plan.movementPhase) * plan.localPathOffset;
   switch (plan.flightProfile) {
     case 'dartingFlight':
       return {
         x: baseX,
-        y: -plan.climbRate * 0.35 + Math.sin(t * 5.8 + plan.movementPhase) * 95 + localPath,
+        y: -plan.climbRate * 0.35 + Math.sin(t * (4.7 + rhythm.sweep) + plan.movementPhase) * 95 * rhythm.sweep + localPath,
       };
     case 'lowCoastalFlight':
       return { x: baseX, y: Math.sin(t * 2.1 + plan.movementPhase) * 18 + localPath };
@@ -73,28 +87,31 @@ export const launches: Readonly<Record<TakeoffStyle, Launch>> = {
   explosiveFlush: { windup: 145, duration: 330, run: 0.32, lift: 1.60 },
 };
 
-export function launchVector(plan: BirdPlan, elapsedMs: number): FlightVector {
+export function launchVector(plan: BirdPlan, elapsedMs: number, rhythm = createBirdRhythm(plan)): FlightVector {
   const launch = launches[plan.takeoffStyle];
-  const progress = Math.min(1, elapsedMs / launch.duration);
+  const progress = Math.pow(Math.max(0, Math.min(1, elapsedMs / launch.duration)), rhythm.launchCurve);
   return {
     x: plan.direction * plan.speed * (launch.run + progress * (0.84 - launch.run)),
-    y: -plan.climbRate * launch.lift * (launch.run >= 0.38 ? progress * 1.8 : 1 - progress * 0.36),
+    y: -plan.climbRate * launch.lift * rhythm.lift * (launch.run >= 0.38 ? progress * 1.8 : 1 - progress * 0.36),
   };
 }
 
-export function cruiseMotion(plan: BirdPlan, elapsedMs: number, y: number, height: number) {
-  const velocity = flightVector(plan, elapsedMs);
+export function cruiseMotion(plan: BirdPlan, elapsedMs: number, y: number, height: number, rhythm: BirdRhythm = createBirdRhythm(plan)) {
+  const velocity = flightVector(plan, elapsedMs, rhythm);
   // Altitude is measured up from the ground, not down from the canvas top.
   const target = height * (0.84 - plan.preferredAltitude * 0.76 + plan.formationOffsetY);
   const correction = Math.max(-plan.climbRate, Math.min(plan.climbRate, (target - y) * 1.2));
-  const beatMs = 930 + (plan.idleDelay ?? 0) * 2 + (plan.flightProfile === 'dartingFlight' ? 460 : 0);
-  const phase = (elapsedMs + plan.glideTimingOffsetMs) % (beatMs + plan.glideDurationMs);
-  const gliding = phase >= beatMs && correction > -0.85 * plan.climbRate;
-  const vy = velocity.y + correction * 0.78 + (gliding ? 13 : 0);
+  const cycleMs = rhythm.poweredMs + rhythm.glideMs;
+  const phase = ((elapsedMs + plan.glideTimingOffsetMs) % cycleMs + cycleMs) % cycleMs;
+  const banking = (plan.flightProfile === 'circlingReturn' && Math.abs(velocity.x) < plan.speed * .26)
+    || (plan.flightProfile === 'dartingFlight' && velocity.y > 43);
+  const gliding = !banking && phase >= rhythm.poweredMs && correction > -.85 * plan.climbRate;
+  const vy = velocity.y + correction * .78 + (gliding ? 13 : 0);
   return {
     x: velocity.x,
     y: y < height * 0.12 ? Math.max(24, vy) : y > height * 0.84 ? Math.min(-24, vy) : vy,
     gliding,
+    banking,
   };
 }
 
