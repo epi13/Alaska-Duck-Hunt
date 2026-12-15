@@ -10,6 +10,7 @@ import { sceneMapByLocation } from '../data/scene-maps';
 import { scenePropLayoutByLocation } from '../data/scene-props';
 import { campaignHabitat, campaignPropLayout, type CampaignHabitat } from '../data/campaign-habitats';
 import { CampaignCoverSystem } from './systems/CampaignCoverSystem';
+import { LandscapeSystem } from './systems/LandscapeSystem';
 import { CampaignScenery } from './systems/CampaignScenery';
 import { HabitatDetailSystem } from './systems/HabitatDetailSystem';
 import { BirdSpawnSystem } from './systems/BirdSpawnSystem';
@@ -47,7 +48,7 @@ export class HuntScene extends Phaser.Scene {
   private readonly sensitivity = 0.5 + Number(localStorage.getItem('adh-Aim sensitivity') ?? 50) / 100;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private moveKeys?: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
-  private background?: Phaser.GameObjects.Image;
+  private landscape?: LandscapeSystem;
   private activeSceneArt?: SceneArt;
   private locationName = '';
   private spawnSystem?: BirdSpawnSystem;
@@ -99,7 +100,7 @@ export class HuntScene extends Phaser.Scene {
         : 'vegetation';
     this.locationName = loc.name;
     this.cameras.main.setBackgroundColor(loc.palette[3]);
-    this.createBackground(loc.id);
+    this.activeSceneArt = sceneArtByLocation.get(loc.id);
     const sceneMap = sceneMapByLocation.get(loc.id);
     if (!sceneMap) throw new Error(`No authored scene map for ${loc.id}.`);
     this.sceneMapSystem = new SceneMapSystem(
@@ -110,6 +111,7 @@ export class HuntScene extends Phaser.Scene {
     );
     const propLayout = this.campaign ? campaignPropLayout(loc.id) : scenePropLayoutByLocation.get(loc.id);
     if (!propLayout) throw new Error(`No authored prop layout for ${loc.id}.`);
+    this.landscape = new LandscapeSystem(this, this.sceneMapSystem, propLayout.placements[0]!.atlas);
     this.scenePropSystem = new ScenePropSystem(this, this.sceneMapSystem, propLayout);
     registerBirdAnimations(this);
     this.createFeatherPool();
@@ -200,19 +202,10 @@ export class HuntScene extends Phaser.Scene {
     );
   }
 
-  private createBackground(locationId: string) {
-    this.activeSceneArt = sceneArtByLocation.get(locationId) ?? sceneArt[2];
-    if (!this.activeSceneArt) return;
-    this.background = this.add.image(0, 0, `scene-${this.activeSceneArt.locationId}`).setDepth(0);
-    this.layoutHabitat();
-  }
-
   private layoutHabitat() {
     const { width, height } = this.scale;
     this.sceneMapSystem?.resize(width, height);
-    const center = this.sceneMapSystem?.toWorld({ x: .5, y: .5 }) ?? { x: width / 2, y: height / 2 };
-    if (this.background)
-      this.background.setPosition(center.x, center.y).setScale(Math.max(width / 1280, height / 720));
+    this.landscape?.resize();
     this.scenePropSystem?.resize();
     this.coverSystem?.resize();
     this.spawnSystem?.resize();
@@ -492,6 +485,7 @@ export class HuntScene extends Phaser.Scene {
     const disturbance = this.coverSystem?.disturbance;
     if (!this.reducedMotion) {
       const gust = this.campaign ? 1 + this.campaign.motion.gust * (.55 + .28 * Math.sin(time / 845)) : 1;
+      this.landscape?.update(2 * this.reticle.x / Math.max(1, this.scale.width) - 1, delta);
       this.scenePropSystem?.update(time, gust, disturbance);
     }
     this.campaignScenery?.update(time, this.scale.width, this.scale.height, disturbance?.cue === 'water' ? disturbance : undefined);
