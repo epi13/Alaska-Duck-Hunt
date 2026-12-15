@@ -17,8 +17,13 @@ describe('Alaskan Husky sprite manifest', () => {
     for (const state of ['searchWalk', 'searchTrot', 'run'] as const) {
       expect(huskyAnimationByState.get(state)?.frames).toHaveLength(2);
     }
+    for (const state of ['idle', 'sniff', 'stopWatch', 'celebrate'] as const) {
+      const loop = huskyAnimationByState.get(state)!;
+      expect(new Set(loop.frames).size).toBe(2);
+      expect(loop.frames.at(-1)).toBe(loop.frames[0]);
+    }
     const frames = huskySprite.animations.flatMap(({ frames }) => frames);
-    expect(new Set(frames).size).toBe(16);
+    expect(new Set(frames).size).toBe(20);
     expect(huskySprite.contactAnchor).toEqual({ x: 0.5, y: 0.875 });
   });
 });

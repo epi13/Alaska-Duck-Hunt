@@ -877,6 +877,7 @@ function startHunt() {
         ({
           characterId,
           animationState,
+          searchStyle,
           frame,
           facing,
           flipX,
@@ -897,6 +898,7 @@ function startHunt() {
         }: {
           characterId: string;
           animationState: string;
+          searchStyle: string;
           frame: string | number;
           facing: string;
           flipX: boolean;
@@ -917,6 +919,7 @@ function startHunt() {
         }) => {
           aimLayer?.setAttribute('data-dog-character', characterId);
           aimLayer?.setAttribute('data-dog-animation-state', animationState);
+          aimLayer?.setAttribute('data-dog-search-style', searchStyle);
           aimLayer?.setAttribute('data-dog-frame', String(frame));
           aimLayer?.setAttribute('data-dog-facing', facing);
           aimLayer?.setAttribute('data-dog-flip-x', String(flipX));

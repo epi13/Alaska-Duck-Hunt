@@ -74,7 +74,7 @@ export class CampaignCoverSystem {
     if (nowMs >= this.nextAt && clearForNext) this.openEncounter(nowMs);
     const active = this.current;
     if (!active) {
-      this.dog.seekCampaignCover(deltaMs);
+      this.dog.seekCampaignCover(nowMs, deltaMs);
       return;
     }
     if (
@@ -84,10 +84,10 @@ export class CampaignCoverSystem {
     )
       active.visibleAt = nowMs;
     const phase = coverPhase(nowMs, active);
-    const close = this.dog.seekCampaignCover(deltaMs, {
+    const close = this.dog.seekCampaignCover(nowMs, deltaMs, {
       site: active.site,
       phase,
-      nowMs,
+      visit: active.wave,
     });
     if (phase === 'searching' && canSignalCover(nowMs, active.startedAt, close, active.site.cue)) {
       active.signalledAt = nowMs;
