@@ -29,20 +29,20 @@ fn patrol(e: Encounter, seed: i64, now: f64, dt: f64) -> (result: Encounter) {
     return Encounter { wave: 0, pick: e.pick, count: 0, step: step, start: 0.0,
         signal: 0.0, release: 0.0, due: turn, partner: 0.0 };
 }
-fn tick(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64, guided: bool, visible: f64) -> (result: Encounter) {
-    if guided { return advance_seen(e,area,seed,now,dt,cadence,visible); }
+fn tick(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64, guided: bool, visible: f64, room: i32) -> (result: Encounter) {
+    if guided { return advance_seen(e,area,seed,now,dt,cadence,visible,room); }
     return patrol(e,seed,now,dt);
 }
 fn advance(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64) -> (result: Encounter) {
-    return advance_seen(e,area,seed,now,dt,cadence,0.0);
+    return advance_seen(e,area,seed,now,dt,cadence,0.0,2);
 }
-fn advance_seen(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64, visible: f64) -> (result: Encounter) {
+fn advance_seen(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64, visible: f64, room: i32) -> (result: Encounter) {
     let released: bool = e.release > 0.0;
     let open: bool = cover.open(now,e.due,e.wave > 0,visible > 0.0,visible,released,e.release);
     let stream: i64 = seed +% ((e.wave as i64) *% 79);
-    if open {
+    if open && (room > 0) {
         let pick: map.Pick = map.choose(area,e.wave,flock.draw(stream,1),e.pick.site,e.pick.species);
-        let size: i32 = cover.group(e.wave,flock.draw(stream,2),2,2);
+        let size: i32 = cover.group(e.wave,flock.draw(stream,2),room,2);
         return Encounter { wave: e.wave +| 1, pick: pick, count: size, step: e.step,
             start: now, signal: 0.0, release: 0.0, due: now + cadence, partner: 0.0 };
     }

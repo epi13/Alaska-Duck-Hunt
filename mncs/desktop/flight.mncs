@@ -8,6 +8,7 @@ use engine.platform.surface as ui;
 use desktop.habitats as map;
 use desktop.scenery as scenery;
 use hunt.core as core;
+use hunt.setup as setup;
 use hunt.birds as birds;
 use hunt.flock as flock;
 use hunt.cover as cover;
@@ -120,61 +121,134 @@ fn profile(id: i32) -> (result: Profile) {
 
 // The same actor supplies the displayed pose, shot ellipse and score.
 record Actor {
-    species: i32, valid: bool, slot: i32, direction: i32, seed: i64,
+    species: i32, valid: bool, slot: i32, member: i32, wave: i32, direction: i32, seed: i64,
     state: birds.State, since: f64, x: f64, y: f64, speed: f64,
     scale: f64, rate: f64, phase: f64, column: i32, gliding: bool
 }
-record Group { first: Actor, second: Actor, third: Actor, visible: f64 }
+// Six rows cover the maximum of 18 concurrent birds. Persistent C11
+// records own their fields, so no borrowed array escapes the tick.
+record Row { first: Actor, second: Actor, third: Actor }
+record Group {
+    a: Row, b: Row, c: Row, d: Row, e: Row, f: Row,
+    visible: f64, wave: i32, last: f64, species: i32
+}
+record Batch { choice: opts.Choice, encounter: trail.Encounter, origin: i64,
+    wave: i32, count: i32, start: f64, kind: opts.Species, shape: flock.Formation, spacing: f64 }
 fn pose(a: Actor, state: birds.State, since: f64, x: f64, y: f64, glide: bool) -> (result: Actor) {
-    return Actor { species: a.species, valid: a.valid, slot: a.slot, direction: a.direction, seed: a.seed,
+    return Actor { species: a.species, valid: a.valid, slot: a.slot, member: a.member, wave: a.wave, direction: a.direction, seed: a.seed,
         state: state, since: since, x: x, y: y, speed: a.speed, scale: a.scale,
         rate: a.rate, phase: a.phase, column: a.column, gliding: glide };
 }
 fn absent() -> (result: Actor) {
-    return Actor { species: 0, valid: false, slot: 0, direction: 1, seed: 0, state: birds.State.Escaped,
+    return Actor { species: 0, valid: false, slot: 0, member: 0, wave: 0, direction: 1, seed: 0, state: birds.State.Escaped,
         since: 0.0, x: 0.0, y: 0.0, speed: 0.0, scale: 1.0, rate: 1.0, phase: 0.0, column: 0, gliding: false };
 }
 fn empty() -> (result: Group) {
-    return Group { first: absent(), second: absent(), third: absent(), visible: 0.0 };
+    let row: Row = Row { first: absent(), second: absent(), third: absent() };
+    return Group { a: row, b: row, c: row, d: row, e: row, f: row,
+        visible: 0.0, wave: 0, last: 0.0, species: 0 };
 }
 fn get(g: Group, slot: i32) -> (result: Actor) {
-    if slot == 0 { return g.first; }
-    if slot == 1 { return g.second; }
-    return g.third;
+    let row: Row = select(slot < 9,select(slot < 3,g.a,select(slot < 6,g.b,g.c)),
+        select(slot < 12,g.d,select(slot < 15,g.e,g.f)));
+    if (slot % 3) == 0 { return row.first; }
+    if (slot % 3) == 1 { return row.second; }
+    return row.third;
 }
-fn spawn(c: opts.Choice, e: trail.Encounter, origin: i64, wave: i32, slot: i32, start: f64) -> (result: Actor) {
+fn vacant(a: Actor) -> (result: i32) { return select(birds.index(a.state) == 22,1,0); }
+fn free_slots(row: Row) -> (result: i32) {
+    return vacant(row.first) +| vacant(row.second) +| vacant(row.third);
+}
+fn active(g: Group) -> (result: i32) {
+    return 18 -| free_slots(g.a) -| free_slots(g.b) -| free_slots(g.c) -| free_slots(g.d) -| free_slots(g.e) -| free_slots(g.f);
+}
+record FlockSpec { low: i32, high: i32, tight: f64, wide: f64, shape: flock.Formation }
+fn spec(id: i32, draw: f64) -> (result: FlockSpec) {
+    if id == 0 { return FlockSpec { low: 1, high: 4, tight: 42.0, wide: 72.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // mallard
+    if id == 1 { return FlockSpec { low: 1, high: 4, tight: 42.0, wide: 72.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // pintail
+    if id == 2 { return FlockSpec { low: 1, high: 4, tight: 42.0, wide: 72.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // wigeon
+    if id == 3 { return FlockSpec { low: 2, high: 6, tight: 26.0, wide: 44.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // teal
+    if id == 4 { return FlockSpec { low: 2, high: 6, tight: 34.0, wide: 58.0, shape: select(draw < 0.3333333333333333,flock.Formation.Pair,select(draw < 0.6666666666666666,flock.Formation.Cluster,flock.Formation.Line)) }; } // scaup
+    if id == 5 { return FlockSpec { low: 1, high: 5, tight: 40.0, wide: 70.0, shape: select(draw < 0.3333333333333333,flock.Formation.Pair,select(draw < 0.6666666666666666,flock.Formation.Cluster,flock.Formation.Line)) }; } // eider
+    if id == 6 { return FlockSpec { low: 1, high: 5, tight: 40.0, wide: 70.0, shape: select(draw < 0.3333333333333333,flock.Formation.Pair,select(draw < 0.6666666666666666,flock.Formation.Cluster,flock.Formation.Line)) }; } // harlequin
+    if id == 7 { return FlockSpec { low: 2, high: 6, tight: 34.0, wide: 58.0, shape: select(draw < 0.3333333333333333,flock.Formation.Pair,select(draw < 0.6666666666666666,flock.Formation.Cluster,flock.Formation.Line)) }; } // goldeneye
+    if id == 8 { return FlockSpec { low: 2, high: 7, tight: 58.0, wide: 92.0, shape: select(draw < 0.3333333333333333,flock.Formation.Line,select(draw < 0.6666666666666666,flock.Formation.Vee,flock.Formation.Wave)) }; } // goose
+    if id == 9 { return FlockSpec { low: 2, high: 6, tight: 58.0, wide: 92.0, shape: select(draw < 0.5,flock.Formation.Line,flock.Formation.Vee) }; } // canada-goose
+    if id == 10 { return FlockSpec { low: 4, high: 8, tight: 58.0, wide: 92.0, shape: select(draw < 0.3333333333333333,flock.Formation.Wave,select(draw < 0.6666666666666666,flock.Formation.Line,flock.Formation.Vee)) }; } // snow-goose
+    if id == 11 { return FlockSpec { low: 2, high: 7, tight: 58.0, wide: 92.0, shape: select(draw < 0.5,flock.Formation.Cluster,flock.Formation.Wave) }; } // brant
+    if id == 12 { return FlockSpec { low: 1, high: 3, tight: 86.0, wide: 128.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Line)) }; } // crane
+    if id == 13 { return FlockSpec { low: 1, high: 3, tight: 38.0, wide: 62.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // grouse
+    if id == 14 { return FlockSpec { low: 1, high: 3, tight: 38.0, wide: 62.0, shape: select(draw < 0.3333333333333333,flock.Formation.Single,select(draw < 0.6666666666666666,flock.Formation.Pair,flock.Formation.Cluster)) }; } // ptarmigan
+    return FlockSpec { low: 2, high: 5, tight: 40.0, wide: 70.0, shape: select(draw < 0.3333333333333333,flock.Formation.Pair,select(draw < 0.6666666666666666,flock.Formation.Cluster,flock.Formation.Line)) }; // spectacled
+}
+fn spawn(batch: Batch, slot: i32, index: i32) -> (result: Actor) {
+    let c: opts.Choice = batch.choice;
+    let e: trail.Encounter = batch.encounter;
     let guided: bool = c.mode == 0;
-    if guided && (slot >= e.count) { return absent(); }
-    let base: i64 = origin +% ((wave as i64) *% 41);
+    let wave: i32 = batch.wave;
+    let start: f64 = batch.start;
+    let base: i64 = batch.origin;
     let seed: i64 = base +% ((slot as i64) *% 11);
-    let species: opts.Species = opts.species(c,flock.draw(seed,1));
-    let id: i32 = select(guided,e.pick.species,species.id);
+    let id: i32 = batch.kind.id;
     let p: Profile = profile(id);
     let site: map.Site = map.pocket(e.pick.site);
     let east: bool = select(guided,site.x < 640.0,(wave % 2) == 0);
     let direction: i32 = select(east,1,0 - 1);
     let policy: flock.Policy = select(id == 14,flock.Policy.Consistent,select(id == 10,flock.Policy.Mixed,flock.Policy.Independent));
-    let count: i32 = select(guided,e.count,3);
-    let speed: f64 = flock.sample(seed,2,p.low,p.high) * opts.settings(c).speed * birds.escalation(start,c.mode == 2);
-    let m: flock.Member = flock.plan(seed,base,slot,count,flock.Formation.Pair,policy,2,0.034,speed,0.0,direction,
+    let count: i32 = batch.count;
+    let speed: f64 = flock.sample(base,2,p.low,p.high) * opts.settings(c).speed * birds.escalation(start,c.mode == 2);
+    let m: flock.Member = flock.plan(seed,base,slot,count,batch.shape,policy,2,batch.spacing,speed,0.0,direction,
         0.94,1.06,p.rate_min,p.rate_max,0.0 - 0.035,0.035,0.0 - 90.0,150.0,0.0 - 140.0,180.0,3.0,9.0);
     let leader: i32 = select((id == 14) && (c.area == 10),1,(flock.draw(base,5) * 2.0) as i32);
     let variant: i32 = select(m.variant < 0,select(m.variant == (0 - 1),leader,1 -| leader),m.variant);
     let col: i32 = variant *% 8 +| select(m.alternate,4,0);
     let sx: f64 = select(slot == 0,site.x,cover.partner_x(site.x / 1280.0,direction) * 1280.0);
     let sy: f64 = select(slot == 0,site.y,cover.partner_y(site.y / 720.0) * 720.0);
-    let sky: f64 = 192.0 + (slot as f64) * 105.0 + flock.draw(seed,3) * 52.0;
+    let sky: f64 = 170.0 + flock.draw(base,3) * 270.0 + m.y * 720.0;
+    let edge: f64 = select(east,140.0,1140.0) + m.x * 1280.0;
     let hidden: birds.State = birds.hidden_state(site.water,!site.water,id == 12);
-    return Actor { species: id, valid: select(guided,e.pick.valid,species.target), slot: slot,
+    return Actor { species: id, valid: batch.kind.target, slot: index, member: slot, wave: wave,
         direction: direction, seed: seed, state: select(guided,hidden,birds.State.Flying),
-        since: start + (slot as f64) * 240.0, x: select(guided,sx,select(east,42.0,1238.0)),
+        since: start, x: select(guided,sx,edge),
         y: select(guided,sy,sky), speed: speed + m.speed, scale: p.scale * m.scale,
         rate: m.rate, phase: m.phase, column: col, gliding: false };
 }
+// Fill vacancies by rank without changing any occupied slot.
+fn occupy(old: Actor, batch: Batch, rank: i32, index: i32) -> (result: Actor) {
+    if (rank >= batch.count) || (vacant(old) == 0) { return old; }
+    return spawn(batch,rank,index);
+}
+fn fill(row: Row, batch: Batch, rank: i32, index: i32) -> (result: Row) {
+    if rank >= batch.count { return row; }
+    let second: i32 = rank +| vacant(row.first);
+    return Row { first: occupy(row.first,batch,rank,index),
+        second: occupy(row.second,batch,second,index +| 1),
+        third: occupy(row.third,batch,second +| vacant(row.second),index +| 2) };
+}
+fn add(g: Group, c: opts.Choice, e: trail.Encounter, seed: i64, wave: i32, start: f64) -> (result: Group) {
+    let room: i32 = (opts.settings(c).cap as i32) -| active(g);
+    let guided: bool = c.mode == 0;
+    if (room <= 0) || (guided && (e.count == 0)) { return g; }
+    let base: i64 = select(c.mode == 7,opts.daily(c.date),seed) +% ((wave as i64) *% 41);
+    let kind: opts.Species = select(guided,opts.Species { id: e.pick.species, target: e.pick.valid },opts.species(c,flock.draw(base,1)));
+    let plan: FlockSpec = spec(kind.id,flock.draw(base,13));
+    let sampled: i32 = plan.low +| ((flock.draw(base,14) * ((plan.high -| plan.low +| 1) as f64)) as i32);
+    let desired: i32 = select(guided,e.count,sampled);
+    let count: i32 = select(room < desired,room,desired);
+    let batch: Batch = Batch { choice: c, encounter: e, origin: base, wave: wave, start: start, kind: kind,
+        count: count, shape: flock.formation(plan.shape,count), spacing: flock.sample(base,15,plan.tight,plan.wide) };
+    let b: i32 = free_slots(g.a);
+    let c_rank: i32 = b +| free_slots(g.b);
+    let d: i32 = c_rank +| free_slots(g.c);
+    let f: i32 = d +| free_slots(g.d);
+    return Group { a: fill(g.a,batch,0,0), b: fill(g.b,batch,b,3), c: fill(g.c,batch,c_rank,6),
+        d: fill(g.d,batch,d,9), e: fill(g.e,batch,f,12), f: fill(g.f,batch,f +| free_slots(g.e),15),
+        visible: 0.0, wave: wave, last: start, species: kind.id };
+}
 fn create(c: opts.Choice, e: trail.Encounter, seed: i64, wave: i32, start: f64) -> (result: Group) {
-    let origin: i64 = select(c.mode == 7,opts.daily(c.date),seed);
-    return Group { first: spawn(c,e,origin,wave,0,start), second: spawn(c,e,origin,wave,1,start),
-        third: spawn(c,e,origin,wave,2,start), visible: 0.0 };
+    let first: Group = add(empty(),c,e,seed,wave,start);
+    if c.mode == 0 { return first; }
+    return add(first,c,e,seed,wave +| 1,start);
 }
 fn shown(a: Actor, now: f64) -> (result: bool) {
     return (now >= a.since) && ((!birds.surface_bound(a.state)) && (birds.index(a.state) != 22));
@@ -195,12 +269,37 @@ fn hit(a: Actor, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: bool) {
     let h: f64 = select(launching,70.0,select(a.species == 12,65.0,55.0));
     return picking.ellipse(x - a.x,y - a.y,w * a.scale * 0.5,h * a.scale * 0.5);
 }
-fn strike(g: Group, a: Actor, now: f64) -> (result: Group) {
-    let struck: Actor = pose(a,birds.advance(a.state,birds.Event.Strike,false),now,a.x,a.y,false);
-    return Group { first: select(a.slot == 0,struck,g.first), second: select(a.slot == 1,struck,g.second),
-        third: select(a.slot == 2,struck,g.third), visible: g.visible };
+fn strike_row(row: Row, a: Actor, start: i32) -> (result: Row) {
+    if (a.slot < start) || (a.slot >= (start +| 3)) { return row; }
+    return Row { first: select(a.slot == start,a,row.first),
+        second: select(a.slot == (start +| 1),a,row.second),
+        third: select(a.slot == (start +| 2),a,row.third) };
 }
-
+fn strike(g: Group, a: Actor, now: f64) -> (result: Group) {
+    let t: Actor = pose(a,birds.advance(a.state,birds.Event.Strike,false),now,a.x,a.y,false);
+    return Group { a: strike_row(g.a,t,0), b: strike_row(g.b,t,3), c: strike_row(g.c,t,6),
+        d: strike_row(g.d,t,9), e: strike_row(g.e,t,12), f: strike_row(g.f,t,15),
+        visible: g.visible, wave: g.wave, last: g.last, species: g.species };
+}
+fn pick_row(row: Row, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Actor) {
+    if hit(row.third,c,now,x,y) { return row.third; }
+    if hit(row.second,c,now,x,y) { return row.second; }
+    if hit(row.first,c,now,x,y) { return row.first; }
+    return absent();
+}
+fn pick(g: Group, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Actor) {
+    let last: Actor = pick_row(g.f,c,now,x,y);
+    if vacant(last) == 0 { return last; }
+    let fifth: Actor = pick_row(g.e,c,now,x,y);
+    if vacant(fifth) == 0 { return fifth; }
+    let fourth: Actor = pick_row(g.d,c,now,x,y);
+    if vacant(fourth) == 0 { return fourth; }
+    let third: Actor = pick_row(g.c,c,now,x,y);
+    if vacant(third) == 0 { return third; }
+    let second: Actor = pick_row(g.b,c,now,x,y);
+    if vacant(second) == 0 { return second; }
+    return pick_row(g.a,c,now,x,y);
+}
 fn transition(a: Actor, p: Profile, age: f64, due: bool) -> (result: birds.State) {
     let alert: f64 = flock.sample(a.seed,7,p.alert_min,p.alert_max);
     let reveal: f64 = flock.sample(a.seed,8,1250.0,2100.0);
@@ -255,13 +354,42 @@ fn step(a: Actor, now: f64, delta: f64, released: f64) -> (result: Actor) {
     };
     return pose(a,select(gone,birds.State.Escaped,state),since,motion.x,motion.y,glide);
 }
+fn advance_actor(a: Actor, e: trail.Encounter, now: f64, dt: f64) -> (result: Actor) {
+    if vacant(a) == 1 { return a; }
+    let released: f64 = select(a.member == 0,e.release,e.partner);
+    return step(a,now,dt,select(a.wave == e.wave,released,0.0));
+}
+fn advance_row(row: Row, e: trail.Encounter, now: f64, dt: f64) -> (result: Row) {
+    return Row { first: advance_actor(row.first,e,now,dt), second: advance_actor(row.second,e,now,dt),
+        third: advance_actor(row.third,e,now,dt) };
+}
+fn seen(a: Actor, wave: i32, area: i32, now: f64) -> (result: bool) {
+    if (a.wave != wave) || (vacant(a) == 1) { return false; }
+    return exposed(a,area,now);
+}
 fn tick(g: Group, e: trail.Encounter, area: i32, now: f64, dt: f64) -> (result: Group) {
-    let a: Actor = step(g.first,now,dt,e.release);
-    let b: Actor = step(g.second,now,dt,e.partner);
-    let c: Actor = step(g.third,now,dt,0.0);
-    let clear: bool = exposed(a,area,now) || exposed(b,area,now);
+    let a: Row = advance_row(g.a,e,now,dt);
+    let b: Row = advance_row(g.b,e,now,dt);
+    // Guided presets have four slots. Only this encounter may start its
+    // exposure timer, even if an older flock is still crossing the sky.
+    let clear: bool = (seen(a.first,e.wave,area,now) || seen(a.second,e.wave,area,now)) ||
+        (seen(a.third,e.wave,area,now) || seen(b.first,e.wave,area,now));
     let observe: bool = cover.observe(e.release > 0.0,g.visible > 0.0,clear);
-    return Group { first: a, second: b, third: c, visible: select(observe,now,g.visible) };
+    return Group { a: a, b: b, c: advance_row(g.c,e,now,dt), d: advance_row(g.d,e,now,dt),
+        e: advance_row(g.e,e,now,dt), f: advance_row(g.f,e,now,dt), visible: select(observe,now,g.visible),
+        wave: g.wave, last: g.last, species: g.species };
+}
+fn update(g: Group, c: opts.Choice, e: trail.Encounter, seed: i64, now: f64, dt: f64) -> (result: Group) {
+    let current: Group = tick(g,e,c.area,now,dt);
+    if c.mode == 0 {
+        if e.wave != g.wave { return add(current,c,e,seed,e.wave,now); }
+        return current;
+    }
+    let rules: setup.Setup = opts.settings(c);
+    if birds.spawn(now,g.last,rules.cadence,birds.escalation(now,c.mode == 2),false,active(current),rules.cap as i32) {
+        return add(current,c,e,seed,g.wave +| 1,now);
+    }
+    return current;
 }
 fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     if !shown(a,now) { return ui.skip(); }

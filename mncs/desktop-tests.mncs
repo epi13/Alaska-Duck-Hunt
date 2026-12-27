@@ -17,7 +17,7 @@ test opening() -> (result: TestResult) {
     let initial: app.App = app.start(12345);
     let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
     let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
-    let scored: app.App = app.update(released,0.0,174.0,338.0,1,0);
+    let scored: app.App = app.update(released,0.0,840.0,251.0,1,0);
     let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
     return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
 }
@@ -149,7 +149,7 @@ test held_aim() -> (result: TestResult) {
 test flight_exposure() -> (result: TestResult) {
     let c: opts.Choice = opts.select_mode(0,20261226,0);
     let e: encounters.Encounter = encounters.advance(encounters.initial(),0,12345,350.0,50.0,5800.0);
-    let a: flight.Actor = flight.create(c,e,12345,1,350.0).first;
+    let a: flight.Actor = flight.create(c,e,12345,1,350.0).a.first;
     let hidden: flight.Actor = flight.pose(a,birds.State.Takeoff,1000.0,723.0,555.0,false);
     let clear: flight.Actor = flight.pose(a,birds.State.Takeoff,1000.0,723.0,440.0,false);
     let under: bool = !flight.hit(hidden,c,1400.0,723.0,555.0);
@@ -161,14 +161,14 @@ test flight_exposure() -> (result: TestResult) {
 test hit_and_drop() -> (result: TestResult) {
     let started: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(started,800.0,0.0,0.0,0,0);
-    let a: flight.Actor = hunt.group.second;
+    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,840.0,251.0);
     let shot: app.App = app.update(hunt,0.0,a.x,a.y,1,0);
     let held: app.App = app.update(shot,179.0,a.x,a.y,1,0);
     let fall: app.App = app.update(held,1.0,a.x,a.y,0,0);
     let dropped: app.App = app.update(fall,500.0,0.0,0.0,0,0);
-    let once: bool = (held.round.hits == 1) && (birds.index(held.group.second.state) == 20);
-    let moving: bool = (birds.index(fall.group.second.state) == 21) && (dropped.group.second.y > (a.y + 114.0));
-    let retired: flight.Actor = flight.step(dropped.group.second,5000.0,3020.0,0.0);
+    let once: bool = (held.round.hits == 1) && (birds.index(flight.get(held.group,a.slot).state) == 20);
+    let moving: bool = (birds.index(flight.get(fall.group,a.slot).state) == 21) && (flight.get(dropped.group,a.slot).y > (a.y + 114.0));
+    let retired: flight.Actor = flight.step(flight.get(dropped.group,a.slot),5000.0,3020.0,0.0);
     return from_assertion(equals_bool(true,once && (moving && (birds.index(retired.state) == 22)),315));
 }
 
@@ -177,4 +177,25 @@ test atlas_layouts() -> (result: TestResult) {
     let upland: bool = (book.wing_cell(14,0) == 1) && (book.wing_cell(13,3) == 0);
     let duck: bool = (book.launch_cell(0) == 6) && (book.launch_cell(5) == 7);
     return from_assertion(equals_bool(true,crane && (upland && duck),316));
+}
+
+test overlapping_flocks() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let e: encounters.Encounter = encounters.initial();
+    let g: flight.Group = flight.create(c,e,12345,0,0.0);
+    let at: flight.Group = flight.update(g,c,e,12345,3700.0,0.0);
+    let later: flight.Group = flight.update(at,c,e,12345,3701.0,1.0);
+    let seeded: bool = (g.wave == 1) && (g.a.first.species == g.a.second.species);
+    let overlap: bool = (at.wave == 1) && ((later.wave == 2) && (flight.active(later) > flight.active(g)));
+    let moving: bool = (later.a.first.wave == 0) && (later.a.first.x > g.a.first.x);
+    return from_assertion(equals_bool(true,seeded && (overlap && moving),317));
+}
+
+test practice_capacity() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(6,20261226,0);
+    let e: encounters.Encounter = encounters.initial();
+    let g: flight.Group = flight.create(c,e,12345,0,0.0);
+    let full: flight.Group = flight.add(g,c,e,12263,2,100.0);
+    let later: flight.Group = flight.add(full,c,e,12345,3,200.0);
+    return from_assertion(equals_bool(true,(flight.active(full) == 8) && (later.wave == full.wave),318));
 }

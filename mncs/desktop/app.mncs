@@ -36,12 +36,6 @@ fn page(s: Screen) -> (result: i32) {
     return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
-fn wave(c: opts.Choice, t: f64) -> (result: i32) { return (t / opts.settings(c).cadence) as i32; }
-fn pick(s: App) -> (result: flight.Actor) {
-    if flight.hit(s.group.third,s.choice,s.clock,s.x,s.y) { return s.group.third; }
-    if flight.hit(s.group.second,s.choice,s.clock,s.x,s.y) { return s.group.second; }
-    return s.group.first;
-}
 fn begin(audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
     let preset: book.Preset = book.preset(c.mode);
     let e: huntdog.Encounter = huntdog.start(c.mode == 0);
@@ -86,7 +80,7 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
     return frame(s.audio,s.encounter,c,s.screen,s.seed,timer,x,y,s.round,flight.empty(),0);
 }
 fn fire(s: App) -> (result: App) {
-    let t: flight.Actor = pick(s);
+    let t: flight.Actor = flight.pick(s.group,s.choice,s.clock,s.x,s.y);
     let struck: bool = flight.hit(t,s.choice,s.clock,s.x,s.y);
     let p: book.Preset = book.preset(s.choice.mode);
     let base: f64 = book.base(t.species);
@@ -152,12 +146,10 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let deadline: f64 = (s.choice.seconds as f64) * 1000.0;
     if (s.choice.mode != 2) && (timer >= deadline) { return result(s,s.round,deadline,0); }
     let guided: bool = s.choice.mode == 0;
-    let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible);
-    let same: bool = select(guided,encounter.wave == s.encounter.wave,wave(s.choice,timer) == wave(s.choice,s.clock));
-    let n: i32 = select(guided,encounter.wave,wave(s.choice,timer));
-    let start: f64 = select(guided,timer,(n as f64) * opts.settings(s.choice).cadence);
-    let prior: flight.Group = select(same,s.group,flight.create(s.choice,encounter,s.seed,n,start));
-    let group: flight.Group = flight.tick(prior,encounter,s.choice.area,timer,dt);
+    let room: i32 = (opts.settings(s.choice).cap as i32) -| flight.active(s.group);
+    let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible,room);
+    let group: flight.Group = flight.update(s.group,s.choice,encounter,s.seed,timer,dt);
+    let same: bool = group.wave == s.group.wave;
     let alert: bool = encounter.signal > s.encounter.signal;
     let release: bool = encounter.release > s.encounter.release;
     let cue: i32 = select(alert,424,select(release,425,select((!guided) && (!same),417,0)));
@@ -299,30 +291,30 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     let area: i32 = s.choice.area;
     let guided: bool = s.choice.mode == 0;
     if slot == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
-    if slot <= 18 {
+    if slot <= 48 {
         let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);
         let dog: i32 = scenery.dog_slot(area,guided,pos.x,pos.y);
         let low: i32 = scenery.layer(area,false);
         let high: i32 = scenery.layer(area,true);
         let near: i32 = low +| select(dog < low,1,0);
-        let far: i32 = high +| select(dog < high,1,0) +| 3;
+        let far: i32 = high +| select(dog < high,1,0) +| 18;
         let offset: i32 = slot -| 1;
-        let lower: bool = (offset >= near) && (offset < (near +| 3));
-        let upper: bool = (offset >= far) && (offset < (far +| 3));
+        let lower: bool = (offset >= near) && (offset < (near +| 18));
+        let upper: bool = (offset >= far) && (offset < (far +| 18));
         if lower || upper {
             let t: flight.Actor = flight.get(s.group,offset -| select(lower,near,far));
             let above: bool = guided && (!flight.blocked(t,area));
             if above != upper { return ui.skip(); }
             return flight.draw(t,s.clock,mix.motion(s.audio));
         }
-        let index: i32 = offset -| select(offset >= far,6,select(offset >= near,3,0));
+        let index: i32 = offset -| select(offset >= far,36,select(offset >= near,18,0));
         if index != dog {
             return scenery.draw(area,select(index < dog,index,index -| 1),guided,select(mix.motion(s.audio),0.0,s.clock),s.encounter.pick.site,select(mix.motion(s.audio),0.0,s.encounter.signal));
         }
         return huntdog.husky(s.encounter,area,s.clock,guided,mix.motion(s.audio));
     }
-    if slot < (19 +| count) { return sky(weather,select(mix.motion(s.audio),0.0,s.clock),slot -| 19); }
-    let i: i32 = slot -| 14 -| count;
+    if slot < (49 +| count) { return sky(weather,select(mix.motion(s.audio),0.0,s.clock),slot -| 49); }
+    let i: i32 = slot -| 44 -| count;
     if i == 5 { return ui.fill(20.0,18.0,222.0,80.0,338377206); }
     if i == 6 { return ui.text(27,40.0,26.0,0.0,16.0,2831997695); }
     if i == 7 { return ui.number(s.round.score,40.0,46.0,0.0,31.0,4289800703); }
@@ -390,7 +382,7 @@ fn audio_command(s: App, p: i32, slot: i32) -> (result: ui.Paint) {
     if (slot == 5) && (s.sound == 405) { return mix.play(s.audio,428,0,true); }
     if (slot == 4) && (s.sound == 11) { return mix.play(s.audio,401,0,true); }
     if (slot == 5) && (s.sound == 425) { return mix.play(s.audio,mix.wing(s.encounter.pick.species),0,true); }
-    if (slot == 5) && (s.sound == 417) { return mix.play(s.audio,mix.call_id(s.group.first.species),0,true); }
+    if (slot == 5) && (s.sound == 417) { return mix.play(s.audio,mix.call_id(s.group.species),0,true); }
     if (slot == 7) && (s.sound == 425) {
         if habitat.pocket(s.encounter.pick.site).water { return mix.play(s.audio,mix.call_id(s.encounter.pick.species),0,true); }
         return mix.play(s.audio,415,0,true);
@@ -435,7 +427,7 @@ fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 2 { return s.round.ammo as i64; }
     if index == 3 { return s.round.hits as i64; }
     if index == 4 { return s.clock as i64; }
-    let t: flight.Actor = s.group.first;
+    let t: flight.Actor = s.group.a.first;
     if index == 5 { return t.x as i64; }
     if index == 6 { return t.y as i64; }
     return s.round.reserve as i64;

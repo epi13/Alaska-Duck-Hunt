@@ -384,3 +384,20 @@ Last updated: 2026-12-26
 - The current group is replaced on each wave. Free hunts still need
   surface starts and flock alarm behavior, and all modes need landing,
   returning and overlapping groups. The C provider remains in use.
+
+## Native overlapping flocks (2026-12-26)
+
+- Two seeded flocks open free hunts. Species profiles determine group
+  size, formation and spacing. New arrivals use only vacant slots, with
+  a maximum of 18 in Endless and the configured lower caps elsewhere.
+  Campaign counts ongoing flights against its limit and tracks exposure
+  only for the current encounter.
+- Updated Classic and keyboard aim fixtures for the new opening. The
+  Classic mallard now earns 130 points. The modes replay then hits a
+  non-target scaup and returns to zero.
+- All 33 rules and 18 desktop tests passed, including strict cadence,
+  active slot preservation and Practice capacity. Seven packaged SDL
+  replays passed with dummy devices. A 753-frame Campaign and 601-frame
+  Classic run each reached results with 3,032 retained bytes per frame.
+- The SDL provider still uses C. Free-hunt surface starts, alarms,
+  landings and returns remain outstanding.

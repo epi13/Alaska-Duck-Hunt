@@ -37,8 +37,12 @@ hit during the first 220 ms of takeoff or while screened by dense cover.
 Scores reflect scale, speed, posture and combo. A struck bird falls after
 180 ms and cannot score again.
 
-Free hunts still begin airborne. Return flights, landings, overlapping
-flocks, profile history, some controls, spatial audio, contact shadows
+Free hunts start with two airborne flocks. Each flock shares a species,
+formation and heading. Later arrivals fill open slots up to the preset
+limit, from four birds in Campaign to eighteen in Endless.
+
+Free-hunt surface starts, flock alarms, return flights, landings,
+profile history, some controls, spatial audio, contact shadows
 and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.
 
