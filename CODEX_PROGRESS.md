@@ -365,3 +365,22 @@ Last updated: 2026-12-26
 - The current platform dependency is 64f4bb2. Bird lifecycles, shot
   occlusion, history, controls, audio fidelity and removal of the C
   provider remain incomplete. No publication or deployment was performed.
+
+## Native flight and shot lifecycle (2026-12-26)
+
+- Replaced the desktop hit mask and clock-derived target coordinates with
+  persistent actors. Species profiles now drive takeoff style, climb,
+  altitude, acceleration, glide, variant, animation rate and scale.
+  The same actor drives picking, scoring and rendering. A shot holds the
+  hit cell for 180 ms before gravity-free arcade descent at 230 pixels/s.
+- Added authored cover screening, first-exposure tracking and the 220 ms
+  takeoff gate. Corrected crane cell size and upland atlas offsets in
+  the field guide and hunt. The guided trace tests a blocked shot, an
+  exposed takeoff, repeat rejection, descent and a subsequent encounter.
+- 33 rules and 16 desktop tests passed. Seven SDL replays matched from
+  the extracted archive. A separate 753-frame, 75-second guided run reached
+  results with 752 retained bytes after every tick. These checks used
+  dummy devices. No new browser changes were made.
+- The current group is replaced on each wave. Free hunts still need
+  surface starts and flock alarm behavior, and all modes need landing,
+  returning and overlapping groups. The C provider remains in use.

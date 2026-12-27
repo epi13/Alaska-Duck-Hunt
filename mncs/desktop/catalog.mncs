@@ -163,3 +163,15 @@ fn cadence(id: i32) -> (result: f64) {
     if id == 12 { return 3.0; }
     return 9.0;
 }
+
+// The crane uses 192px cells. Upland wing poses start one column earlier.
+fn cell_size(id: i32) -> (result: i32) { return select(id == 12,192,128); }
+fn wing_cell(id: i32, beat: i32) -> (result: i32) {
+    let center: i32 = select((id == 13) || (id == 14),1,2);
+    return center +| select(beat == 1,1,select(beat == 3,0 - 1,0));
+}
+fn launch_cell(id: i32) -> (result: i32) {
+    if id < 4 { return 6; }
+    if (id >= 8) && (id <= 12) { return 8; }
+    return 7;
+}

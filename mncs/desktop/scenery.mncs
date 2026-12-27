@@ -428,3 +428,112 @@ fn dog_slot(area: i32, guided: bool, x: f64, y: f64) -> (result: i32) {
     }
     return 0;
 }
+
+// Only silhouettes at or above the campaign screening threshold count.
+// Bounds are the authored polygons projected to logical pixels.
+fn screened(area: i32, x: f64, y: f64) -> (result: bool) {
+    if area == 0 {
+        if ui.inside(x,y,497.28,520.0704,147.2,97.92) && (y <= 606.24) { return true; }
+        if ui.inside(x,y,311.68,523.6704,147.2,97.92) && (y <= 609.84) { return true; }
+        if ui.inside(x,y,649.8247805,500.9043512,147.2,97.92) && (y <= 587.0739512) { return true; }
+        if ui.inside(x,y,851.2,523.44,140.8,122.4) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,1075.2,531.36,153.6,129.6) && (y <= 648.0) { return true; }
+        return false;
+    }
+    if area == 1 {
+        if ui.inside(x,y,405.12,527.2704,147.2,97.92) && (y <= 613.44) { return true; }
+        if ui.inside(x,y,517.8439344,443.5497443,147.2,97.92) && (y <= 529.7193443) { return true; }
+        if ui.inside(x,y,166.4,538.56,128.0,129.6) && (y <= 655.2) { return true; }
+        if ui.inside(x,y,979.2,525.6,140.8,144.0) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 2 {
+        if ui.inside(x,y,661.12,509.2704,147.2,97.92) && (y <= 595.44) { return true; }
+        if ui.inside(x,y,846.72,493.4304,147.2,97.92) && (y <= 579.6) { return true; }
+        if ui.inside(x,y,870.4,496.08,128.0,136.8) && (y <= 619.2) { return true; }
+        if ui.inside(x,y,1062.4,523.44,128.0,122.4) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,460.8,532.08,153.6,136.8) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 3 {
+        if ui.inside(x,y,661.12,500.6304,147.2,97.92) && (y <= 586.8) { return true; }
+        if ui.inside(x,y,472.96,476.1504,147.2,97.92) && (y <= 562.32) { return true; }
+        if ui.inside(x,y,819.2,555.84,115.2,108.0) && (y <= 653.04) { return true; }
+        if ui.inside(x,y,979.2,583.2,140.8,72.0) && (y <= 648.0) { return true; }
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 4 {
+        if ui.inside(x,y,447.36,543.8304,147.2,97.92) && (y <= 630.0) { return true; }
+        if ui.inside(x,y,552.32,513.5904,147.2,97.92) && (y <= 599.76) { return true; }
+        if ui.inside(x,y,83.2,503.28,166.4,64.8) && (y <= 561.6) { return true; }
+        if ui.inside(x,y,339.2,547.92,128.0,136.8) && (y <= 671.04) { return true; }
+        if ui.inside(x,y,998.4,518.4,153.6,144.0) && (y <= 648.0) { return true; }
+        return false;
+    }
+    if area == 5 {
+        if ui.inside(x,y,625.28,466.7904,147.2,97.92) && (y <= 552.96) { return true; }
+        if ui.inside(x,y,732.8,527.9904,147.2,97.92) && (y <= 614.16) { return true; }
+        if ui.inside(x,y,815.36,564.48,115.2,115.2) && (y <= 668.16) { return true; }
+        if ui.inside(x,y,928.0,589.68,140.8,64.8) && (y <= 648.0) { return true; }
+        if ui.inside(x,y,211.2,538.56,140.8,129.6) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 6 {
+        if ui.inside(x,y,667.52,457.1424,147.2,65.52) && (y <= 514.8) { return true; }
+        if ui.inside(x,y,882.56,472.9824,147.2,65.52) && (y <= 530.64) { return true; }
+        if ui.inside(x,y,377.6,560.88,102.4,108.0) && (y <= 658.08) { return true; }
+        if ui.inside(x,y,1024.0,555.84,153.6,86.4) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 7 {
+        if ui.inside(x,y,496.0,513.5904,147.2,97.92) && (y <= 599.76) { return true; }
+        if ui.inside(x,y,298.24,560.88,140.8,115.2) && (y <= 664.56) { return true; }
+        if ui.inside(x,y,128.0,511.92,153.6,151.2) && (y <= 648.0) { return true; }
+        if ui.inside(x,y,1102.08,556.56,153.6,86.4) && (y <= 634.32) { return true; }
+        return false;
+    }
+    if area == 8 {
+        if ui.inside(x,y,647.04,496.3104,147.2,97.92) && (y <= 582.48) { return true; }
+        if ui.inside(x,y,744.32,538.7904,147.2,97.92) && (y <= 624.96) { return true; }
+        if ui.inside(x,y,856.32,578.88,115.2,108.0) && (y <= 676.08) { return true; }
+        if ui.inside(x,y,940.8,583.2,140.8,72.0) && (y <= 648.0) { return true; }
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y <= 655.2) { return true; }
+        return false;
+    }
+    if area == 9 {
+        if ui.inside(x,y,489.6,488.3904,147.2,97.92) && (y <= 574.56) { return true; }
+        if ui.inside(x,y,672.64,539.9424,147.2,65.52) && (y <= 597.6) { return true; }
+        if ui.inside(x,y,796.8,494.1504,147.2,97.92) && (y <= 580.32) { return true; }
+        if ui.inside(x,y,166.4,542.88,128.0,100.8) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,627.2,603.36,153.6,57.6) && (y <= 655.2) { return true; }
+        if ui.inside(x,y,992.0,549.36,166.4,93.6) && (y <= 633.6) { return true; }
+        return false;
+    }
+    if area == 10 {
+        if ui.inside(x,y,540.8,540.6624,147.2,65.52) && (y <= 598.32) { return true; }
+        if ui.inside(x,y,645.76,502.0704,147.2,97.92) && (y <= 588.24) { return true; }
+        if ui.inside(x,y,391.04,516.4704,147.2,97.92) && (y <= 602.64) { return true; }
+        if ui.inside(x,y,166.4,510.48,128.0,136.8) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,870.4,549.36,153.6,93.6) && (y <= 633.6) { return true; }
+        if ui.inside(x,y,254.72,596.16,166.4,79.2) && (y <= 667.44) { return true; }
+        return false;
+    }
+    if area == 11 {
+        if ui.inside(x,y,639.36,497.0304,147.2,97.92) && (y <= 583.2) { return true; }
+        if ui.inside(x,y,492.16,499.6224,147.2,65.52) && (y <= 557.28) { return true; }
+        if ui.inside(x,y,960.0,531.36,128.0,129.6) && (y <= 648.0) { return true; }
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y <= 655.2) { return true; }
+        return false;
+    }
+    return false;
+}
+
+// Insertion points at the depth of low flight (50) and open sky (67).
+fn layer(area: i32, high: bool) -> (result: i32) {
+    if !high { return select(area == 5,4,select(area == 6,2,3)); }
+    if (area < 2) || (area == 11) { return 9; }
+    if (area == 4) || ((area == 6) || (area == 7)) { return 7; }
+    return 8;
+}

@@ -31,9 +31,15 @@ All nine presets and twelve locations are available in this checkpoint.
 The native route has no Node, TypeScript, Phaser, browser or WebAssembly
 dependency. All modes use mapped husky patrols and the regional foreground
 art. In guided hunts, watch for scent or water signals before firing.
-Full bird behavior, profile history, input and display settings, positional
-audio, overlapping voices and some event cues still need migration. Bird emergence uses a timed depth change. Exact
-per-bird occlusion, contact shadows and distant scenery remain incomplete.
+Birds have individual plumage, size, speed and wing timing. In Campaign
+the dog signals before birds react, prepare and lift off. Birds cannot be
+hit during the first 220 ms of takeoff or while screened by dense cover.
+Scores reflect scale, speed, posture and combo. A struck bird falls after
+180 ms and cannot score again.
+
+Free hunts still begin airborne. Return flights, landings, overlapping
+flocks, profile history, some controls, spatial audio, contact shadows
+and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.
 
 The game module in mncs/desktop/app.mncs imports hunt and engine modules.
