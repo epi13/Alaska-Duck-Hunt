@@ -188,7 +188,7 @@ fn capacity(id: i32) -> (result: i32) {
     return 2;
 }
 fn play(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
-    return ui.attack(ui.voices(level_command(bits,id,channel,enabled),capacity(id)),12);
+    return ui.release(ui.attack(ui.voices(level_command(bits,id,channel,enabled),capacity(id)),12),18);
 }
 
 // A stable channel per loop lets two scenes overlap without restarting

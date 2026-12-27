@@ -775,3 +775,18 @@ Last updated: 2026-12-26
   and guided replays. All 19 mono and 9 stereo triggers at 32 kHz matched
   the reference ramp within 1e-7 for 384 frames and matched exactly for
   the rest of each captured block.
+
+### Overlapping one-shot releases
+
+- Restored the 18 ms exponential release when a new effect replaces a
+  queued voice. MNCS computes the ratio. SDL applies the curve on the
+  outgoing logical device independently of the new 12 ms attack.
+  The provider caps simultaneous outgoing tails at 32 and falls back
+  to immediate replacement on saturation.
+- Verified rapid fire, pause and resume with dummy audio at 44.1 kHz
+  across 128, 256, 512 and 1024 frame buffers. Compared callback samples
+  against the exponential reference within 0.00002 and saw all nine
+  callbacks detached per run. Gameplay traces matched across buffer sizes.
+- Passed 17 engine surface tests, make check, native-package, 18 packaged
+  replays, dummy startup and 81 asset comparisons. The packaged executable
+  matched the instrumented test target byte for byte.
