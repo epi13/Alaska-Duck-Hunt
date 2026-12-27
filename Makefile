@@ -46,7 +46,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_CHECKPOINT_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native
@@ -62,11 +62,21 @@ native-check: native
 	diff -u native/keyboard.expected $(BUILD)/keyboard.trace
 
 	@set -e; scratch=$$(mktemp -d $(BUILD)/profile.XXXXXXXX); \
-	for name in settings restored; do \
+	for name in settings restored records history; do \
 		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$scratch" >$(BUILD)/$$name.trace; \
 		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
 	done; \
-	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp
+	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp; \
+	cmp $(BUILD)/records.bmp $(BUILD)/history.bmp; \
+	test "$$(wc -c <"$$scratch/replay-checkpoint.bin")" = 128; \
+	legacy=$$(mktemp -d $(BUILD)/legacy.XXXXXXXX); \
+	head -c 8 "$$scratch/replay-checkpoint.bin" >"$$legacy/replay-checkpoint.bin"; \
+	$(BUILD)/alaska native/resources.txt native/restored.events $(BUILD)/legacy.bmp "$$legacy" >$(BUILD)/legacy.trace; \
+	diff -u native/restored.expected $(BUILD)/legacy.trace; \
+	cmp $(BUILD)/settings.bmp $(BUILD)/legacy.bmp; \
+	$(BUILD)/alaska native/resources.txt native/records.events $(BUILD)/migrated.bmp "$$legacy" >$(BUILD)/migrated.trace; \
+	diff -u native/records.expected $(BUILD)/migrated.trace; \
+	cmp "$$legacy/replay-checkpoint.bin" "$$scratch/replay-checkpoint.bin"
 
 .PHONY: native-package
 native-package: verify-inputs native-check

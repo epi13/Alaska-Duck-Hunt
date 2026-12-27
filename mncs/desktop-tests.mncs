@@ -2,6 +2,7 @@ mncs 0.19;
 module desktop.tests;
 use desktop.app as app;
 use desktop.atlas as atlas;
+use desktop.records as history;
 use desktop.flight as flight;
 use hunt.birds as birds;
 use desktop.catalog as book;
@@ -259,4 +260,35 @@ test packed_offsets() -> (result: TestResult) {
     let up: atlas.Offset = atlas.offset(1,0,3);
     let still: atlas.Offset = atlas.offset(0,0,0);
     return from_assertion(equals_bool(true,(left.x == (0.0 - 3.0)) && ((up.y == 28.0) && (still.y == 0.0)),322));
+}
+
+test species_log_and_abandon() -> (result: TestResult) {
+    let begin: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
+    let hunt: app.App = app.update(begin,800.0,0.0,0.0,0,0);
+    let hit: app.App = app.update(hunt,0.0,409.0,538.0,1,0);
+    let other: app.App = app.update(hit,0.0,210.0,466.0,1,0);
+    let pause: app.App = app.update(other,0.0,0.0,0.0,0,41);
+    let menu: app.App = app.update(pause,0.0,640.0,535.0,1,0);
+    let view: app.App = app.update(menu,0.0,0.0,0.0,0,19);
+    let kept: bool = (app.page(view.screen) == 9) && (history.count(view.records.logged) == 1);
+    return from_assertion(equals_bool(true,kept && ((view.records.hunts == 0) && (view.records.hits == 0)),323));
+}
+
+test records_round_trip() -> (result: TestResult) {
+    let old: app.App = app.boot(12345,20261226,7);
+    let restored: app.App = app.restore_word(old,8,900);
+    let hunt: app.App = app.update(restored,0.0,640.0,450.0,1,0);
+    let miss: app.App = app.update(hunt,100.0,25.0,25.0,1,0);
+    let done: app.App = app.update(miss,60000.0,0.0,0.0,0,0);
+    let held: app.App = app.update(done,2000.0,0.0,0.0,0,0);
+    let once: bool = (held.records.hunts == 1) && ((held.records.shots == 1) && (held.records.misses == 1));
+    let saved: bool = (app.save_word(held,8) == 900) && ((app.save_word(held,9) == 0) && (app.checkpoint(held) == 7));
+    return from_assertion(equals_bool(true,once && saved,324));
+}
+
+test record_limits() -> (result: TestResult) {
+    let h: history.History = history.restore(history.restore(history.empty(),5,101),1,0 - 1);
+    let clean: bool = (h.hunts == 0) && (h.accuracy == 0);
+    let log: history.History = history.identify(history.identify(history.identify(h,0),15),15);
+    return from_assertion(equals_bool(true,clean && ((history.count(log.logged) == 2) && (history.count(65535) == 16)),325));
 }

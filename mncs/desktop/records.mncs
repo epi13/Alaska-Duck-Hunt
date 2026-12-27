@@ -1,0 +1,108 @@
+mncs 0.13;
+module desktop.records;
+use hunt.session as session;
+use engine.platform.surface as ui;
+
+record Scores {
+    campaign: i64, classic: i64, endless: i64, species: i64, identification: i64,
+    timed: i64, practice: i64, daily: i64, custom: i64
+}
+record History {
+    hunts: i64, shots: i64, hits: i64, misses: i64, accuracy: i64, logged: i64, scores: Scores
+}
+fn empty() -> (result: History) {
+    return History { hunts: 0, shots: 0, hits: 0, misses: 0, accuracy: 0, logged: 0,
+        scores: Scores { campaign: 0, classic: 0, endless: 0, species: 0, identification: 0,
+            timed: 0, practice: 0, daily: 0, custom: 0 } };
+}
+fn best(a: i64, b: i64) -> (result: i64) { return select(a > b,a,b); }
+fn high(s: Scores) -> (result: i64) {
+    let a: i64 = best(s.campaign,best(s.classic,s.endless));
+    let b: i64 = best(s.species,best(s.identification,s.timed));
+    return best(best(a,b),best(s.practice,best(s.daily,s.custom)));
+}
+fn score(s: Scores, mode: i32) -> (result: i64) {
+    if mode == 0 { return s.campaign; }
+    if mode == 1 { return s.classic; }
+    if mode == 2 { return s.endless; }
+    if mode == 3 { return s.species; }
+    if mode == 4 { return s.identification; }
+    if mode == 5 { return s.timed; }
+    if mode == 6 { return s.practice; }
+    if mode == 7 { return s.daily; }
+    return s.custom;
+}
+fn put(s: Scores, mode: i32, value: i64) -> (result: Scores) {
+    return Scores { campaign: select(mode == 0,value,s.campaign), classic: select(mode == 1,value,s.classic),
+        endless: select(mode == 2,value,s.endless), species: select(mode == 3,value,s.species),
+        identification: select(mode == 4,value,s.identification), timed: select(mode == 5,value,s.timed),
+        practice: select(mode == 6,value,s.practice), daily: select(mode == 7,value,s.daily),
+        custom: select(mode == 8,value,s.custom) };
+}
+fn identify(h: History, id: i32) -> (result: History) {
+    if (id < 0) || (id >= 16) { return h; }
+    return History { hunts: h.hunts, shots: h.shots, hits: h.hits, misses: h.misses, accuracy: h.accuracy,
+        logged: h.logged | (1 << (id as u64)), scores: h.scores };
+}
+fn count(mask: i64) -> (result: i64) {
+    let pairs: i64 = mask -| ((mask >> 1) & 21845);
+    let fours: i64 = (pairs & 13107) +| ((pairs >> 2) & 13107);
+    let bytes: i64 = (fours +| (fours >> 4)) & 3855;
+    return (bytes +| (bytes >> 8)) & 31;
+}
+fn finish(h: History, mode: i32, r: session.Round, summary: session.Summary) -> (result: History) {
+    let value: i64 = best(summary.score,score(h.scores,mode));
+    return History { hunts: h.hunts +| 1, shots: h.shots +| (r.shots as i64), hits: h.hits +| (r.hits as i64),
+        misses: h.misses +| (r.misses as i64), accuracy: best(h.accuracy,summary.accuracy),
+        logged: h.logged, scores: put(h.scores,mode,value) };
+}
+// Word zero remains the original mixer and Campaign checkpoint.
+fn word(h: History, i: i32) -> (result: i64) {
+    if i == 1 { return h.hunts; }
+    if i == 2 { return h.shots; }
+    if i == 3 { return h.hits; }
+    if i == 4 { return h.misses; }
+    if i == 5 { return h.accuracy; }
+    if i == 6 { return h.logged; }
+    return score(h.scores,i -| 7);
+}
+fn restore(h: History, i: i32, value: i64) -> (result: History) {
+    if value < 0 { return h; }
+    return History { hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
+        hits: select(i == 3,value,h.hits), misses: select(i == 4,value,h.misses),
+        accuracy: select((i == 5) && (value <= 100),value,h.accuracy),
+        logged: select(i == 6,value & 65535,h.logged), scores: put(h.scores,i -| 7,value) };
+}
+fn stat(h: History, i: i32) -> (result: i64) {
+    if i == 0 { return high(h.scores); }
+    if i == 1 { return h.accuracy; }
+    if i == 2 { return h.hits; }
+    if i == 3 { return h.hunts; }
+    if i == 4 { return h.shots; }
+    if i == 5 { return h.misses; }
+    return count(h.logged);
+}
+fn panel(h: History, i: i32) -> (result: ui.Paint) {
+    if i == 0 { return ui.image(1,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(124.0,46.0,1032.0,628.0,338377205); }
+    if i == 2 { return ui.fill(124.0,46.0,1032.0,5.0,4289800703); }
+    if i == 3 { return ui.text(761,124.0,75.0,1032.0,42.0,4294237439); }
+    if i == 4 { return ui.text(762,174.0,155.0,422.0,21.0,4289800703); }
+    if i == 5 { return ui.text(763,685.0,155.0,422.0,21.0,4289800703); }
+    if i == 6 { return ui.fill(639.0,151.0,2.0,404.0,2831997550); }
+    if i < 21 {
+        let row: i32 = (i -| 7) / 2;
+        let y: f64 = 208.0 + (row as f64) * 49.0;
+        if (i % 2) == 1 { return ui.text(764 +| row,170.0,y,260.0,21.0,2831997695); }
+        return ui.number(stat(h,row),430.0,y,172.0,23.0,4294237439);
+    }
+    if i < 39 {
+        let mode: i32 = (i -| 21) / 2;
+        let y: f64 = 202.0 + (mode as f64) * 39.0;
+        if (i % 2) == 1 { return ui.text(150 +| mode,664.0,y,282.0,20.0,2831997695); }
+        return ui.number(score(h.scores,mode),950.0,y,164.0,21.0,4294237439);
+    }
+    if i == 39 { return ui.fill(490.0,588.0,300.0,54.0,4289800703); }
+    if i == 40 { return ui.text(474,490.0,602.0,300.0,22.0,338377215); }
+    return ui.end();
+}

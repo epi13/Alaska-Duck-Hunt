@@ -2,6 +2,7 @@ mncs 0.13;
 module desktop.app;
 use desktop.encounter as huntdog;
 use desktop.habitats as habitat;
+use desktop.records as history;
 use desktop.guide as guide;
 use desktop.mixer as mix;
 use desktop.scenery as scenery;
@@ -16,37 +17,43 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 // One immutable root survives a platform tick. All distances are in logical pixels.
-enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide }
+enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records }
 record App {
+    records: history.History,
     entry: i32, audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
     round: session.Round, group: flight.Group, sound: i32
 }
-fn frame(audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
+fn frame(records: history.History, audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
          round: session.Round, group: flight.Group, sound: i32) -> (result: App) {
-    return App { entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
+    return App { records: records, entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
                  round: round, group: group, sound: sound };
 }
 fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
     let choice: opts.Choice = opts.select_mode(1,date,(saved & 4095) as i32);
-    return frame((saved / 4096) & 2251799813685247,huntdog.initial(),choice,Screen.Title,seed,0.0,640.0,360.0,session.start(5,2),flight.empty(),0);
+    return frame(history.empty(),(saved / 4096) & 2251799813685247,huntdog.initial(),choice,Screen.Title,seed,0.0,640.0,360.0,session.start(5,2),flight.empty(),0);
 }
 fn start(seed: i64) -> (result: App) { return boot(seed,20261226,0); }
 fn checkpoint(s: App) -> (result: i64) { return (s.audio *% 4096) +% (s.choice.completed as i64); }
+fn save_word(s: App, index: i32) -> (result: i64) { return history.word(s.records,index); }
+fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
+    return frame(history.restore(s.records,index,value),s.audio,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound);
+}
 fn page(s: Screen) -> (result: i32) {
-    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, };
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
-fn begin(audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
+fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
     let preset: book.Preset = book.preset(c.mode);
     let e: huntdog.Encounter = huntdog.start(c.mode == 0);
-    return frame(audio,e,c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,preset.reserve),flight.create(c,e,seed,0,0.0),13);
+    return frame(records,audio,e,c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,preset.reserve),flight.create(c,e,seed,0,0.0),13);
 }
-fn result(s: App, r: session.Round, now: f64, sound: i32) -> (result: App) {
+fn result(s: App, records: history.History, r: session.Round, now: f64, sound: i32) -> (result: App) {
     let choice: opts.Choice = opts.completed(s.choice,opts.passed(s.choice,r,now));
-    return frame(s.audio,s.encounter,choice,Screen.Results,s.seed,now,s.x,s.y,r,s.group,sound);
+    let totals: history.History = history.finish(records,s.choice.mode,r,opts.finish(s.choice,r,now));
+    return frame(totals,s.audio,s.encounter,choice,Screen.Results,s.seed,now,s.x,s.y,r,s.group,sound);
 }
 fn navigate(s: App, screen: Screen, c: opts.Choice, x: f64, y: f64) -> (result: App) {
-    return frame(s.audio,s.encounter,c,screen,s.seed,0.0,x,y,s.round,flight.empty(),13);
+    return frame(s.records,s.audio,s.encounter,c,screen,s.seed,0.0,x,y,s.round,flight.empty(),13);
 }
 fn card(x: f64, y: f64) -> (result: i32) {
     if !ui.inside(x,y,113.0,153.0,1056.0,432.0) { return 0 - 1; }
@@ -68,7 +75,7 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
         }
     }
     if p == 6 {
-        if (key == 40) || (click && ui.inside(x,y,452.0,537.0,376.0,66.0)) { return begin(s.audio,c,s.seed,x,y); }
+        if (key == 40) || (click && ui.inside(x,y,452.0,537.0,376.0,66.0)) { return begin(s.records,s.audio,c,s.seed,x,y); }
         if click && ui.inside(x,y,100.0,324.0,1080.0,84.0) {
             let col: i32 = ((x - 100.0) / 216.0) as i32;
             return navigate(s,Screen.Brief,opts.change(c,col),x,y);
@@ -77,7 +84,7 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
             return navigate(s,Screen.Brief,opts.change(c,0),x,y);
         }
     }
-    return frame(s.audio,s.encounter,c,s.screen,s.seed,timer,x,y,s.round,flight.empty(),0);
+    return frame(s.records,s.audio,s.encounter,c,s.screen,s.seed,timer,x,y,s.round,flight.empty(),0);
 }
 fn fire(s: App) -> (result: App) {
     let t: flight.Actor = flight.pick(s.group,s.choice,s.clock,s.x,s.y);
@@ -90,9 +97,10 @@ fn fire(s: App) -> (result: App) {
         p.multiplier,p.miss,p.protected,p.other,p.mode,s.choice.mode == 1,8.0,endless,endless,3.0);
     let stop: bool = match shot.stop { Continue => false, Objective => true, Mistakes => true, };
     let feedback: i32 = select(struck,select(t.valid,405,407),406);
-    if stop { return result(s,shot.state,s.clock,feedback); }
+    let logged: history.History = select(shot.state.hits > s.round.hits,history.identify(s.records,t.species),s.records);
+    if stop { return result(s,logged,shot.state,s.clock,feedback); }
     let screen: Screen = Screen.Hunt;
-    return frame(s.audio,s.encounter,s.choice,screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,flight.strike(s.group,t,s.clock),s.group),feedback);
+    return frame(logged,s.audio,s.encounter,s.choice,screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,flight.strike(s.group,t,s.clock),s.group),feedback);
 }
 fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
     let p: i32 = page(s.screen);
@@ -100,10 +108,17 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let accept: bool = (key == 40) || (click && primary(x,y));
     let back: bool = key == 41;
     let timer: f64 = s.clock + dt;
+    if (p == 0) && ((key == 19) || (click && ui.inside(x,y,40.0,94.0,200.0,52.0))) {
+        return navigate(s,Screen.Records,s.choice,x,y);
+    }
+    if p == 9 {
+        if back || (click && ui.inside(x,y,490.0,588.0,300.0,54.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
+        return frame(s.records,s.audio,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,0);
+    }
     if p == 8 {
         if back || (click && ui.inside(x,y,490.0,588.0,300.0,54.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let entry: i32 = guide.turn(s.entry,x,y,click,key);
-        return App { entry: entry, audio: s.audio, encounter: s.encounter, choice: s.choice, screen: s.screen,
+        return App { records: s.records, entry: entry, audio: s.audio, encounter: s.encounter, choice: s.choice, screen: s.screen,
             seed: s.seed, clock: timer, x: x, y: y, round: s.round, group: flight.empty(), sound: select(entry != s.entry,13,0) };
     }
     if (p == 0) && ((key == 10) || (click && ui.inside(x,y,40.0,30.0,200.0,52.0))) {
@@ -112,22 +127,22 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     if p == 7 {
         if back || (click && ui.inside(x,y,425.0,590.0,430.0,70.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let bits: i64 = select(click,mix.change(s.audio,x,y),s.audio);
-        return frame(bits,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,select(click,13,0));
+        return frame(s.records,bits,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,select(click,13,0));
     }
     if (p == 0) && ((key == 22) || (click && ui.inside(x,y,1040.0,30.0,200.0,52.0))) {
         return navigate(s,Screen.Settings,s.choice,x,y);
     }
     if (p == 1) && (key == 16) {
-        return frame(s.audio ^ 64,s.encounter,s.choice,s.screen,s.seed,s.clock,x,y,s.round,s.group,13);
+        return frame(s.records,s.audio ^ 64,s.encounter,s.choice,s.screen,s.seed,s.clock,x,y,s.round,s.group,13);
     }
     if p >= 5 { return controls(s,timer,x,y,click,key); }
     if p == 0 {
         if (key == 16) || (click && ui.inside(x,y,452.0,510.0,376.0,56.0)) {
             return navigate(s,Screen.Modes,s.choice,x,y);
         }
-        if back { return frame(s.audio,s.encounter,s.choice,Screen.Quit,s.seed,0.0,x,y,s.round,flight.empty(),0); }
-        if accept { return begin(s.audio,opts.select_mode(1,s.choice.date,s.choice.completed),s.seed,x,y); }
-        return frame(s.audio,s.encounter,s.choice,Screen.Title,s.seed,timer,x,y,s.round,flight.empty(),0);
+        if back { return frame(s.records,s.audio,s.encounter,s.choice,Screen.Quit,s.seed,0.0,x,y,s.round,flight.empty(),0); }
+        if accept { return begin(s.records,s.audio,opts.select_mode(1,s.choice.date,s.choice.completed),s.seed,x,y); }
+        return frame(s.records,s.audio,s.encounter,s.choice,Screen.Title,s.seed,timer,x,y,s.round,flight.empty(),0);
     }
     if (p == 2) || (p == 3) {
         if (click && ui.inside(x,y,452.0,512.0,376.0,54.0)) || (back && (p == 3)) { return navigate(s,Screen.Title,s.choice,x,y); }
@@ -136,15 +151,15 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
                 if (s.choice.mode == 0) && opts.passed(s.choice,s.round,s.clock) {
                     return navigate(s,Screen.Brief,opts.select_mode(0,s.choice.date,s.choice.completed),x,y);
                 }
-                return begin(s.audio,s.choice,s.seed +% 1,x,y);
+                return begin(s.records,s.audio,s.choice,s.seed +% 1,x,y);
             }
-            return frame(s.audio,s.encounter,s.choice,Screen.Hunt,s.seed,s.clock,x,y,s.round,s.group,13);
+            return frame(s.records,s.audio,s.encounter,s.choice,Screen.Hunt,s.seed,s.clock,x,y,s.round,s.group,13);
         }
-        return frame(s.audio,s.encounter,s.choice,s.screen,s.seed,s.clock,x,y,s.round,s.group,0);
+        return frame(s.records,s.audio,s.encounter,s.choice,s.screen,s.seed,s.clock,x,y,s.round,s.group,0);
     }
-    if back { return frame(s.audio,s.encounter,s.choice,Screen.Paused,s.seed,s.clock,x,y,s.round,s.group,13); }
+    if back { return frame(s.records,s.audio,s.encounter,s.choice,Screen.Paused,s.seed,s.clock,x,y,s.round,s.group,13); }
     let deadline: f64 = (s.choice.seconds as f64) * 1000.0;
-    if (s.choice.mode != 2) && (timer >= deadline) { return result(s,s.round,deadline,0); }
+    if (s.choice.mode != 2) && (timer >= deadline) { return result(s,s.records,s.round,deadline,0); }
     let guided: bool = s.choice.mode == 0;
     let room: i32 = (opts.settings(s.choice).cap as i32) -| flight.active(s.group);
     let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible,room,s.group.flush);
@@ -153,16 +168,16 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let alert: bool = encounter.signal > s.encounter.signal;
     let release: bool = encounter.release > s.encounter.release;
     let cue: i32 = select(alert,424,select(release,425,select(group.flush > s.group.flush,425,select((!guided) && (!same),417,0))));
-    let current: App = frame(s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,cue);
+    let current: App = frame(s.records,s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,cue);
     let reload: bool = (key == 21) || (button == 3);
     if !(reload || (click || (key == 44))) { return current; }
     let action: rules.Weapon = rules.weapon(false,false,reload,s.round.ammo,s.choice.ammo,s.round.reserve != 0,s.round.reserve);
     let code: i32 = match action { Ignore => 0, Denied => 1, Empty => 1, Exhausted => 2, Fire => 3, Reload => 4, };
     if code == 3 { return fire(current); }
-    if code == 4 { return frame(s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,session.replenish(s.round,s.choice.ammo),group,11); }
+    if code == 4 { return frame(s.records,s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,session.replenish(s.round,s.choice.ammo),group,11); }
     if code == 0 { return current; }
-    if code == 2 { return result(s,s.round,timer,12); }
-    return frame(s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,12);
+    if code == 2 { return result(s,s.records,s.round,timer,12); }
+    return frame(s.records,s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,12);
 }
 
 fn primary_button(slot: i32, label: i32, hot: bool) -> (result: ui.Paint) {
@@ -256,6 +271,8 @@ fn title(s: App, i: i32) -> (result: ui.Paint) {
     if i == 9 { return ui.text(170,0.0,523.0,1280.0,25.0,4289800703); }
     if i == 10 { return ui.text(41,22.0,674.0,0.0,18.0,4294237439); }
     if i == 12 { return ui.text(26,0.0,573.0,1280.0,16.0,2831997695); }
+    if i == 17 { return ui.fill(40.0,94.0,200.0,52.0,338377215); }
+    if i == 18 { return ui.text(760,40.0,107.0,200.0,21.0,4294237439); }
     if i == 15 { return ui.fill(40.0,30.0,200.0,52.0,338377215); }
     if i == 16 { return ui.text(470,40.0,43.0,200.0,21.0,4294237439); }
     if i == 13 { return ui.fill(1040.0,30.0,200.0,52.0,338377215); }
@@ -398,6 +415,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let p: i32 = page(s.screen);
     if index < 8 { return audio_command(s,p,index); }
     let i: i32 = index -| 8;
+    if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
     if p == 7 { return mix.panel(s.audio,i); }
     if p == 0 { return title(s,i); }
@@ -409,6 +427,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 0 { return page(s.screen) as i64; }
+    if page(s.screen) == 9 { return history.stat(s.records,index -| 1); }
     if page(s.screen) == 8 {
         if index == 1 { return s.entry as i64; }
         let field: i32 = select(index == 2,4,select(index == 3,6,select(index == 4,7,select(index == 5,11,select(index == 6,31,33)))));

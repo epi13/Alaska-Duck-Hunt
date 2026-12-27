@@ -15,6 +15,13 @@ column. Enter starts the round. Daily uses the UTC date at startup.
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
+Press P or click Records on the title screen for lifetime totals, best
+accuracy and high scores for all nine modes. A valid hit logs the species
+immediately. Completed hunts update totals once at results. Leaving from
+pause keeps the species log without adding an unfinished hunt. The
+128-byte checkpoint accepts old eight-byte mixer and Campaign saves.
+Use the updated SDL3 provider with extended checkpoint support.
+
 Press G on the title screen for the field guide. Use the left and right
 arrow keys or the Previous and Next buttons to browse all 16 species.
 Escape returns to the title. Regulatory source notes travel with the game.
@@ -46,7 +53,7 @@ Birds can descend to their original surface, settle, and depart again.
 Some make a circling return before their final departure.
 
 Surface placement uses spans sampled from each region. Full polygon
-projection, profile history, some controls, spatial audio, contact shadows
+projection, dated Daily results, some controls, spatial audio, contact shadows
 and distant scenery remain incomplete.
 The browser references are commit 1300973 and the newer artwork and
 motion revision c6ff4d7. Native flight uses the revised species rhythms

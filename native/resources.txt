@@ -523,3 +523,14 @@
 753 Consult current guide
 754 Protected: never a game target in this game.
 755 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+760 P   /   Records
+761 Player records
+762 LIFETIME
+763 BEST BY MODE
+764 Best score
+765 Best accuracy (%)
+766 Valid hits
+767 Hunts completed
+768 Shots fired
+769 Misses
+770 Species logged

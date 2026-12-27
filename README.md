@@ -7,7 +7,7 @@ cover in guided missions. The Linux port is playable and still in progress.
 ## Play
 
 Extract the Linux x86-64 archive and run `./alaska`. Press Enter to start
-Classic, M for all nine modes, G for the field guide or S for audio and motion. Aim with the
+Classic, M for all nine modes, P for player records, G for the field guide or S for audio and motion. Aim with the
 pointer, click or press Space to fire, use R or right-click to reload and
 Escape to pause. [Full instructions and limitations](docs/native.md)
 

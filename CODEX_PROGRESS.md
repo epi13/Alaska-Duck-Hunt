@@ -454,3 +454,15 @@ Last updated: 2026-12-26
   and 601 Classic frames reached results at 4,624 retained bytes per frame.
 - Full weather-driven landscape motion, feather tones and additional
   banking and dog cues from c6ff4d7 still need native implementation.
+
+## Native player records (2026-12-26)
+
+- Added lifetime shots, hits, misses, completed hunts, best accuracy,
+  species log and individual high scores for the nine modes. Press P
+  on the title screen. Valid hits log immediately, totals at results.
+- Extended the SDL checkpoint with opaque words. The original word
+  preserves settings and campaign completion. Existing saves migrate
+  on change. Seven malformed file lengths were rejected without a write.
+- 33 rules and 25 desktop tests passed. All nine packaged SDL replays
+  passed, including identical player records across process restarts.
+  Dated challenge history and detailed campaign ratings remain open.
