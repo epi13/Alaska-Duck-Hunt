@@ -11,6 +11,9 @@ Run `make check` with the sibling dependencies described in
   in the build directory for the individual selected cases. The rules
   suite checks all 690 state/event/reveal combinations from the original
   transition corpus.
+  The desktop suite fills all 30 bird slots and checks that a hit on
+  the last slot leaves earlier rows untouched. TEST_STEPS sets the MNCS
+  runner budget for the expanded simulation.
 - `make native-check` runs the compiled game through SDL. Classic covers
   scoring, reload, pause, timeout and restart. Modes exercises every preset.
   Guided checks a hidden shot, a paused encounter, a flush and a repeat shot.

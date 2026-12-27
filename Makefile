@@ -5,6 +5,7 @@ ENGINE ?= ../mncs-engine/language/mncs
 STDLIB ?= ../mncs-stdlib/library
 SURFACE ?= $(firstword $(wildcard ../mncs-platform/providers/sdl3 ../mncs-platform/.worktrees/platform-main-integration/providers/sdl3))
 TESTLIB ?= ../mncs-test/native
+TEST_STEPS ?= 5000000
 BUILD ?= build/native
 PROGRAM := $(BUILD)/modules
 SDK ?= /usr
@@ -25,7 +26,7 @@ verify-inputs:
 test:
 	@mkdir -p $(BUILD)
 	@set -e; for suite in tests desktop-tests; do \
-		$(MNCS) test mncs/$$suite.mncs --library mncs --library $(ENGINE) --library $(STDLIB) --library $(TESTLIB) --format text >$(BUILD)/$$suite.log; \
+		$(MNCS) test mncs/$$suite.mncs --library mncs --library $(ENGINE) --library $(STDLIB) --library $(TESTLIB) --step-budget $(TEST_STEPS) --format text >$(BUILD)/$$suite.log; \
 		grep -Fx 'native mncs-test: PASS' $(BUILD)/$$suite.log || { head -c 1500 $(BUILD)/$$suite.log; exit 1; }; \
 	done
 native: $(BUILD)/alaska

@@ -169,11 +169,12 @@ record Actor {
     guided: bool, water: bool, perch: bool, departure: f64, pending: f64, state: birds.State, since: f64, x: f64, y: f64, speed: f64,
     scale: f64, rate: f64, phase: f64, column: i32, pitch: f64, bank: bool, gliding: bool
 }
-// Six rows cover the maximum of 18 concurrent birds. Persistent C11
+// Ten rows cover the maximum of 30 concurrent birds. Persistent C11
 // records own their fields, so no borrowed array escapes the tick.
 record Row { first: Actor, second: Actor, third: Actor }
 record Group {
     a: Row, b: Row, c: Row, d: Row, e: Row, f: Row,
+        g: Row, h: Row, i: Row, j: Row,
     flush: f64, visible: f64, wave: i32, last: f64, species: i32
 }
 record Batch { choice: opts.Choice, encounter: trail.Encounter, origin: i64,
@@ -194,11 +195,13 @@ fn absent() -> (result: Actor) {
 fn empty() -> (result: Group) {
     let row: Row = Row { first: absent(), second: absent(), third: absent() };
     return Group { a: row, b: row, c: row, d: row, e: row, f: row,
+        g: row, h: row, i: row, j: row,
         flush: 0.0, visible: 0.0, wave: 0, last: 0.0, species: 0 };
 }
 fn get(g: Group, slot: i32) -> (result: Actor) {
     let row: Row = select(slot < 9,select(slot < 3,g.a,select(slot < 6,g.b,g.c)),
-        select(slot < 12,g.d,select(slot < 15,g.e,g.f)));
+        select(slot < 18,select(slot < 12,g.d,select(slot < 15,g.e,g.f)),
+            select(slot < 24,select(slot < 21,g.g,g.h),select(slot < 27,g.i,g.j))));
     if (slot % 3) == 0 { return row.first; }
     if (slot % 3) == 1 { return row.second; }
     return row.third;
@@ -208,7 +211,8 @@ fn free_slots(row: Row) -> (result: i32) {
     return vacant(row.first) +| vacant(row.second) +| vacant(row.third);
 }
 fn active(g: Group) -> (result: i32) {
-    return 18 -| free_slots(g.a) -| free_slots(g.b) -| free_slots(g.c) -| free_slots(g.d) -| free_slots(g.e) -| free_slots(g.f);
+    return 30 -| free_slots(g.a) -| free_slots(g.b) -| free_slots(g.c) -| free_slots(g.d) -| free_slots(g.e) -| free_slots(g.f)
+        -| free_slots(g.g) -| free_slots(g.h) -| free_slots(g.i) -| free_slots(g.j);
 }
 record FlockSpec { low: i32, high: i32, tight: f64, wide: f64, shape: flock.Formation }
 fn spec(id: i32, draw: f64) -> (result: FlockSpec) {
@@ -251,7 +255,9 @@ fn consider(g: Group, old: Spot, p: picking.Projection) -> (result: Spot) {
     let sides: f64 = flock.edges(x,y,1280.0,720.0);
     let ab: f64 = row_space(g.b,x,y,row_space(g.a,x,y,sides));
     let cd: f64 = row_space(g.d,x,y,row_space(g.c,x,y,ab));
-    let space: f64 = row_space(g.f,x,y,row_space(g.e,x,y,cd));
+    let ef: f64 = row_space(g.f,x,y,row_space(g.e,x,y,cd));
+    let gh: f64 = row_space(g.h,x,y,row_space(g.g,x,y,ef));
+    let space: f64 = row_space(g.j,x,y,row_space(g.i,x,y,gh));
     if space <= old.space { return old; }
     return Spot { x: x, y: y, space: space };
 }
@@ -378,11 +384,16 @@ fn empty_slot(g: Group) -> (result: i32) {
     if free_slots(g.c) > 0 { return opening(g.c,6); }
     if free_slots(g.d) > 0 { return opening(g.d,9); }
     if free_slots(g.e) > 0 { return opening(g.e,12); }
-    return opening(g.f,15);
+    if free_slots(g.f) > 0 { return opening(g.f,15); }
+    if free_slots(g.g) > 0 { return opening(g.g,18); }
+    if free_slots(g.h) > 0 { return opening(g.h,21); }
+    if free_slots(g.i) > 0 { return opening(g.i,24); }
+    return opening(g.j,27);
 }
 fn insert(g: Group, t: Actor) -> (result: Group) {
     return Group { a: replace_slot(g.a,t,0), b: replace_slot(g.b,t,3), c: replace_slot(g.c,t,6),
         d: replace_slot(g.d,t,9), e: replace_slot(g.e,t,12), f: replace_slot(g.f,t,15),
+        g: replace_slot(g.g,t,18), h: replace_slot(g.h,t,21), i: replace_slot(g.i,t,24), j: replace_slot(g.j,t,27),
         flush: g.flush, visible: g.visible, wave: g.wave, last: g.last, species: g.species };
 }
 fn populate(g: Group, batch: Batch) -> (result: Group) {
@@ -433,6 +444,7 @@ fn add(g: Group, c: opts.Choice, e: trail.Encounter, seed: i64, wave: i32, start
     let batch: Batch = Batch { choice: c, encounter: e, origin: base, wave: wave, start: start, kind: kind,
         count: count, shape: flock.formation(plan.shape,count), spacing: flock.sample(base,15,plan.tight,plan.wide) };
     let start_group: Group = Group { a: g.a, b: g.b, c: g.c, d: g.d, e: g.e, f: g.f,
+        g: g.g, h: g.h, i: g.i, j: g.j,
         flush: g.flush, visible: 0.0, wave: wave, last: start, species: kind.id };
     return populate(start_group,batch);
 }
@@ -482,6 +494,14 @@ fn pick_row(row: Row, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Acto
     return absent();
 }
 fn pick(g: Group, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Actor) {
+    let row_j: Actor = pick_row(g.j,c,now,x,y);
+    if vacant(row_j) == 0 { return row_j; }
+    let row_i: Actor = pick_row(g.i,c,now,x,y);
+    if vacant(row_i) == 0 { return row_i; }
+    let row_h: Actor = pick_row(g.h,c,now,x,y);
+    if vacant(row_h) == 0 { return row_h; }
+    let row_g: Actor = pick_row(g.g,c,now,x,y);
+    if vacant(row_g) == 0 { return row_g; }
     let last: Actor = pick_row(g.f,c,now,x,y);
     if vacant(last) == 0 { return last; }
     let fifth: Actor = pick_row(g.e,c,now,x,y);
@@ -721,12 +741,15 @@ fn disturb(g: Group, dog: map.Point, now: f64) -> (result: Group) {
     if (now <= 0.0) || ((g.flush > 0.0) && (rules.flush(now - g.flush) != 0)) { return g; }
     let start: Candidate = Candidate { slot: 0 - 1, distance: 2000.0 };
     let first: Candidate = nearest(nearest(nearest(start,g.a,dog),g.b,dog),g.c,dog);
-    let best: Candidate = nearest(nearest(nearest(first,g.d,dog),g.e,dog),g.f,dog);
+    let middle: Candidate = nearest(nearest(nearest(first,g.d,dog),g.e,dog),g.f,dog);
+    let later: Candidate = nearest(nearest(middle,g.g,dog),g.h,dog);
+    let best: Candidate = nearest(nearest(later,g.i,dog),g.j,dog);
     if best.slot < 0 { return g; }
     let source: Actor = get(g,best.slot);
     return Group { a: notify(g.a,source,best.distance,now), b: notify(g.b,source,best.distance,now),
         c: notify(g.c,source,best.distance,now), d: notify(g.d,source,best.distance,now),
         e: notify(g.e,source,best.distance,now), f: notify(g.f,source,best.distance,now),
+        g: notify(g.g,source,best.distance,now), h: notify(g.h,source,best.distance,now), i: notify(g.i,source,best.distance,now), j: notify(g.j,source,best.distance,now),
         flush: now, visible: g.visible, wave: g.wave, last: g.last, species: g.species };
 }
 fn tick(g: Group, e: trail.Encounter, area: i32, now: f64, dt: f64) -> (result: Group) {
@@ -738,7 +761,8 @@ fn tick(g: Group, e: trail.Encounter, area: i32, now: f64, dt: f64) -> (result: 
         (seen(a.third,e.wave,area,now) || seen(b.first,e.wave,area,now));
     let observe: bool = cover.observe(e.release > 0.0,g.visible > 0.0,clear);
     return Group { a: a, b: b, c: advance_row(g.c,e,now,dt), d: advance_row(g.d,e,now,dt),
-        e: advance_row(g.e,e,now,dt), f: advance_row(g.f,e,now,dt), flush: g.flush, visible: select(observe,now,g.visible),
+        e: advance_row(g.e,e,now,dt), f: advance_row(g.f,e,now,dt),
+        g: advance_row(g.g,e,now,dt), h: advance_row(g.h,e,now,dt), i: advance_row(g.i,e,now,dt), j: advance_row(g.j,e,now,dt), flush: g.flush, visible: select(observe,now,g.visible),
         wave: g.wave, last: g.last, species: g.species };
 }
 fn update(g: Group, c: opts.Choice, e: trail.Encounter, seed: i64, now: f64, dt: f64) -> (result: Group) {
@@ -833,6 +857,10 @@ fn identify(g: Group, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Acto
     let d: Candidate = inspect_row(third,g.d,now,x,y);
     let e: Candidate = inspect_row(d,g.e,now,x,y);
     let f: Candidate = inspect_row(e,g.f,now,x,y);
-    if f.slot < 0 { return absent(); }
-    return get(g,f.slot);
+    let seventh: Candidate = inspect_row(f,g.g,now,x,y);
+    let eighth: Candidate = inspect_row(seventh,g.h,now,x,y);
+    let ninth: Candidate = inspect_row(eighth,g.i,now,x,y);
+    let last: Candidate = inspect_row(ninth,g.j,now,x,y);
+    if last.slot < 0 { return absent(); }
+    return get(g,last.slot);
 }

@@ -707,3 +707,18 @@ Last updated: 2026-12-26
   All 81 packaged assets matched. All 548 extracted replay frames agreed
   with prior gameplay fields, with eight extra bytes of live state.
   Custom flock capacity and the C adapter remain outstanding.
+
+### Full Custom Hunt capacity
+
+- Expanded the simulation, placement, drawing, audio, dog reactions,
+  identification and picking from 18 to 30 slots. Custom controls cycle
+  the flock limit from 1 to 30 and difficulty from 1 to 5. The explicit
+  speed selection stays independent of arrival frequency.
+- The default test budget returned UNKNOWN. Confirmed the expanded suite
+  with a larger budget and set TEST_STEPS to five million. All 33 rules
+  and 57 desktop tests passed, including selecting and striking slot 30.
+- Passed make check and native-package. Verified 81 assets and all 548
+  gameplay traces across 17 extracted replays, with retained state now
+  8,560 bytes. Counted bird atlas draws through SDL's dummy driver at
+  limits 1, 12, 18 and 30. The packaged Snow Goose stress run reached
+  30 in a single frame. The SDL provider still requires C.

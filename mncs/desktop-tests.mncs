@@ -241,7 +241,7 @@ test spontaneous_departure() -> (result: TestResult) {
 
 // Alpine seed 19 selects a ptarmigan with both landing and return enabled.
 test return_flight() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { capacity: 12, difficulty: 2, pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let run: flight.Actor = flight.pose(a,birds.State.Takeoff,0.0,1130.0,260.0,false);
@@ -427,7 +427,7 @@ test contact_profiles() -> (result: TestResult) {
 }
 
 test grounded_center() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { capacity: 12, difficulty: 2, pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let rest: flight.Actor = flight.pose(a,birds.State.Resting,0.0,640.0,390.0,false);
@@ -634,4 +634,45 @@ test custom_picker_navigation() -> (result: TestResult) {
     let route: bool = (app.page(panel.screen) == 11) && (app.page(done.screen) == 6);
     let selected: bool = (hunt.choice.pool == 527) && (app.page(hunt.screen) == 1);
     return from_assertion(equals_bool(true,route && selected,419));
+}
+
+test custom_capacity() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(8,20261226,0);
+    let low: opts.Choice = opts.change(c,14);
+    let highest: opts.Choice = opts.change(low,14);
+    let e: encounters.Encounter = encounters.start(false);
+    let first: flight.Group = flight.create(c,e,12345,0,0.0);
+    let faster: bool = (opts.settings(highest).cadence < opts.settings(c).cadence) && (opts.settings(highest).speed == opts.settings(c).speed);
+    let same: bool = (c.capacity == 12) && (flight.active(first) <= 12);
+    return from_assertion(equals_bool(true,faster && same,420));
+}
+test full_flock() -> (result: TestResult) {
+    let e: encounters.Encounter = encounters.start(false);
+    let c: opts.Choice = opts.Choice { capacity: 30, difficulty: 2, pool: 0, custom: 0, mode: 8,
+        area: 2, focus: 0 - 1, seconds: 90, ammo: 5, weather: 0, date: 20261226, completed: 0 };
+    let one: opts.Choice = opts.change(c,11);
+    let single: flight.Group = flight.create(one,e,12345,0,0.0);
+    let g0: flight.Group = flight.create(c,e,12345,0,0.0);
+    let g1: flight.Group = flight.add(g0,c,e,12345,2,0.0);
+    let g2: flight.Group = flight.add(g1,c,e,12345,3,0.0);
+    let g3: flight.Group = flight.add(g2,c,e,12345,4,0.0);
+    let g4: flight.Group = flight.add(g3,c,e,12345,5,0.0);
+    let g5: flight.Group = flight.add(g4,c,e,12345,6,0.0);
+    let g6: flight.Group = flight.add(g5,c,e,12345,7,0.0);
+    let g7: flight.Group = flight.add(g6,c,e,12345,8,0.0);
+    let g8: flight.Group = flight.add(g7,c,e,12345,9,0.0);
+    let g9: flight.Group = flight.add(g8,c,e,12345,10,0.0);
+    let g10: flight.Group = flight.add(g9,c,e,12345,11,0.0);
+    let g11: flight.Group = flight.add(g10,c,e,12345,12,0.0);
+    let g12: flight.Group = flight.add(g11,c,e,12345,13,0.0);
+    let g13: flight.Group = flight.add(g12,c,e,12345,14,0.0);
+    let g14: flight.Group = flight.add(g13,c,e,12345,15,0.0);
+    let g15: flight.Group = flight.add(g14,c,e,12345,16,0.0);
+    let last: flight.Actor = flight.get(g15,29);
+    let full: bool = (flight.active(g15) == 30) && ((last.slot == 29) && (g14.wave == g15.wave));
+    let wrap: bool = (flight.active(single) == 1) && (opts.change(one,12).capacity == 30);
+    let struck: flight.Group = flight.strike(g15,last,500.0);
+    let picked: flight.Actor = flight.pick(g15,c,800.0,last.x,last.y);
+    let isolated: bool = (birds.index(struck.j.third.state) == 20) && (birds.index(struck.f.third.state) != 20);
+    return from_assertion(equals_bool(true,full && (wrap && (isolated && (picked.slot == 29))),421));
 }

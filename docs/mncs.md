@@ -14,6 +14,7 @@ The default sibling paths and Make overrides are
 | STDLIB | ../mncs-stdlib/library |
 | SURFACE | ../mncs-platform/providers/sdl3 |
 | TESTLIB | ../mncs-test/native |
+| TEST_STEPS | 5000000 |
 | SDK | /usr |
 | BUILD | build/native |
 

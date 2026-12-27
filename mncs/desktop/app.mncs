@@ -99,6 +99,14 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
     }
     if p == 6 {
         if (key == 40) || (click && ui.inside(x,y,452.0,537.0,376.0,66.0)) { return begin(s.records,s.audio,c,s.seed,x,y); }
+        if (c.mode == 8) && click {
+            if ui.inside(x,y,100.0,537.0,324.0,66.0) {
+                return navigate(s,Screen.Brief,opts.change(c,select(x < 262.0,12,11)),x,y);
+            }
+            if ui.inside(x,y,856.0,537.0,324.0,66.0) {
+                return navigate(s,Screen.Brief,opts.change(c,select(x < 1018.0,14,13)),x,y);
+            }
+        }
         if (c.mode == 8) && (click && ui.inside(x,y,100.0,427.0,1080.0,72.0)) {
             let col: i32 = ((x - 100.0) / 180.0) as i32;
             return navigate(s,Screen.Brief,opts.change(c,5 +| col),x,y);
@@ -302,7 +310,17 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 32 { return ui.text(171,0.0,628.0,1280.0,20.0,white); }
     if c.mode == 8 {
         if i == 33 { return ui.text(824,100.0,89.0,216.0,17.0,white); }
-        if i >= 52 { return pool.summary(c,i -| 52); }
+        if i >= 62 { return pool.summary(c,i -| 62); }
+        if i >= 52 {
+            let cap: bool = i < 57;
+            let x: f64 = select(cap,100.0,856.0);
+            let part: i32 = (i -| 52) % 5;
+            if part == 0 { return ui.fill(x,537.0,324.0,66.0,338377215); }
+            if part == 1 { return ui.text(select(cap,835,836),x,543.0,324.0,15.0,amber); }
+            if part == 2 { return ui.text(837,x,552.0,64.0,27.0,white); }
+            if part == 3 { return ui.text(838,x + 260.0,552.0,64.0,27.0,white); }
+            return ui.number(select(cap,c.capacity,c.difficulty) as i64,x,564.0,324.0,23.0,white);
+        }
         let col: i32 = (i -| 34) / 3;
         let part: i32 = (i -| 34) % 3;
         let x: f64 = 100.0 + (col as f64) * 180.0;
@@ -379,24 +397,24 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     let area: i32 = s.choice.area;
     let guided: bool = s.choice.mode == 0;
     if slot == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
-    let limit: i32 = 12 *% 24 +| 36;
+    let limit: i32 = 12 *% 24 +| 60;
     if slot <= limit {
         let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);
         let dog: i32 = scenery.dog_slot(area,guided,pos.x,pos.y);
         let low: i32 = scenery.layer(area,false);
         let high: i32 = scenery.layer(area,true);
         let near: i32 = (low +| select(dog < low,1,0)) *% 24;
-        let far: i32 = (high +| select(dog < high,1,0)) *% 24 +| 18;
+        let far: i32 = (high +| select(dog < high,1,0)) *% 24 +| 30;
         let offset: i32 = slot -| 1;
-        let lower: bool = (offset >= near) && (offset < (near +| 18));
-        let upper: bool = (offset >= far) && (offset < (far +| 18));
+        let lower: bool = (offset >= near) && (offset < (near +| 30));
+        let upper: bool = (offset >= far) && (offset < (far +| 30));
         if lower || upper {
             let t: flight.Actor = flight.get(s.group,offset -| select(lower,near,far));
             let above: bool = guided && (!flight.blocked(t,area));
             if above != upper { return ui.skip(); }
             return flight.draw(t,s.clock,mix.motion(s.audio));
         }
-        let raw: i32 = offset -| select(offset >= far,36,select(offset >= near,18,0));
+        let raw: i32 = offset -| select(offset >= far,60,select(offset >= near,30,0));
         let index: i32 = raw / 24;
         let band: i32 = raw % 24;
         if index != dog {
@@ -532,8 +550,8 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
         return audio_command(s,p,index -| 1);
     }
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
-    if effects && (index < 71) { return bird_audio(s,index -| 17); }
-    let i: i32 = index -| select(effects,71,17);
+    if effects && (index < 107) { return bird_audio(s,index -| 17); }
+    let i: i32 = index -| select(effects,107,17);
     if p == 11 { return pool.panel(s.choice,s.x,s.y,i); }
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }

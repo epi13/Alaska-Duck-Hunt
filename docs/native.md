@@ -27,7 +27,10 @@ its species and target status. Trajectory extends the horizontal sight
 lines. Protected birds enables Spectacled Eider lookalikes in eligible
 areas. All four switches start off. Bird speed cycles through 1×, 1.25×,
 1.5× and 0.75×. Reloads cycles through three, five, unlimited, zero, one
-and two. Immediate retries keep the choices. Selecting a new Custom Hunt
+and two. Use the minus and plus buttons beside Begin hunt to set a flock
+cap from 1 to 30 and difficulty from 1 to 5. Difficulty changes how often
+birds arrive. Bird speed stays at the selected multiplier. The cap limits
+the total number of birds present across all waves. Immediate retries keep the choices. Selecting a new Custom Hunt
 resets them.
 
 Guided missions record completed areas under the SDL preferences directory
@@ -95,7 +98,8 @@ Free hunts start with two flocks on mapped water, shore, ground or perch
 regions. Watch the husky approach the nearest bird. Its flockmates
 react with individual delays, and undisturbed birds eventually take off
 on their own. Later arrivals fill open slots up to the preset
-limit, from four birds in Campaign to eighteen in Endless.
+limit. Campaign allows four, Endless allows eighteen, and Custom Hunt
+defaults to twelve with a maximum of thirty.
 Birds can descend to their original surface, settle, and depart again.
 Some make a circling return before their final departure.
 
