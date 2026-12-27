@@ -2,10 +2,6 @@
 1 public/assets/ui/start-copper-river.webp
 3 public/assets/ui/title-flight-mallard.png
 4 public/assets/characters/alaska-husky/atlas.png
-10 public/assets/audio/weapon-shot.ogg
-11 public/assets/audio/weapon-reload.ogg
-12 public/assets/audio/weapon-empty.ogg
-13 public/assets/audio/ui-mechanical.ogg
 20 ALASKA
 21 DUCK HUNT
 22 CLASSIC HUNT
@@ -203,3 +199,61 @@
 305 public/assets/habitat/regions/arctic-alpine.png
 306 public/assets/habitat/regions/aleutian-coast.png
 307 public/assets/habitat/regions/winter-willow.png
+400 public/assets/audio/ui-nav.ogg
+401 public/assets/audio/ui-mechanical.ogg
+402 public/assets/audio/weapon-shot.ogg
+403 public/assets/audio/weapon-reload.ogg
+404 public/assets/audio/weapon-empty.ogg
+405 public/assets/audio/feedback-hit.ogg
+406 public/assets/audio/feedback-miss.ogg
+407 public/assets/audio/feedback-protected.ogg
+408 public/assets/audio/wing-small.ogg
+409 public/assets/audio/wing-medium.ogg
+410 public/assets/audio/wing-large.ogg
+411 public/assets/audio/water-takeoff.ogg
+412 public/assets/audio/water-land.ogg
+413 public/assets/audio/ground-flush.ogg
+414 public/assets/audio/ground-land.ogg
+415 public/assets/audio/vegetation-rustle.ogg
+416 public/assets/audio/rain-detail.ogg
+417 public/assets/audio/call-duck-dabbler.ogg
+418 public/assets/audio/call-duck-diver.ogg
+419 public/assets/audio/call-sea-duck.ogg
+420 public/assets/audio/call-goose-group.ogg
+421 public/assets/audio/call-crane.ogg
+422 public/assets/audio/call-grouse.ogg
+423 public/assets/audio/call-ptarmigan.ogg
+424 public/assets/audio/dog-sniff.ogg
+425 public/assets/audio/dog-bark.ogg
+426 public/assets/audio/dog-pant.ogg
+427 public/assets/audio/dog-movement.ogg
+428 public/assets/audio/dog-celebrate.ogg
+429 public/assets/audio/ambience-wind.ogg
+430 public/assets/audio/ambience-rain.ogg
+431 public/assets/audio/ambience-surf.ogg
+432 public/assets/audio/ambience-river.ogg
+433 public/assets/audio/ambience-tundra.ogg
+434 public/assets/audio/ambience-forest.ogg
+435 public/assets/audio/ambience-marsh.ogg
+436 public/assets/audio/ambience-snow.ogg
+437 public/assets/audio/music-menu.ogg
+438 public/assets/audio/music-briefing.ogg
+439 public/assets/audio/music-hunt.ogg
+440 public/assets/audio/music-final.ogg
+441 public/assets/audio/music-results.ogg
+450 AUDIO & MOTION
+451 Master volume
+452 Music
+453 Effects
+454 Ambience
+455 Birds
+456 Dog
+457 Interface
+458 Mute
+459 Muted
+460 Reduced ambience   Off
+461 Reduced ambience   On
+462 Reduced motion   Off
+463 Reduced motion   On
+464 Esc   /   Back to title
+465 Settings   [S]

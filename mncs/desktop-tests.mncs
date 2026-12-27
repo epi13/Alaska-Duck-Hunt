@@ -4,6 +4,7 @@ use desktop.app as app;
 use desktop.encounter as encounters;
 use desktop.habitats as habitats;
 use desktop.scenery as scenery;
+use desktop.mixer as mix;
 use engine.platform.surface as ui;
 use desktop.options as opts;
 use mncs.test.assertions;
@@ -91,4 +92,30 @@ test regional_planting() -> (result: TestResult) {
     let regional: bool = (ordinary.resource == 0) && (calm.resource == 300);
     let anchored: bool = (calm.x == shaken.x) && (calm.y == shaken.y);
     return from_assertion(equals_bool(true,regional && (anchored && (calm.value != shaken.value)),309));
+}
+
+test settings_round_trip() -> (result: TestResult) {
+    let old: app.App = app.boot(42,20261226,7);
+    let panel: app.App = app.update(old,0.0,0.0,0.0,0,22);
+    let volume: app.App = app.update(panel,0.0,650.0,218.0,1,0);
+    let muted: app.App = app.update(volume,0.0,990.0,218.0,1,0);
+    let quiet: app.App = app.update(muted,0.0,330.0,550.0,1,0);
+    let motion: app.App = app.update(quiet,0.0,900.0,550.0,1,0);
+    let restored: app.App = app.boot(42,20261226,app.checkpoint(motion));
+    let same: bool = (restored.choice.completed == 7) && (mix.level(restored.audio,1) == 50);
+    let flags: bool = mix.quiet(restored.audio) && mix.motion(restored.audio);
+    let silent: bool = (mix.gain(restored.audio,1) == 0.0) && (mix.gain(restored.audio,2) > 0.0);
+    let on: i64 = mix.change(restored.audio,990.0,218.0);
+    return from_assertion(equals_bool(true,same && (flags && (silent && (mix.gain(on,1) == 0.325))),310));
+}
+
+test soundtrack_changes() -> (result: TestResult) {
+    let title: app.App = app.start(42);
+    let hunt: app.App = app.update(title,0.0,0.0,0.0,0,40);
+    let final: app.App = app.update(hunt,51000.0,0.0,0.0,0,0);
+    let muted: app.App = app.update(final,0.0,0.0,0.0,0,16);
+    let menu: bool = (app.draw(title,0).resource == 437) && (app.draw(hunt,0).resource == 439);
+    let track: bool = (app.draw(final,0).resource == 440) && (app.draw(final,1).resource == 432);
+    let silent: bool = (app.draw(muted,0).value == 1) && (app.draw(muted,2).value == 1);
+    return from_assertion(equals_bool(true,menu && (track && silent),311));
 }

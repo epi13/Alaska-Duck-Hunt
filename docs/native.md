@@ -15,12 +15,20 @@ column. Enter starts the round. Daily uses the UTC date at startup.
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
+Press S on the title screen to open Audio & Motion. Click a volume bar
+to set it in two-percentage-point steps or click Mute to retain its value
+while silencing the channel. M during a hunt toggles master mute. Reduced
+ambience scales that channel to 45%. Reduced motion hides the title bird
+and stops weather drift and foreground sway. Escape returns to the title.
+These preferences share the campaign checkpoint. Existing campaign-only
+checkpoints use the original mixer defaults.
+
 All nine presets and twelve locations are available in this checkpoint.
 The native route has no Node, TypeScript, Phaser, browser or WebAssembly
 dependency. All modes use mapped husky patrols and the regional foreground
 art. In guided hunts, watch for scent or water signals before firing.
-Full bird behavior, profile history, control settings and the audio mix
-still need migration. Bird emergence uses a timed depth change. Exact
+Full bird behavior, profile history, input and display settings, positional
+audio, overlapping voices and some event cues still need migration. Bird emergence uses a timed depth change. Exact
 per-bird occlusion, contact shadows and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.
 
@@ -43,3 +51,9 @@ Override SDK to point to a prefix containing include/SDL3 and the other
 headers. Replay rows contain delta in milliseconds, logical x and y, mouse
 button and SDL scancode. The expected trace gives the frame, screen, score,
 shells, hits, elapsed time, first bird x and y, reloads and live arena bytes.
+
+
+The settings replay reports master and music percentages, music mute,
+reduced ambience, reduced motion, completed areas, encoded menu gain and
+retained bytes. The restore replay runs in a new process using the same
+fresh scratch directory and compares the rendered images byte for byte.

@@ -1,0 +1,148 @@
+mncs 0.13;
+module desktop.mixer;
+use engine.platform.surface as ui;
+
+// Seven base-128 digits. Zero inherits the original bus default, 1..51
+// encode 0..100 percent in two-point steps, bit 6 independently mutes.
+// The two high bits reduce ambience and motion. Old saves decode to zero.
+fn unit(bus: i32) -> (result: i64) {
+    if bus == 0 { return 1; }
+    if bus == 1 { return 128; }
+    if bus == 2 { return 16384; }
+    if bus == 3 { return 2097152; }
+    if bus == 4 { return 268435456; }
+    if bus == 5 { return 34359738368; }
+    return 4398046511104;
+}
+fn default_gain(bus: i32) -> (result: i64) {
+    if bus == 0 { return 65; }
+    if bus == 1 { return 55; }
+    if bus == 2 { return 72; }
+    if bus == 3 { return 60; }
+    if bus == 4 { return 68; }
+    if bus == 5 { return 62; }
+    return 50;
+}
+fn level(bits: i64, bus: i32) -> (result: i64) {
+    let stored: i64 = (bits / unit(bus)) & 63;
+    return select((stored == 0) || (stored > 51),default_gain(bus),(stored -| 1) *% 2);
+}
+fn muted(bits: i64, bus: i32) -> (result: bool) { return (bits & (unit(bus) *% 64)) != 0; }
+fn motion(bits: i64) -> (result: bool) { return (bits & 1125899906842624) != 0; }
+fn quiet(bits: i64) -> (result: bool) { return (bits & 562949953421312) != 0; }
+fn gain(bits: i64, bus: i32) -> (result: f64) {
+    if muted(bits,0) || muted(bits,bus) { return 0.0; }
+    let scale: f64 = select((bus == 3) && quiet(bits),0.45,1.0);
+    return scale * (level(bits,0) as f64) * (level(bits,bus) as f64) / 10000.0;
+}
+fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
+    if ui.inside(x,y,230.0,530.0,400.0,50.0) { return bits ^ 562949953421312; }
+    if ui.inside(x,y,650.0,530.0,400.0,50.0) { return bits ^ 1125899906842624; }
+    if !ui.inside(x,y,450.0,146.0,620.0,364.0) { return bits; }
+    let bus: i32 = ((y - 146.0) / 52.0) as i32;
+    let place: i64 = unit(bus);
+    if x >= 946.0 { return bits ^ (place *% 64); }
+    if x > 850.0 { return bits; }
+    let digit: i64 = (((x - 450.0) / 8.0 + 0.5) as i64) +| 1;
+    return bits +% ((digit -| ((bits / place) & 63)) *% place);
+}
+fn panel(bits: i64, i: i32) -> (result: ui.Paint) {
+    if i == 0 { return ui.image(1,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(170.0,42.0,940.0,632.0,338377210); }
+    if i == 2 { return ui.text(450,0.0,76.0,1280.0,35.0,4294237439); }
+    if i < 45 {
+        let bus: i32 = (i -| 3) / 6;
+        let col: i32 = (i -| 3) % 6;
+        let y: f64 = 146.0 + (bus as f64) * 52.0;
+        let v: i64 = level(bits,bus);
+        let off: bool = muted(bits,bus);
+        if col == 0 { return ui.text(451 +| bus,230.0,y + 10.0,0.0,21.0,4294237439); }
+        if col == 1 { return ui.fill(450.0,y + 20.0,400.0,10.0,1432511999); }
+        if col == 2 { return ui.fill(450.0,y + 20.0,(v as f64) * 4.0,10.0,select(off,2831997695,4289800703)); }
+        if col == 3 { return ui.number(v,855.0,y + 10.0,80.0,21.0,4294237439); }
+        if col == 4 { return ui.fill(946.0,y + 4.0,124.0,40.0,select(off,4289800703,1432511999)); }
+        return ui.text(select(off,459,458),946.0,y + 12.0,124.0,18.0,select(off,338377215,4294237439));
+    }
+    if i == 45 { return ui.fill(230.0,530.0,400.0,50.0,select(quiet(bits),4289800703,1432511999)); }
+    if i == 46 { return ui.fill(650.0,530.0,400.0,50.0,select(motion(bits),4289800703,1432511999)); }
+    if i == 47 { return ui.text(select(quiet(bits),461,460),230.0,542.0,400.0,20.0,select(quiet(bits),338377215,4294237439)); }
+    if i == 48 { return ui.text(select(motion(bits),463,462),650.0,542.0,400.0,20.0,select(motion(bits),338377215,4294237439)); }
+    if i == 49 { return ui.text(464,0.0,610.0,1280.0,21.0,4289800703); }
+    return ui.end();
+}
+fn play(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
+    if !enabled { return ui.audio(id,channel,0.0); }
+    if id == 400 { return ui.audio(id,channel,gain(bits,6) * 0.42); } // ui-nav
+    if id == 401 { return ui.audio(id,channel,gain(bits,6) * 0.48); } // ui-mechanical
+    if id == 402 { return ui.audio(id,channel,gain(bits,2) * 0.9); } // weapon-shot
+    if id == 403 { return ui.audio(id,channel,gain(bits,2) * 0.72); } // weapon-reload
+    if id == 404 { return ui.audio(id,channel,gain(bits,2) * 0.62); } // weapon-empty
+    if id == 405 { return ui.audio(id,channel,gain(bits,2) * 0.48); } // feedback-hit
+    if id == 406 { return ui.audio(id,channel,gain(bits,2) * 0.3); } // feedback-miss
+    if id == 407 { return ui.audio(id,channel,gain(bits,6) * 0.72); } // feedback-protected
+    if id == 408 { return ui.audio(id,channel,gain(bits,4) * 0.38); } // wing-small
+    if id == 409 { return ui.audio(id,channel,gain(bits,4) * 0.46); } // wing-medium
+    if id == 410 { return ui.audio(id,channel,gain(bits,4) * 0.54); } // wing-large
+    if id == 411 { return ui.audio(id,channel,gain(bits,2) * 0.5); } // water-takeoff
+    if id == 412 { return ui.audio(id,channel,gain(bits,2) * 0.42); } // water-land
+    if id == 413 { return ui.audio(id,channel,gain(bits,2) * 0.45); } // ground-flush
+    if id == 414 { return ui.audio(id,channel,gain(bits,2) * 0.3); } // ground-land
+    if id == 415 { return ui.audio(id,channel,gain(bits,3) * 0.4); } // vegetation-rustle
+    if id == 416 { return ui.audio(id,channel,gain(bits,3) * 0.32); } // rain-detail
+    if id == 417 { return ui.audio(id,channel,gain(bits,4) * 0.4); } // call-duck-dabbler
+    if id == 418 { return ui.audio(id,channel,gain(bits,4) * 0.35); } // call-duck-diver
+    if id == 419 { return ui.audio(id,channel,gain(bits,4) * 0.38); } // call-sea-duck
+    if id == 420 { return ui.audio(id,channel,gain(bits,4) * 0.48); } // call-goose-group
+    if id == 421 { return ui.audio(id,channel,gain(bits,4) * 0.5); } // call-crane
+    if id == 422 { return ui.audio(id,channel,gain(bits,4) * 0.38); } // call-grouse
+    if id == 423 { return ui.audio(id,channel,gain(bits,4) * 0.36); } // call-ptarmigan
+    if id == 424 { return ui.audio(id,channel,gain(bits,5) * 0.34); } // dog-sniff
+    if id == 425 { return ui.audio(id,channel,gain(bits,5) * 0.55); } // dog-bark
+    if id == 426 { return ui.audio(id,channel,gain(bits,5) * 0.3); } // dog-pant
+    if id == 427 { return ui.audio(id,channel,gain(bits,5) * 0.28); } // dog-movement
+    if id == 428 { return ui.audio(id,channel,gain(bits,5) * 0.48); } // dog-celebrate
+    if id == 429 { return ui.audio(id,channel,gain(bits,3) * 0.24); } // ambience-wind
+    if id == 430 { return ui.audio(id,channel,gain(bits,3) * 0.25); } // ambience-rain
+    if id == 431 { return ui.audio(id,channel,gain(bits,3) * 0.3); } // ambience-surf
+    if id == 432 { return ui.audio(id,channel,gain(bits,3) * 0.28); } // ambience-river
+    if id == 433 { return ui.audio(id,channel,gain(bits,3) * 0.2); } // ambience-tundra
+    if id == 434 { return ui.audio(id,channel,gain(bits,3) * 0.2); } // ambience-forest
+    if id == 435 { return ui.audio(id,channel,gain(bits,3) * 0.22); } // ambience-marsh
+    if id == 436 { return ui.audio(id,channel,gain(bits,3) * 0.18); } // ambience-snow
+    if id == 437 { return ui.audio(id,channel,gain(bits,1) * 0.3); } // music-menu
+    if id == 438 { return ui.audio(id,channel,gain(bits,1) * 0.28); } // music-briefing
+    if id == 439 { return ui.audio(id,channel,gain(bits,1) * 0.27); } // music-hunt
+    if id == 440 { return ui.audio(id,channel,gain(bits,1) * 0.34); } // music-final
+    if id == 441 { return ui.audio(id,channel,gain(bits,1) * 0.32); } // music-results
+    return ui.skip();
+}
+fn ambience(area: i32, first: bool) -> (result: i32) {
+    if area == 0 { return select(first,435,429); }
+    if area == 1 { return select(first,431,429); }
+    if area == 2 { return select(first,432,435); }
+    if area == 3 { return select(first,433,429); }
+    if area == 4 { return select(first,434,429); }
+    if area == 5 { return select(first,436,429); }
+    if area == 6 { return select(first,431,430); }
+    if area == 7 { return select(first,434,430); }
+    if area == 8 { return select(first,433,429); }
+    if area == 9 { return select(first,429,436); }
+    if area == 10 { return select(first,436,434); }
+    if area == 11 { return select(first,432,434); }
+    return 429;
+}
+
+fn wing(id: i32) -> (result: i32) {
+    if (id >= 8) && (id <= 12) { return 410; }
+    if (id < 4) || ((id == 13) || (id == 14)) { return 409; }
+    return 408;
+}
+fn call_id(id: i32) -> (result: i32) {
+    if (id == 4) || (id == 7) { return 418; }
+    if (id == 5) || ((id == 6) || (id == 15)) { return 419; }
+    if (id >= 8) && (id <= 11) { return 420; }
+    if id == 12 { return 421; }
+    if id == 13 { return 422; }
+    if id == 14 { return 423; }
+    return 417;
+}

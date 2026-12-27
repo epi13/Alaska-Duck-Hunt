@@ -329,3 +329,16 @@ Last updated: 2026-12-26
 - Three engine surface tests and nine desktop tests passed. Replayed Classic,
   all modes and guided events from the extracted Linux package and rendered
   all twelve areas through Custom Hunt.
+
+## Native audio and motion settings (2026-12-26)
+
+- Ported the seven mixer buses, default gains, per-channel mute, reduced
+  ambience and motion controls. Preferences use previously unused checkpoint
+  bits. The low twelve campaign bits remain compatible with old saves.
+- Routed existing game music, regional ambience, shot feedback, reloads,
+  calls and guided cues through engine surface audio commands. The native
+  package contains all 42 original Ogg files byte-for-byte. Spatialization,
+  voice overlap, some events and physical listening checks remain open.
+- Four surface tests and eleven desktop tests passed. Five SDL replays
+  matched from the extracted package, including two processes sharing a
+  temporary save and producing identical settings images with dummy drivers.

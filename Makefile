@@ -40,6 +40,13 @@ native-check: native
 	$(BUILD)/alaska native/resources.txt native/guided.events $(BUILD)/guided.bmp >$(BUILD)/guided.trace
 	diff -u native/guided.expected $(BUILD)/guided.trace
 
+	@set -e; scratch=$$(mktemp -d $(BUILD)/profile.XXXXXXXX); \
+	for name in settings restored; do \
+		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$scratch" >$(BUILD)/$$name.trace; \
+		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
+	done; \
+	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp
+
 .PHONY: native-package
 native-package: native-check
 	mkdir -p $(BUILD)/Alaska-Duck-Hunt
