@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.water as water;
 use mncs.std.clock.v1 as calendar;
 use desktop.pool as pool;
 use desktop.encounter as huntdog;
@@ -400,12 +401,17 @@ fn sky(weather: i32, clock: f64, index: i32) -> (result: ui.Paint) {
     return ui.fill(x as f64,y as f64,select(wind,31.0,select(rain,1.0,3.0)),
         select(wind,1.0,select(rain,12.0,3.0)),select(wind,4294967136,4294967210));
 }
-fn scene(s: App, slot: i32) -> (result: ui.Paint) {
+fn scene(s: App, layer: i32) -> (result: ui.Paint) {
     let weather: i32 = s.choice.weather;
     let count: i32 = select(weather == 0,0,select(weather == 3,1,select(weather == 4,22,116)));
     let area: i32 = s.choice.area;
     let guided: bool = s.choice.mode == 0;
-    if slot == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
+    if layer == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
+    if layer <= 68 {
+        let seed: i64 = select(s.choice.mode == 7,opts.daily(s.choice.date),s.seed);
+        return water.draw(area,weather,seed,select(mix.motion(s.audio),0.0,s.clock / 1000.0),layer -| 1);
+    }
+    let slot: i32 = layer -| 68;
     let limit: i32 = 12 *% 24 +| 60;
     if slot <= limit {
         let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);

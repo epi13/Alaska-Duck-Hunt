@@ -737,3 +737,16 @@ Last updated: 2026-12-26
   make check, native-package, 17 extracted replays and 81 asset checks.
   Simulated leap-day midnight through the packaged live SDL loop and
   verified the Daily briefing date changed. Invalid replay dates failed.
+
+### Regional water rendering
+
+- Ported pond, tide, current and surf reflections to native MNCS using the
+  ten wet maps' polygon pairs, painted horizons, light and wind. The two
+  dry maps skip these strokes. Reduced motion holds the surface at time zero.
+- The renderer uses horizontal runs, a polynomial fade approximation and
+  shoreline checks at both endpoints and the midpoint. Fine diagonal slopes
+  and exact browser clipping remain visual differences.
+- Passed make check and native-package, all 17 extracted replays and image
+  comparisons, dummy SDL startup and 81 byte-for-byte asset checks. The
+  Classic 800 ms before/after trace was identical, with pixel changes
+  confined to rows 430 through 526.

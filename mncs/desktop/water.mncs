@@ -1,0 +1,72 @@
+mncs 0.13;
+module desktop.water;
+use desktop.regions as regions;
+use desktop.weather as air;
+use hunt.flock as flock;
+use engine.math.picking as pick;
+use engine.platform.surface as ui;
+
+// First of two water polygons, horizon in plate pixels and regional light.
+record Lake { key: i32, horizon: f64, light: f64, softness: f64, sheen: i64, kind: i32 }
+record Wave { dx: f64, dy: f64, pace: f64, count: i32, span: f64, tint: i64, alpha: f64 }
+fn lake(area: i32) -> (result: Lake) {
+    if area == 0 { return Lake { key: 0, horizon: 474.0, light: 0.46, softness: 0.36, sheen: 16111781, kind: 0 }; }
+    if area == 1 { return Lake { key: 8, horizon: 379.0, light: 0.76, softness: 0.44, sheen: 15787721, kind: 1 }; }
+    if area == 2 { return Lake { key: 14, horizon: 399.0, light: 0.26, softness: 0.47, sheen: 13428963, kind: 2 }; }
+    if area == 3 { return Lake { key: 22, horizon: 397.0, light: 0.55, softness: 0.54, sheen: 14214850, kind: 1 }; }
+    if area == 4 { return Lake { key: 30, horizon: 365.0, light: 0.39, softness: 0.35, sheen: 14992538, kind: 2 }; }
+    if area == 5 { return Lake { key: 39, horizon: 385.0, light: 0.78, softness: 0.54, sheen: 14214389, kind: 0 }; }
+    if area == 6 { return Lake { key: 48, horizon: 413.0, light: 0.21, softness: 0.55, sheen: 14346484, kind: 3 }; }
+    if area == 7 { return Lake { key: 55, horizon: 406.0, light: 0.33, softness: 0.48, sheen: 13361899, kind: 1 }; }
+    if area == 8 { return Lake { key: 63, horizon: 395.0, light: 0.39, softness: 0.41, sheen: 13491690, kind: 0 }; }
+    if area == 11 { return Lake { key: 80, horizon: 372.0, light: 0.77, softness: 0.37, sheen: 16368262, kind: 2 }; }
+    return Lake { key: 0, horizon: 0.0, light: 0.0, softness: 1.0, sheen: 0, kind: 4 };
+}
+fn wave(kind: i32) -> (result: Wave) {
+    if kind == 0 { return Wave { dx: 0.021, dy: 0.004, pace: 0.19, count: 24, span: 0.026, tint: 13231591, alpha: 0.27 }; }
+    if kind == 1 { return Wave { dx: 0.047, dy: 0.015, pace: 0.27, count: 29, span: 0.047, tint: 13491931, alpha: 0.31 }; }
+    if kind == 2 { return Wave { dx: 0.128, dy: 0.008, pace: 0.48, count: 34, span: 0.045, tint: 12181210, alpha: 0.34 }; }
+    if kind == 3 { return Wave { dx: 0.024, dy: 0.031, pace: 0.44, count: 32, span: 0.078, tint: 14742770, alpha: 0.54 }; }
+    return Wave { dx: 0.0, dy: 0.0, pace: 0.0, count: 0, span: 0.0, tint: 0, alpha: 0.0 };
+}
+
+// Each ripple has a base stroke and a narrower reflection. Keep the
+// random stream independent of flock spawning and the simulation clock.
+fn draw(area: i32, weather: i32, seed: i64, seconds: f64, slot: i32) -> (result: ui.Paint) {
+    let l: Lake = lake(area);
+    let w: Wave = wave(l.kind);
+    let i: i32 = slot / 2;
+    if (slot < 0) || (i >= w.count) { return ui.skip(); }
+    let key: i32 = l.key +| (i % 2);
+    let start: i64 = 17000 +% (i as i64) *% 132;
+    let p: pick.Projection = regions.sample(area,key,seed,start);
+    if p.distance2 != 0.0 { return ui.skip(); }
+    let rate: f64 = 0.57 + flock.draw(seed,start +% 129) * 0.77;
+    let t: f64 = flock.draw(seed,start +% 128) + seconds * w.pace * rate;
+    let u: f64 = t - ((t as i64) as f64);
+    let gust: f64 = air.wind(area,weather,seed,p.x,p.y,seconds);
+    let breeze: air.Breeze = air.regional(area);
+    let direction: f64 = select(l.kind == 2,0.0 - 1.0,breeze.direction);
+    let x: f64 = p.x + direction * (u - 0.5) * w.dx + gust * 0.004;
+    let y: f64 = p.y + (u - 0.5) * w.dy;
+    let depth: f64 = (y - l.horizon / 720.0) / 0.19;
+    let near: f64 = select(depth < 0.0,0.0,select(depth > 1.0,1.0,depth));
+    let span: f64 = (0.009 + flock.draw(seed,start +% 130) * w.span) * (0.64 + u * 0.58) * (0.44 + 0.74 * near);
+    let glint: bool = (slot % 2) == 1;
+    let foam: bool = l.kind == 3;
+    let offset: f64 = (x - l.light) / (l.softness * (0.23 + near * 0.45));
+    let shine: f64 = air.decay(offset * offset);
+    if glint && ((!foam) && (shine <= 0.16)) { return ui.skip(); }
+    let left: f64 = x + select(glint,0.17 * span,0.0);
+    let right: f64 = x + select(glint,0.86 * span,span);
+    let line: f64 = y + select(glint,0.0027,0.0);
+    let a: pick.Projection = regions.project(key,left,line);
+    let b: pick.Projection = regions.project(key,right,line);
+    let mid: pick.Projection = regions.project(key,(left + right) * 0.5,line);
+    if ((a.distance2 + b.distance2) + mid.distance2) != 0.0 { return ui.skip(); }
+    let wavelet: f64 = sin(3.141592653589793 * u);
+    let fade: f64 = wavelet * (0.4 + 0.6 * wavelet);
+    let alpha: f64 = select(glint,select(foam,0.18 + 0.21 * near,0.39 * shine),w.alpha * (0.72 + near * 0.28));
+    let color: i64 = select(glint,l.sheen,w.tint) *% 256 +| ((alpha * fade * 255.0) as i64);
+    return ui.fill(left * 1280.0,line * 720.0,(right - left) * 1280.0,select(glint,select(foam,1.5,0.95),0.85 + near),color);
+}

@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.water as water;
 use desktop.reticle as sight;
 use desktop.app as app;
 use desktop.weather as air;
@@ -682,4 +683,13 @@ test daily_calendar() -> (result: TestResult) {
     let century: bool = (!app.valid_date(21000229)) && app.valid_date(24000229);
     let bounds: bool = (app.utc_date(0 - 1) == 0) && (app.utc_date(253402300800) == 0);
     return from_assertion(equals_bool(true,midnight && (century && bounds),422));
+}
+
+test regional_ripples() -> (result: TestResult) {
+    let pond: ui.Paint = water.draw(0,0,17,0.0,0);
+    let later: ui.Paint = water.draw(0,0,17,0.25,0);
+    let dry: ui.Paint = water.draw(9,0,17,0.0,0);
+    let end: ui.Paint = water.draw(0,0,17,0.0,48);
+    let moves: bool = (pond.width > 0.0) && ((later.width > 0.0) && (pond.x != later.x));
+    return from_assertion(equals_bool(true,moves && ((dry.width == 0.0) && (end.width == 0.0)),423));
 }
