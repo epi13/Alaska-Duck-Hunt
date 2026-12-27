@@ -19,6 +19,9 @@ Run `make check` with the sibling dependencies described in
   Settings, restored, records and history share a fresh scratch profile
   and compare both state traces and final pixels across processes. A second
   profile verifies migration from the original eight-byte checkpoint.
+  Mission and journal migrate a 128-byte profile, preserving settings and
+  recording a C without unlocking Cook Inlet. Clear and unlocked replace
+  that grade with an S, then reload and compare the journal pixels.
 - `make native-package` verifies inputs and replays before creating a fresh
   Linux archive. Extract it outside the checkout and launch the executable
   from another directory to check resource discovery.

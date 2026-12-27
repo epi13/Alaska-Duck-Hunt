@@ -46,7 +46,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=28 -DMNCS_PREVIOUS_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native
@@ -68,7 +68,7 @@ native-check: native
 	done; \
 	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp; \
 	cmp $(BUILD)/records.bmp $(BUILD)/history.bmp; \
-	test "$$(wc -c <"$$scratch/replay-checkpoint.bin")" = 128; \
+	test "$$(wc -c <"$$scratch/replay-checkpoint.bin")" = 224; \
 	legacy=$$(mktemp -d $(BUILD)/legacy.XXXXXXXX); \
 	head -c 8 "$$scratch/replay-checkpoint.bin" >"$$legacy/replay-checkpoint.bin"; \
 	$(BUILD)/alaska native/resources.txt native/restored.events $(BUILD)/legacy.bmp "$$legacy" >$(BUILD)/legacy.trace; \
@@ -76,7 +76,20 @@ native-check: native
 	cmp $(BUILD)/settings.bmp $(BUILD)/legacy.bmp; \
 	$(BUILD)/alaska native/resources.txt native/records.events $(BUILD)/migrated.bmp "$$legacy" >$(BUILD)/migrated.trace; \
 	diff -u native/records.expected $(BUILD)/migrated.trace; \
-	cmp "$$legacy/replay-checkpoint.bin" "$$scratch/replay-checkpoint.bin"
+	cmp "$$legacy/replay-checkpoint.bin" "$$scratch/replay-checkpoint.bin"; \
+	head -c 128 "$$scratch/replay-checkpoint.bin" >"$$legacy/replay-checkpoint.bin"; \
+	for name in mission journal; do \
+		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$legacy" >$(BUILD)/$$name.trace; \
+		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
+	done; \
+	cmp $(BUILD)/mission.bmp $(BUILD)/journal.bmp; \
+	cmp -n 8 "$$legacy/replay-checkpoint.bin" "$$scratch/replay-checkpoint.bin"; \
+	test "$$(wc -c <"$$legacy/replay-checkpoint.bin")" = 224; \
+	for name in clear unlocked; do \
+		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$legacy" >$(BUILD)/$$name.trace; \
+		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
+	done; \
+	cmp $(BUILD)/clear.bmp $(BUILD)/unlocked.bmp
 
 .PHONY: native-package
 native-package: verify-inputs native-check

@@ -534,3 +534,21 @@
 768 Shots fired
 769 Misses
 770 Species logged
+771 C   /   Campaign
+772 Campaign records
+773 Habitat
+774 Status
+775 Grade
+776 Score
+777 Hits
+778 Aim %
+779 ID %
+780 Protected
+781 Seconds
+782 Cleared
+783 Open
+801 C
+802 B
+803 A
+804 S
+788 Grade

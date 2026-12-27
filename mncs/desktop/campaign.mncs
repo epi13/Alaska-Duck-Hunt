@@ -1,0 +1,103 @@
+mncs 0.13;
+module desktop.campaign;
+use hunt.rules as rules;
+use hunt.session as session;
+use desktop.catalog as book;
+use engine.platform.surface as ui;
+
+// One nonnegative checkpoint word per mission. Zero denotes no attempt.
+// The 24-bit score, 7-bit counts and 8-bit seconds exceed Campaign's
+// ammunition and duration limits. Grades occupy the high three bits.
+record Journal {
+    matsu: i64, cook: i64, copper: i64, yk: i64, interior: i64, arctic: i64,
+    aleutian: i64, southeast: i64, tundra: i64, alpine: i64, willow: i64, river: i64
+}
+fn empty() -> (result: Journal) {
+    return Journal { matsu: 0, cook: 0, copper: 0, yk: 0, interior: 0, arctic: 0,
+        aleutian: 0, southeast: 0, tundra: 0, alpine: 0, willow: 0, river: 0 };
+}
+fn get(j: Journal, area: i32) -> (result: i64) {
+    if area == 0 { return j.matsu; }
+    if area == 1 { return j.cook; }
+    if area == 2 { return j.copper; }
+    if area == 3 { return j.yk; }
+    if area == 4 { return j.interior; }
+    if area == 5 { return j.arctic; }
+    if area == 6 { return j.aleutian; }
+    if area == 7 { return j.southeast; }
+    if area == 8 { return j.tundra; }
+    if area == 9 { return j.alpine; }
+    if area == 10 { return j.willow; }
+    return select(area == 11,j.river,0);
+}
+fn grade(area: i32, summary: session.Summary, protected: i32) -> (result: i32) {
+    let goal: book.Goal = book.mission(area);
+    return match rules.rating(summary.score as f64,goal.score,summary.accuracy as f64,goal.accuracy,protected as f64) {
+        C => 1, B => 2, A => 3, S => 4,
+    };
+}
+fn encode(area: i32, r: session.Round, f: session.Summary) -> (result: i64) {
+    let rank: i64 = grade(area,f,r.protected_hits) as i64;
+    return (rank << 60) | ((f.elapsed & 255) << 52) | (((r.protected_hits as i64) & 127) << 45) |
+        ((f.identification & 127) << 38) | (((r.hits as i64) & 127) << 31) |
+        ((f.accuracy & 127) << 24) | (f.score & 16777215);
+}
+fn rank(value: i64) -> (result: i32) { return (value >> 60) as i32; }
+fn score(value: i64) -> (result: i64) { return value & 16777215; }
+fn accuracy(value: i64) -> (result: i64) { return (value >> 24) & 127; }
+fn hits(value: i64) -> (result: i64) { return (value >> 31) & 127; }
+fn identification(value: i64) -> (result: i64) { return (value >> 38) & 127; }
+fn protected_hits(value: i64) -> (result: i64) { return (value >> 45) & 127; }
+fn seconds(value: i64) -> (result: i64) { return (value >> 52) & 255; }
+fn put(j: Journal, area: i32, v: i64) -> (result: Journal) {
+    if (rank(v) < 1) || (rank(v) > 4) { return j; }
+    if (accuracy(v) > 100) || (identification(v) > 100) { return j; }
+    return Journal { matsu: select(area == 0,v,j.matsu), cook: select(area == 1,v,j.cook),
+        copper: select(area == 2,v,j.copper), yk: select(area == 3,v,j.yk),
+        interior: select(area == 4,v,j.interior), arctic: select(area == 5,v,j.arctic),
+        aleutian: select(area == 6,v,j.aleutian), southeast: select(area == 7,v,j.southeast),
+        tundra: select(area == 8,v,j.tundra), alpine: select(area == 9,v,j.alpine),
+        willow: select(area == 10,v,j.willow), river: select(area == 11,v,j.river) };
+}
+fn consider(j: Journal, area: i32, completed: i32, r: session.Round, f: session.Summary) -> (result: Journal) {
+    if (rules.unlocked(completed,0,4095) & book.flag(area)) == 0 { return j; }
+    let old: i64 = get(j,area);
+    let value: i64 = encode(area,r,f);
+    if rules.better(rank(value),f.score as f64,rank(old),score(old) as f64) { return put(j,area,value); }
+    return j;
+}
+fn panel(j: Journal, completed: i32, i: i32) -> (result: ui.Paint) {
+    let amber: i64 = 4289800703;
+    let muted: i64 = 2831997695;
+    let white: i64 = 4294237439;
+    if i == 0 { return ui.image(1,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(55.0,30.0,1170.0,660.0,338377215); }
+    if i == 2 { return ui.fill(55.0,30.0,1170.0,5.0,amber); }
+    if i == 3 { return ui.text(772,55.0,52.0,1170.0,35.0,white); }
+    if i < 13 {
+        let col: i32 = i -| 4;
+        if col == 0 { return ui.text(773,75.0,114.0,322.0,16.0,amber); }
+        return ui.text(773 +| col,397.0 + ((col -| 1) as f64) * 100.0,114.0,100.0,16.0,amber);
+    }
+    if i < 133 {
+        let row: i32 = (i -| 13) / 10;
+        let part: i32 = (i -| 13) % 10;
+        let y: f64 = 148.0 + (row as f64) * 37.0;
+        let bit: i32 = book.flag(row);
+        let done: bool = (completed & bit) != 0;
+        let open: bool = (rules.unlocked(completed,0,4095) & bit) != 0;
+        let v: i64 = get(j,row);
+        if part == 0 { return ui.fill(75.0,y - 4.0,1122.0,33.0,select((row % 2) == 0,4294967054,4294967045)); }
+        if part == 1 { return ui.text(70 +| row,75.0,y,322.0,17.0,select(open,white,muted)); }
+        let x: f64 = 397.0 + ((part -| 2) as f64) * 100.0;
+        if part == 2 { return ui.text(select(done,782,select(open,783,200)),x,y,100.0,16.0,select(done,amber,muted)); }
+        if v == 0 { return ui.skip(); }
+        if part == 3 { return ui.text(800 +| rank(v),x,y,100.0,18.0,amber); }
+        let value: i64 = select(part == 4,score(v),select(part == 5,hits(v),select(part == 6,accuracy(v),
+            select(part == 7,identification(v),select(part == 8,protected_hits(v),seconds(v))))));
+        return ui.number(value,x,y,100.0,17.0,white);
+    }
+    if i == 133 { return ui.fill(490.0,610.0,300.0,54.0,amber); }
+    if i == 134 { return ui.text(474,490.0,623.0,300.0,22.0,338377215); }
+    return ui.end();
+}

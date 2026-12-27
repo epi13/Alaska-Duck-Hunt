@@ -3,6 +3,8 @@ module desktop.tests;
 use desktop.app as app;
 use desktop.atlas as atlas;
 use desktop.records as history;
+use desktop.campaign as campaign;
+use hunt.session as session;
 use desktop.flight as flight;
 use hunt.birds as birds;
 use desktop.catalog as book;
@@ -322,4 +324,33 @@ test overlapping_audio() -> (result: TestResult) {
     let bird: bool = (wing.sw == 5) && ((water.sw == 4) && (bark.sw == 2));
     let fixed: bool = (mix.capacity(421) == 1) && ((mix.capacity(416) == 3) && (song.sw == 0));
     return from_assertion(equals_bool(true,bird && fixed,328));
+}
+
+test campaign_ranking() -> (result: TestResult) {
+    let round: session.Round = session.restore(0,2,5,4,3,1,0,0,950);
+    let high: session.Summary = session.Summary { score: 1100, accuracy: 40, identification: 90, elapsed: 74 };
+    let top: session.Summary = session.Summary { score: 950, accuracy: 80, identification: 100, elapsed: 75 };
+    let b: campaign.Journal = campaign.consider(campaign.empty(),0,0,round,high);
+    let s: campaign.Journal = campaign.consider(b,0,0,round,top);
+    let keep: campaign.Journal = campaign.consider(s,0,0,round,high);
+    let v: i64 = campaign.get(keep,0);
+    let grade: bool = (campaign.rank(v) == 4) && (campaign.score(v) == 950);
+    let metrics: bool = (campaign.hits(v) == 4) && ((campaign.accuracy(v) == 80) && (campaign.identification(v) == 100));
+    let same: bool = (v == campaign.get(s,0)) && (campaign.seconds(v) == 75);
+    return from_assertion(equals_bool(true,grade && (metrics && same),329));
+}
+
+test campaign_access() -> (result: TestResult) {
+    let r: session.Round = session.restore(0,2,5,1,1,3,1,0,200);
+    let low: session.Summary = session.Summary { score: 200, accuracy: 20, identification: 50, elapsed: 95 };
+    let high: session.Summary = session.Summary { score: 300, accuracy: 20, identification: 50, elapsed: 93 };
+    let locked: campaign.Journal = campaign.consider(campaign.empty(),11,0,r,low);
+    let first: campaign.Journal = campaign.consider(locked,11,2047,r,low);
+    let later: campaign.Journal = campaign.consider(first,11,2047,r,high);
+    let v: i64 = campaign.get(later,11);
+    let saved: app.App = app.restore_word(app.start(17),27,v);
+    let guard: bool = (campaign.get(locked,11) == 0) && (campaign.rank(v) == 1);
+    let updated: bool = (campaign.score(v) == 300) && (campaign.protected_hits(v) == 1);
+    let restore: bool = (app.save_word(saved,27) == v) && (app.save_word(saved,16) == 0);
+    return from_assertion(equals_bool(true,guard && (updated && restore),330));
 }

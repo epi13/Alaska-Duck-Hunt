@@ -18,7 +18,7 @@ The default sibling paths and Make overrides are
 | BUILD | build/native |
 
 The current consumer was checked with engine d5fe2b6, stdlib 177e138 and
-platform fb234cf. SDK supplies the include directory. SDL_LIBS can override
+platform 54f06dd. SDK supplies the include directory. SDL_LIBS can override
 the Linux linker flags. TESTLIB is only needed for the MNCS test suites.
 
 ```sh

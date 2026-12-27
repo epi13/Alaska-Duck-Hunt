@@ -19,7 +19,11 @@ Press P or click Records on the title screen for lifetime totals, best
 accuracy and high scores for all nine modes. A valid hit logs the species
 immediately. Completed hunts update totals once at results. Leaving from
 pause keeps the species log without adding an unfinished hunt. The
-128-byte checkpoint accepts old eight-byte mixer and Campaign saves.
+224-byte checkpoint accepts both eight-byte and 128-byte saves.
+
+Press C from Records to see Campaign results by habitat. Each location
+keeps the highest grade, breaking ties by score. Failed attempts can earn
+a grade. Only meeting the mission goals unlocks the next habitat.
 Use the updated SDL3 provider with extended checkpoint support.
 
 Press G on the title screen for the field guide. Use the left and right

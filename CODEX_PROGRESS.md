@@ -503,3 +503,15 @@ Last updated: 2026-12-26
   package replays passed and all 81 packaged media files matched.
   Replacement currently clears the selected stream immediately. The
   18 ms fade and removal of the C adapter remain outstanding.
+
+## Campaign records and save migration (2026-12-26)
+
+- Press P then C to inspect the best attempt for each habitat. Grade takes
+  priority over score. The mission goals still control access independently.
+- Platform 54f06dd accepts the previous 128-byte profile as well as the
+  original eight-byte save. The 224-byte profile adds twelve result words.
+  Eight malformed sizes were rejected without modifying the files.
+- Both native suites passed. All 13 extracted package replays passed,
+  including a failed Mat-Su hunt followed by an S and Cook Inlet unlock.
+  Both journal screens matched after restart. All 81 runtime files matched
+  the consolidated asset tree byte for byte.
