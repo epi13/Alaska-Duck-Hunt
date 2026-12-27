@@ -20,12 +20,22 @@ and mncs-stdlib 177e138. Override their directories with MNCS_ENGINE and
 MNCS_STDLIB when the repositories are elsewhere.
 
 ```sh
-export MNCS_LANGUAGE=../mncs-language/target/release/mncs
+export MNCS_LANGUAGE="$(realpath ../mncs-language/target/release/mncs)"
 npm run compile:mncs
 "$MNCS_LANGUAGE" test mncs/tests.mncs --library mncs \
   --library ../mncs-engine/language/mncs --library ../mncs-stdlib/library \
   --library ../mncs-test/native --format text
 npm run check
+```
+
+To verify the libraries with the same executable, run these from the game
+directory. Pinning MNCS_BIN prevents pytest from selecting an older debug
+executable from a sibling checkout.
+
+```sh
+(cd ../mncs-engine && "$MNCS_LANGUAGE" test tests/motion.mncs \
+  --library language/mncs --library ../mncs-test/native --format text)
+(cd ../mncs-stdlib && MNCS_BIN="$MNCS_LANGUAGE" python -m pytest -q)
 ```
 
 The compile script stages only the imported source files in a temporary
@@ -39,7 +49,8 @@ review the generated diff together with the MNCS source changes.
 - `hunt.core` handles seeded generation primitives, launch, flight,
   formation offsets, heading, altitude correction and score multipliers.
 - `hunt.flock` plans leaders and members, including the order of random draws,
-  formation spacing, visual variation and biological variants. The browser
+  formation spacing, visual variation and biological variants. It proposes
+  landing slots on alternating flanks and tests projected clearance. The browser
   keeps the full counter for named forks and passes the low word to MNCS.
 - `hunt.setup` applies difficulty, weather and mode settings to authored
   content and checks custom hunt ranges.
@@ -49,14 +60,18 @@ review the generated diff together with the MNCS source changes.
   at most 256 binary64 values per view and carries the running sum or
   remainder across chunks. Reordering additions can change a seeded replay.
 - `hunt.birds` owns state transitions, placement, flush eligibility, targeting,
-  spawn cadence, landing decisions and behavior deadlines.
+  spawn cadence, landing decisions and behavior deadlines. It compares
+  direct and assisted hits by depth, keeping the first bird on ties.
   State and event order are part of the browser ABI. The fixture from
   7a0b0d6 exercises both reveal policies for every state and event pair.
 - `hunt.rules` evaluates round requirements, campaign grades and unlocks, weapon
   actions, shot percentages and the husky's flush motion.
 - `hunt.cover` owns encounter timing, readiness, visibility, group size and site weights.
-- `hunt.session` applies shots, reloads and end bonuses to immutable
-  round records. The adapter copies values through compiled accessors
+- `hunt.session` resolves a shot into a new round, the outcome, the award
+  or penalty and any reason to end the hunt. It also handles reloads and
+  computes final statistics and bonuses. The browser supplies observed
+  contacts, authored roles and mode settings and renders the returned notices.
+  The adapter copies values through compiled accessors
   before resetting the WebAssembly arena. Never retain a record address
   across calls or reset the arena while another record is being read.
 - The browser supplies binary64 sine and cosine. The compiler retains
@@ -64,7 +79,7 @@ review the generated diff together with the MNCS source changes.
   system's uninitialized timestamp before calling MNCS.
 - Phaser draws the game and dispatches input, animation and audio.
   TypeScript still coordinates spawning, habitat and campaign sequences,
-  scene updates, menus, persistence, and content. This is a staged port.
+  scene updates, menus, persistence, and content.
 
 ## Offline regression
 
@@ -85,7 +100,8 @@ leave the online game working while offline navigation fails.
 
 The comparison baseline is Alaska-Duck-Hunt commit 7a0b0d6. The test suite
 checks 2,048 flock sequences, 1,080 round configurations, 2,048 weighted
-choices and the following draw, plus every bird transition, placement outcome and campaign completion mask.
+choices and the following draw, and 1,024 shot transitions. It also checks
+every bird transition, placement outcome and campaign completion mask.
 A change to persisted location order or bird tag order requires checking the
 affected fixtures and save compatibility. The round stress test alternates
 125,000 shots with unlimited reloads to catch WebAssembly arena leaks.

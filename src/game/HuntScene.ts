@@ -1,6 +1,6 @@
-import { aimAxis, tick, type RoundState, startRound, recordShot, replenish, finalScore, weapon, percentage, exceeded } from '../core/hunt';
+import { aimAxis, tick, type RoundState, startRound, resolveShot, replenish, finishStats, weapon } from '../core/hunt';
 import Phaser from 'phaser';
-import { evaluateRound, type RoundConfig, type RoundResultStats } from '../core/modes/round-config';
+import { evaluateRound, type RoundConfig } from '../core/modes/round-config';
 import { SeededRandom } from '../core/rng';
 import { locations } from '../data/content';
 import { birdScoringBySpecies, scoreBird } from '../data/bird-scoring';
@@ -246,11 +246,12 @@ export class HuntScene extends Phaser.Scene {
     const bird = this.spawnSystem?.hitAt(x, y, this.config.assists.aimAssist ? 30 : 0);
     const scoredState = bird?.state;
     if (!bird || !scoredState || !bird.strike()) {
-      this.round = recordShot(this.round, 'miss', this.config.scoring.missPenalty);
+      const shot = resolveShot(this.round, this.config);
+      this.round = shot.state;
       this.events.emit('score-result', { result: 'miss', x, y, depth: 1, occlusion: 0 });
-      this.events.emit('notice', `MISS −${this.config.scoring.missPenalty}`);
+      this.events.emit('notice', `MISS −${shot.amount}`);
       this.emitHud();
-      this.checkEndlessFailure();
+      if (shot.end) this.finishRound(shot.end);
       return;
     }
     const scoring = birdScoringBySpecies.get(bird.plan.speciesId);
@@ -264,46 +265,28 @@ export class HuntScene extends Phaser.Scene {
     const role = this.config.spawnSpecies.find(
       ({ speciesId }) => speciesId === bird.plan.speciesId,
     )?.role;
-    if (scoring?.role === 'protected' || role === 'protected') {
-      this.round = recordShot(this.round, 'protected', this.config.scoring.protectedPenalty);
-      this.events.emit('score-result', {
-        result: 'protected',
-        x: bird.x,
-        y: bird.y,
-        depth: bird.sceneDepth,
-        occlusion: 0,
-      });
-      this.events.emit(
-        'notice',
-        `PROTECTED ${bird.plan.speciesId.toUpperCase()} — −${this.config.scoring.protectedPenalty}`,
-      );
-      this.feathers(bird.x, bird.y, 0xe86c5b);
-    } else if (!this.config.targetSpeciesIds.includes(bird.plan.speciesId)) {
-      this.round = recordShot(this.round, 'other', this.config.scoring.nonTargetPenalty);
-      this.events.emit('score-result', {
-        result: 'protected',
-        x: bird.x,
-        y: bird.y,
-        depth: bird.sceneDepth,
-        occlusion: 0,
-      });
-      this.events.emit(
-        'notice',
-        `NON-TARGET ${bird.plan.speciesId.toUpperCase()} — −${this.config.scoring.nonTargetPenalty}`,
-      );
-      this.feathers(bird.x, bird.y, 0xd6b46a);
-    } else {
-      const points = Math.round(result.points * this.config.scoring.targetMultiplier);
-      this.round = recordShot(this.round, 'target', points);
-      this.events.emit('score-result', {
-        result: 'hit',
-        x: bird.x,
-        y: bird.y,
-        depth: bird.sceneDepth,
-        occlusion: 0,
-      });
-      this.events.emit('notice', `${result.label ?? 'CLEAN HIT'} +${points}`);
+    const shot = resolveShot(this.round, this.config, {
+      protectedSpecies: scoring?.role === 'protected',
+      protectedRole: role === 'protected',
+      target: this.config.targetSpeciesIds.includes(bird.plan.speciesId),
+      points: result.points,
+    });
+    this.round = shot.state;
+    this.events.emit('score-result', {
+      result: shot.outcome === 'target' ? 'hit' : 'protected',
+      x: bird.x,
+      y: bird.y,
+      depth: bird.sceneDepth,
+      occlusion: 0,
+    });
+    if (shot.outcome === 'target') {
+      this.events.emit('notice', `${result.label ?? 'CLEAN HIT'} +${shot.amount}`);
       this.feathers(bird.x, bird.y, 0xf3d49a);
+    } else {
+      const protectedHit = shot.outcome === 'protected';
+      const label = protectedHit ? 'PROTECTED' : 'NON-TARGET';
+      this.events.emit('notice', `${label} ${bird.plan.speciesId.toUpperCase()} — −${shot.amount}`);
+      this.feathers(bird.x, bird.y, protectedHit ? 0xe86c5b : 0xd6b46a);
     }
     this.events.emit('bird-scored', {
       speciesId: bird.plan.speciesId,
@@ -312,13 +295,7 @@ export class HuntScene extends Phaser.Scene {
       ...result,
     });
     this.emitHud();
-    if (
-      this.config.objective.kind === 'hits' &&
-      this.config.mode === 'classic' &&
-      this.round.hits >= this.config.objective.target
-    )
-      this.finishRound('objective');
-    this.checkEndlessFailure();
+    if (shot.end) this.finishRound(shot.end);
   }
 
   fireAtAim() {
@@ -406,35 +383,11 @@ export class HuntScene extends Phaser.Scene {
     });
   }
 
-  private checkEndlessFailure() {
-    if (
-      this.config.endless &&
-      this.config.passRequirements.maxMistakes !== undefined &&
-      exceeded(this.round.misses, this.round.nonTargetHits, this.round.protectedHits, this.config.passRequirements.maxMistakes)
-    )
-      this.finishRound('mistakes');
-  }
-
   private finishRound(endReason: 'time' | 'objective' | 'mistakes' | 'ammunition') {
     if (this.ended) return;
     this.ended = true;
-    const accuracy = percentage(this.round.hits, this.round.shots);
-    const identified = this.round.hits + this.round.nonTargetHits + this.round.protectedHits;
-    const identificationAccuracy = percentage(this.round.hits, identified);
-    const score = finalScore(this.round, accuracy, this.config.passRequirements.minAccuracy,
-      this.config.scoring.accuracyBonus, endReason === 'objective',
-      Math.round(Math.max(0, this.timeLeft) * this.config.scoring.timeBonusPerSecond));
-    const stats: RoundResultStats = {
-      score,
-      hits: this.round.hits,
-      shots: this.round.shots,
-      accuracy,
-      identificationAccuracy,
-      protectedHits: this.round.protectedHits,
-      nonTargetHits: this.round.nonTargetHits,
-      misses: this.round.misses,
-      elapsedSeconds: Math.round(this.elapsedSeconds),
-    };
+    const stats = finishStats(this.round, this.config, endReason === 'objective',
+      this.timeLeft, this.elapsedSeconds);
     const evaluation = evaluateRound(this.config, stats);
     this.dogSystem?.celebrate();
     this.time.delayedCall(650, () =>

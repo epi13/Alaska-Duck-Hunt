@@ -160,3 +160,11 @@ fn spawn(now: f64, previous: f64, cadence: f64, scale: f64, guided: bool, count:
     if guided || (count >= cap) { return false; }
     return (now - previous) > (cadence / scale);
 }
+
+// Stable front-to-back selection without sorting or mutating the entity list.
+// A nearer assisted contact wins even if a deeper bird has a direct hit.
+fn prefer(depth: f64, occupied: bool, front: f64,
+          direct: bool, distance: f64, assist: f64) -> (result: bool) {
+    if occupied && (depth <= front) { return false; }
+    return direct || ((assist > 0.0) && (distance <= assist));
+}

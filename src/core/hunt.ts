@@ -1,4 +1,4 @@
-import type { GameMode, RoundPlayerOptions } from './modes/round-config';
+import type { GameMode, RoundConfig, RoundPlayerOptions } from './modes/round-config';
 import type { Weather } from './round-generator';
 import type { BirdPlanProfile, BirdPlan, Formation } from './birds/bird-plan';
 import type { PassRequirements, RoundResultStats } from './modes/round-config';
@@ -71,7 +71,6 @@ export const containsPoint = (dx: number, dy: number, rx: number, ry: number) =>
   Boolean(core.mncs_engine_math_picking__ellipse(dx, dy, rx, ry));
 export const percentage = (hits: number, total: number) =>
   Math.round(core.mncs_hunt_rules__percent(hits, total));
-export const exceeded = core.mncs_hunt_rules__exceeded;
 
 export function weapon(
   paused: boolean,
@@ -528,4 +527,138 @@ export function weightedIndex(items: readonly { weight: number }[], draw: () => 
     if (index >= 0) return start + index;
   }
   return items.length - 1;
+}
+
+type ShotConfig = Pick<
+  RoundConfig,
+  'mode' | 'objective' | 'endless' | 'scoring' | 'passRequirements'
+>;
+type Contact = {
+  protectedSpecies: boolean;
+  protectedRole: boolean;
+  target: boolean;
+  points: number;
+};
+
+// Invoke after the weapon has accepted a shot. Copy the nested round before
+// releasing the arena, including the full penalty even if score bottoms out.
+export function resolveShot(state: RoundState, config: ShotConfig, contact?: Contact) {
+  const { scoring, objective, passRequirements } = config;
+  const limit = passRequirements.maxMistakes;
+  return transact(() => {
+    const shot = core.mncs_hunt_session__resolve(
+      restore(state),
+      Number(contact !== undefined),
+      Number(contact?.protectedSpecies ?? false),
+      Number(contact?.protectedRole ?? false),
+      Number(contact?.target ?? false),
+      contact?.points ?? 0,
+      scoring.targetMultiplier,
+      BigInt(scoring.missPenalty),
+      BigInt(scoring.protectedPenalty),
+      BigInt(scoring.nonTargetPenalty),
+      modes[config.mode],
+      Number(objective.kind === 'hits'),
+      objective.target,
+      Number(config.endless),
+      Number(limit !== undefined),
+      limit ?? 0,
+    );
+    const outcome = core.mncs_hunt_session__outcome(shot);
+    const stop = core.mncs_hunt_session__stop(shot);
+    return {
+      state: snapshot(core.mncs_hunt_session__updated(shot)),
+      amount: Number(core.mncs_hunt_session__amount(shot)),
+      outcome:
+        outcome === outcomes.target
+          ? 'target'
+          : outcome === outcomes.protected
+            ? 'protected'
+            : outcome === outcomes.other
+              ? 'other'
+              : 'miss',
+      end:
+        stop === tags.Stop.Objective
+          ? 'objective'
+          : stop === tags.Stop.Mistakes
+            ? 'mistakes'
+            : undefined,
+    } as const;
+  });
+}
+
+export const packing = {
+  gap: core.mncs_hunt_flock__gap,
+  edges: core.mncs_hunt_flock__edges,
+  slotX: core.mncs_hunt_flock__slotx,
+  slotY: core.mncs_hunt_flock__sloty,
+  enough: core.mncs_hunt_flock__enough,
+  fits: core.mncs_hunt_flock__fits,
+  attempts: core.mncs_hunt_flock__attempts,
+};
+
+interface HitCandidate {
+  readonly active: boolean;
+  readonly targetable: boolean;
+  readonly depth: number;
+  readonly hitCenter: { x: number; y: number };
+  containsHitPoint(x: number, y: number): boolean;
+}
+
+export function pickBird<T extends HitCandidate>(
+  birds: readonly T[],
+  x: number,
+  y: number,
+  assist: number,
+) {
+  let front: T | undefined;
+  for (const bird of birds) {
+    if (!bird.active || !bird.targetable) continue;
+    const direct = bird.containsHitPoint(x, y);
+    const center = !direct && assist > 0 ? bird.hitCenter : undefined;
+    const distance = center ? Math.hypot(center.x - x, center.y - y) : 0;
+    if (
+      core.mncs_hunt_birds__prefer(
+        bird.depth,
+        Number(front !== undefined),
+        front?.depth ?? 0,
+        Number(direct),
+        distance,
+        assist,
+      )
+    )
+      front = bird;
+  }
+  return front;
+}
+
+export function finishStats(
+  state: RoundState,
+  config: Pick<RoundConfig, 'passRequirements' | 'scoring'>,
+  objective: boolean,
+  left: number,
+  elapsed: number,
+): RoundResultStats {
+  return transact(() => {
+    const summary = core.mncs_hunt_session__finish(
+      restore(state),
+      config.passRequirements.minAccuracy,
+      BigInt(config.scoring.accuracyBonus),
+      Number(objective),
+      left,
+      config.scoring.timeBonusPerSecond,
+      elapsed,
+    );
+    return {
+      score: Number(core.mncs_hunt_session__result__score(summary)),
+      hits: state.hits,
+      shots: state.shots,
+      accuracy: Number(core.mncs_hunt_session__accuracy(summary)),
+      identificationAccuracy: Number(core.mncs_hunt_session__identification(summary)),
+      protectedHits: state.protectedHits,
+      nonTargetHits: state.nonTargetHits,
+      misses: state.misses,
+      elapsedSeconds: Number(core.mncs_hunt_session__elapsed(summary)),
+    };
+  });
 }

@@ -1,3 +1,4 @@
+import { finishStats, resolveShot, startRound } from './hunt';
 import { birdBehaviors } from '../data/bird-behaviors';
 import { createRoundConfig } from '../data/mode-configs';
 import { createBirdPlan, createFlockPlans } from './birds/bird-plan';
@@ -154,4 +155,72 @@ it('samples the original integer ranges without wrapping the inclusive flock wid
     const profile = { ...birdBehaviors[0]!, flockSize: [low, high] as const };
     expect(createBirdPlan(profile, new SeededRandom(45)).flockSize).toBe(expected);
   }
+});
+
+// Recorded by executing the original HuntScene.fire and checkEndlessFailure
+// methods with a fixed hit worth 501 points and all protection/target flags.
+it('preserves 1,024 shot transitions and round endings', () => {
+  const hash = createHash('sha256');
+  for (const mode of ['classic', 'campaign', 'endless', 'practice'] as const) {
+    const base = createRoundConfig(mode);
+    for (let mask = 0; mask < 256; mask++) {
+      const config = {
+        ...base,
+        objective: { kind: 'hits' as const, target: 2, description: '' },
+        passRequirements: { ...base.passRequirements, maxMistakes: mask & 16 ? 2 : undefined },
+        scoring: { ...base.scoring, targetMultiplier: mask & 32 ? 1.5 : 1.1 },
+      };
+      const state = {
+        ...startRound(3, 1),
+        score: mask & 64 ? 2500 : 5,
+        combo: 1,
+        hits: 1,
+        shots: 2,
+        misses: mask & 128 ? 1 : 0,
+      };
+      const contact =
+        mask & 1
+          ? {
+              protectedSpecies: !!(mask & 2),
+              protectedRole: !!(mask & 4),
+              target: !!(mask & 8),
+              points: 501,
+            }
+          : undefined;
+
+      const actual = resolveShot(state, config, contact);
+      hash.update(JSON.stringify([...Object.values(actual.state), actual.end]));
+    }
+  }
+  expect(hash.digest('hex')).toBe(
+    'e4ce9ba7a31305145a408f3b8422ca0a0528fd1ab9185735a45f05bc3fc51085',
+  );
+});
+
+it('rounds accuracy before awarding bonuses and excludes misses from identification', () => {
+  const base = createRoundConfig('classic');
+  const config = {
+    ...base,
+    passRequirements: { ...base.passRequirements, minAccuracy: 67 },
+    scoring: { ...base.scoring, accuracyBonus: 100, timeBonusPerSecond: 5 },
+  };
+  const state = { ...startRound(2, 1), shots: 3, hits: 2, misses: 1, score: 500 };
+  expect(finishStats(state, config, true, 2.5, 4.5)).toEqual({
+    score: 613,
+    accuracy: 67,
+    identificationAccuracy: 100,
+    elapsedSeconds: 5,
+    hits: 2,
+    shots: 3,
+    misses: 1,
+    protectedHits: 0,
+    nonTargetHits: 0,
+  });
+  expect(finishStats(state, config, false, 2.5, 4.5).score).toBe(600);
+  expect(finishStats(state, config, true, -0.01, 4.5).score).toBe(600);
+  expect(finishStats(startRound(2, 1), config, false, 0, 0)).toMatchObject({
+    accuracy: 0,
+    identificationAccuracy: 0,
+    score: 0,
+  });
 });

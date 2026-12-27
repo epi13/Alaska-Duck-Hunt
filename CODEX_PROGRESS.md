@@ -271,3 +271,10 @@ Last updated: 2026-12-26
 - Moved weighted selection to hunt.selection. The browser packs bounded binary64 views and releases each temporary cursor after reading it. Verified 2,048 selections and subsequent draws against the original, including lists with 1,000 entries.
 - Removed a signed 32-bit overflow in the inclusive flock width and tested large integer ranges against the original planner.
 - Ran 11 native tests and 152 unit checks. Verified all 129 precached files against the production build and played the extracted ZIP offline in Chromium at 1280×720. Firing, reloading and pausing worked with no console errors.
+
+## Shot resolution and habitat placement (2026-12-26)
+
+- Moved role precedence, penalties, target multiplier rounding, classic victory and endless mistake limits into one MNCS shot result. Round completion now computes both accuracy measures, bonuses and elapsed seconds in MNCS.
+- Replaced the scene's depth sort with a stable scan using the compiled contact comparator. MNCS now proposes alternating flock slots and evaluates the spacing thresholds after habitat projection.
+- Executed the original 7a0b0d6 methods against the port with identical inputs. All 1,024 shot transitions, 36,864 summaries, 2,048 target selections and 2,048 packing scenarios matched, including 28,306 attempted positions. The committed tests cover the shot digest and boundary cases.
+- Verified 14 native game tests and 156 unit tests. Recompilation produced the identical generated module. Original art and audio files are unchanged.

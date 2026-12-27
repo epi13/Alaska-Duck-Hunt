@@ -1,5 +1,7 @@
 mncs 0.13;
 module hunt.session;
+use hunt.rules as rules;
+use hunt.setup as setup;
 
 // A value snapshot crosses the browser boundary. No pointer survives a turn.
 // Reserve -1 means unlimited. Counters use nonnegative signed 32-bit lanes.
@@ -52,3 +54,62 @@ fn misses(s: Round) -> (result: i32) { return s.misses; }
 fn protected_hits(s: Round) -> (result: i32) { return s.protected_hits; }
 fn other(s: Round) -> (result: i32) { return s.other; }
 fn score(s: Round) -> (result: i64) { return s.score; }
+
+// Capture the scored result before presentation effects run. A protected
+// designation from either source takes precedence over the target list.
+enum Stop { Continue, Objective, Mistakes }
+record Shot { state: Round, outcome: Outcome, amount: i64, stop: Stop }
+
+fn classify(struck: bool, protected_species: bool, protected_role: bool, target: bool) -> (result: Outcome) {
+    if !struck { return Outcome.Miss; }
+    if protected_species || protected_role { return Outcome.Protected; }
+    return select(target, Outcome.Target, Outcome.Other);
+}
+
+// Scores, percentages and durations are nonnegative. Avoid adding 0.5
+// before truncation, which can round a value just below a tie upward.
+fn nearest(value: f64) -> (result: i64) {
+    let whole: i64 = value as i64;
+    return select((value - (whole as f64)) >= 0.5, whole +| 1, whole);
+}
+
+fn award(outcome: Outcome, points: f64, multiplier: f64, miss: i64, protected: i64, other: i64) -> (result: i64) {
+    // Base points and the configured multiplier round at separate stages.
+    let rounded: i64 = nearest(points * multiplier);
+    return match outcome {
+        Miss => miss, Protected => protected, Other => other, Target => rounded,
+    };
+}
+
+fn resolve(s: Round, struck: bool, protected_species: bool, protected_role: bool, target: bool,
+           points: f64, multiplier: f64, miss: i64, protected: i64, other: i64,
+           mode: setup.Mode, hit_goal: bool, goal: f64, endless: bool, limited: bool, maximum: f64) -> (result: Shot) {
+    let outcome: Outcome = classify(struck, protected_species, protected_role, target);
+    let amount: i64 = award(outcome, points, multiplier, miss, protected, other);
+    let state: Round = apply(s, outcome, amount);
+    let won: bool = struck && (hit_goal && (setup.classic(mode) && ((state.hits as f64) >= goal)));
+    let lost: bool = endless && (limited && rules.exceeded(state.misses as f64, state.other as f64, state.protected_hits as f64, maximum));
+    let stop: Stop = select(won, Stop.Objective, select(lost, Stop.Mistakes, Stop.Continue));
+    return Shot { state: state, outcome: outcome, amount: amount, stop: stop };
+}
+
+fn updated(shot: Shot) -> (result: Round) { return shot.state; }
+fn outcome(shot: Shot) -> (result: Outcome) { return shot.outcome; }
+fn amount(shot: Shot) -> (result: i64) { return shot.amount; }
+fn stop(shot: Shot) -> (result: Stop) { return shot.stop; }
+
+record Summary { score: i64, accuracy: i64, identification: i64, elapsed: i64 }
+
+fn finish(s: Round, minimum: f64, bonus: i64, objective: bool, left: f64, rate: f64, elapsed: f64) -> (result: Summary) {
+    let hits: f64 = s.hits as f64;
+    let contacts: f64 = (hits + (s.other as f64)) + (s.protected_hits as f64);
+    let accuracy: i64 = nearest(rules.percent(hits, s.shots as f64));
+    let identification: i64 = nearest(rules.percent(hits, contacts));
+    let time_bonus: i64 = nearest(select(left > 0.0, left, 0.0) * rate);
+    let score: i64 = total(s, accuracy as f64, minimum, bonus, objective, time_bonus);
+    return Summary { score: score, accuracy: accuracy, identification: identification, elapsed: nearest(elapsed) };
+}
+fn result_score(r: Summary) -> (result: i64) { return r.score; }
+fn accuracy(r: Summary) -> (result: i64) { return r.accuracy; }
+fn identification(r: Summary) -> (result: i64) { return r.identification; }
+fn elapsed(r: Summary) -> (result: i64) { return r.elapsed; }

@@ -69,3 +69,10 @@ fn read_target(s: Setup) -> (result: i32) { return s.target; }
 fn read_other(s: Setup) -> (result: i32) { return s.other; }
 fn read_protected(s: Setup) -> (result: i32) { return s.protected; }
 fn read_lookalikes(s: Setup) -> (result: i32) { return s.lookalikes; }
+
+fn classic(mode: Mode) -> (result: bool) {
+    return match mode {
+        Campaign => false, Classic => true, Endless => false, Species => false,
+        Identification => false, Time => false, Practice => false, Daily => false, Custom => false,
+    };
+}

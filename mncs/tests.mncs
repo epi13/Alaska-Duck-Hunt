@@ -79,3 +79,27 @@ test dry_path() -> (result: TestResult) {
     let turned: bool = (edge.heading < 0) && (edge.progress == 0.8);
     return from_assertion(equals_bool(true, turned && (bank.progress == 0.25), 11));
 }
+
+test protected_override() -> (result: TestResult) {
+    let initial: session.Round = session.start(3, 1);
+    let shot: session.Shot = session.resolve(initial, true, false, true, true,
+        501.0, 1.5, 50, 1500, 500, setup.Mode.Endless, false, 0.0, true, true, 1.0);
+    let state: session.Round = session.updated(shot);
+    let protected: bool = (state.protected_hits == 1) && (state.hits == 0);
+    return from_assertion(equals_bool(true, protected && (session.amount(shot) == 1500), 12));
+}
+
+test scaled_target() -> (result: TestResult) {
+    let initial: session.Round = session.start(3, 1);
+    let shot: session.Shot = session.resolve(initial, true, false, false, true,
+        501.0, 1.5, 50, 1500, 500, setup.Mode.Classic, true, 1.0, false, false, 0.0);
+    let state: session.Round = session.updated(shot);
+    return from_assertion(equals_bool(true, (state.score == 752) && (state.hits == 1), 13));
+}
+
+test finished_round() -> (result: TestResult) {
+    let s: session.Round = session.restore(2, 1, 3, 2, 0, 1, 0, 0, 500);
+    let report: session.Summary = session.finish(s, 67.0, 100, true, 2.5, 5.0, 4.5);
+    let scores: bool = (report.accuracy == 67) && (report.identification == 100);
+    return from_assertion(equals_bool(true, scores && (report.score == 613), 14));
+}

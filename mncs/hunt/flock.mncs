@@ -182,3 +182,40 @@ fn leader_reveal(m: Leader) -> (result: f64) { return m.reveal; }
 fn leader_direction(m: Leader) -> (result: i32) { return m.direction; }
 fn leader_idle(m: Leader) -> (result: i32) { return m.idle; }
 fn leader_movement(m: Leader) -> (result: f64) { return m.movement; }
+
+// Screen-space flock packing. Project each proposed slot onto the habitat
+// before measuring clearance. Equal clearance keeps the earlier slot.
+fn gap(width: f64, scale: f64, crane: bool, goose: bool) -> (result: f64) {
+    let spacing: f64 = select(crane, 110.0, select(goose, 82.0, 66.0)) * scale;
+    return select(spacing < width * 0.17, spacing, width * 0.17);
+}
+
+fn edges(x: f64, y: f64, width: f64, height: f64) -> (result: f64) {
+    let side: f64 = select(x < (width - x), x, width - x);
+    return 2.0 * select(side < (height - y), side, height - y);
+}
+
+fn slotx(x: f64, width: f64, spacing: f64, scale: f64, offset: f64, index: i32, attempt: i32) -> (result: f64) {
+    let side: f64 = select(offset < 0.0, 0.0 - 1.0, 1.0);
+    let sign: f64 = select((attempt % 2) == 0, side, 0.0 - side);
+    let magnitude: f64 = select(offset < 0.0, 0.0 - offset, offset);
+    let distance: f64 = (magnitude * 1280.0) * scale;
+    let minimum: f64 = spacing * (((index +| 1) / 2) as f64);
+    let proposed: f64 = x + sign * select(minimum > distance, minimum, distance);
+    let half: f64 = spacing / 2.0;
+    let right: f64 = select(proposed < (width - half), proposed, width - half);
+    return select(half > right, half, right);
+}
+
+fn sloty(y: f64, spacing: f64, scale: f64, offset: f64, attempt: i32) -> (result: f64) {
+    let near: f64 = select(attempt < 4, 0.65, 0.0 - 0.65);
+    let far: f64 = select(attempt < 8, 1.25, 0.0 - 1.25);
+    let row: f64 = select(attempt < 2, 0.0, select(attempt < 6, near, far));
+    return (y + (offset * 720.0) * scale) + row * spacing;
+}
+
+fn enough(clearance: f64, spacing: f64, leader: bool) -> (result: bool) {
+    return clearance >= spacing * select(leader, 1.5, 0.92);
+}
+fn fits(clearance: f64, spacing: f64) -> (result: bool) { return clearance >= spacing * 0.42; }
+fn attempts(leader: bool) -> (result: i32) { return select(leader, 6, 10); }

@@ -16,6 +16,8 @@ import {
   finalScore,
   weapon,
   containsPoint,
+  packing,
+  pickBird,
   percentage,
   boundLift,
   flushPhase,
@@ -189,4 +191,46 @@ it('applies deadlines once, prioritizes a disturbance and respects spawn limits'
   expect(birds.spawn(1001, 0, 1000, 1, 0, 1, 2)).toBe(1);
   expect(birds.spawn(1001, 0, 1000, 1, 0, 2, 2)).toBe(0);
   expect(birds.spawn(1001, 0, 1000, 1, 1, 1, 2)).toBe(0);
+});
+
+it('keeps stable depth order for assisted contacts, exact hits and hidden birds', () => {
+  const direct = {
+    active: true,
+    targetable: true,
+    depth: -3,
+    hitCenter: { x: 0, y: 0 },
+    containsHitPoint: () => true,
+  };
+  const near = { ...direct, depth: -1, hitCenter: { x: 18, y: 24 }, containsHitPoint: () => false };
+  const tie = { ...direct, depth: -1 };
+  const list = [
+    direct,
+    near,
+    tie,
+    { ...direct, depth: 4, active: false },
+    { ...direct, depth: 5, targetable: false },
+  ];
+  expect(pickBird(list, 0, 0, 30)).toBe(near);
+  expect(pickBird(list, 0, 0, 29)).toBe(tie);
+  expect(pickBird([near], 0, 0, 0)).toBeUndefined();
+  expect(pickBird([direct, near], 0, 0, 0)).toBe(direct);
+});
+
+it('alternates both flanks before staggering rows and retains exact clearance boundaries', () => {
+  expect(packing.attempts(1)).toBe(6);
+  const proposals = Array.from({ length: packing.attempts(0) }, (_, i) => [
+    packing.slotX(400, 800, 80, 1, -0.01, 3, i),
+    packing.slotY(300, 80, 1, 0, i),
+  ]);
+  expect(proposals).toEqual(
+    [300, 352, 248, 400, 200].flatMap((y) => [
+      [240, y],
+      [560, y],
+    ]),
+  );
+  expect(packing.slotX(100, 800, 80, 1, -0.25, 3, 0)).toBe(40);
+  expect(packing.enough(150, 100, 1)).toBe(1);
+  expect(packing.enough(92, 100, 0)).toBe(1);
+  expect(packing.fits(42, 100)).toBe(1);
+  expect(packing.fits(41.99, 100)).toBe(0);
 });

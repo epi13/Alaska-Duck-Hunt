@@ -1,4 +1,4 @@
-import { birds as birdRules } from '../../core/hunt';
+import { birds as birdRules, packing, pickBird } from '../../core/hunt';
 import type Phaser from 'phaser';
 import { createFlockPlans, type BirdSurface } from '../../core/birds/bird-plan';
 import { assertBirdPlacement } from '../../core/birds/bird-placement';
@@ -200,15 +200,7 @@ export class BirdSpawnSystem {
   }
 
   hitAt(x: number, y: number, assistRadius = 0): BirdEntity | undefined {
-    return [...this.birds]
-      .sort((a, b) => b.depth - a.depth)
-      .find((bird) => {
-        if (!bird.active || !bird.targetable) return false;
-        if (bird.containsHitPoint(x, y)) return true;
-        if (assistRadius <= 0) return false;
-        const center = bird.hitCenter;
-        return Math.hypot(center.x - x, center.y - y) <= assistRadius;
-      });
+    return pickBird(this.birds, x, y, assistRadius);
   }
 
   coverSpecies(site: CampaignCover, targets: boolean) {
@@ -424,21 +416,20 @@ export class BirdSpawnSystem {
     const leaderPlan = plans[0];
     if (!leaderPlan) return [];
     const { width, height } = this.scene.scale;
-    const gap = Math.min(width * 0.17, this.sceneMap.worldObjectScale(
-      query.birdFamily === 'crane' ? 110 : query.birdFamily === 'goose' ? 82 : 66,
-    ));
+    const scale = this.sceneMap.worldObjectScale(1);
+    const gap = packing.gap(width, scale, Number(query.birdFamily === 'crane'), Number(query.birdFamily === 'goose'));
     const occupied = this.birds.filter(bird => bird.isSurfaceBound).map(({ x, y }) => ({ x, y }));
     const clearance = ({ worldX: x, worldY: y }: WorldScenePoint) => Math.min(
-      x * 2, (width - x) * 2, (height - y) * 2,
+      packing.edges(x, y, width, height),
       ...occupied.map(point => Math.hypot(x - point.x, (y - point.y) * 1.65)),
     );
 
     let leader: WorldScenePoint | undefined;
-    for (let attempt = 0; attempt < 6; attempt += 1) {
+    for (let attempt = 0; attempt < packing.attempts(1); attempt += 1) {
       const candidate = this.sceneMap.sample(leaderPlan.surface, this.rng, query);
       if (!candidate) continue;
       if (!leader || clearance(candidate) > clearance(leader)) leader = candidate;
-      if (clearance(leader) >= gap * 1.5) break;
+      if (packing.enough(clearance(leader), gap, 1)) break;
     }
     if (!leader) return [];
     const placed: WorldScenePoint[] = [leader];
@@ -446,26 +437,17 @@ export class BirdSpawnSystem {
 
     for (const [index, plan] of plans.entries()) {
       if (index === 0) continue;
-      const side = Math.sign(plan.formationOffsetX) || 1;
-      const rank = Math.ceil(index / 2);
-      const dx = Math.max(gap * rank, this.sceneMap.worldObjectScale(Math.abs(plan.formationOffsetX) * 1280));
-      const dy = this.sceneMap.worldObjectScale(plan.formationOffsetY * 720);
       let best: WorldScenePoint | undefined;
-      // Try the intended slot first, then the other flank and staggered rows.
-      // A narrow shore can project several nominal slots onto the same point.
-      for (const row of [0, 0.65, -0.65, 1.25, -1.25]) {
-        for (const sign of [side, -side]) {
-          const target = this.sceneMap.fromWorld({
-            x: Math.max(gap / 2, Math.min(width - gap / 2, leader.worldX + sign * dx)),
-            y: leader.worldY + dy + row * gap,
-          });
-          const candidate = this.sceneMap.projectNear(plan.surface, target, query, 0.16);
-          if (candidate && (!best || clearance(candidate) > clearance(best))) best = candidate;
-          if (best && clearance(best) >= gap * 0.92) break;
-        }
-        if (best && clearance(best) >= gap * 0.92) break;
+      for (let attempt = 0; attempt < packing.attempts(0); attempt++) {
+        const target = this.sceneMap.fromWorld({
+          x: packing.slotX(leader.worldX, width, gap, scale, plan.formationOffsetX, index, attempt),
+          y: packing.slotY(leader.worldY, gap, scale, plan.formationOffsetY, attempt),
+        });
+        const candidate = this.sceneMap.projectNear(plan.surface, target, query, 0.16);
+        if (candidate && (!best || clearance(candidate) > clearance(best))) best = candidate;
+        if (best && packing.enough(clearance(best), gap, 0)) break;
       }
-      if (!best || clearance(best) < gap * 0.42) break;
+      if (!best || !packing.fits(clearance(best), gap)) break;
       placed.push(best);
       occupied.push({ x: best.worldX, y: best.worldY });
     }
