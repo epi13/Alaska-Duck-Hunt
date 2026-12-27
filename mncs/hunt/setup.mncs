@@ -1,0 +1,71 @@
+mncs 0.13;
+module hunt.setup;
+
+enum Mode { Campaign, Classic, Endless, Species, Identification, Time, Practice, Daily, Custom }
+enum Weather { Clear, Rain, Snow, Fog, Wind }
+
+fn limit(value: f64, low: f64, high: f64) -> (result: f64) {
+    return select(value < low, low, select(value > high, high, value));
+}
+
+fn visibility(weather: Weather) -> (result: f64) {
+    return match weather {
+        Fog => 0.58, Snow => 0.7, Rain => 0.78, Clear => 1.0, Wind => 1.0,
+    };
+}
+
+// The browser maps the endless tag to a null duration. Explicit zero
+// and an absent duration must remain distinguishable for timed modes.
+fn duration(mode: Mode, supplied: bool, seconds: f64, mission: f64) -> (result: f64) {
+    return match mode {
+        Campaign => mission, Classic => 60.0, Endless => 0.0, Species => 70.0,
+        Identification => 75.0, Daily => 60.0,
+        Time => limit(select(supplied, seconds, 45.0), 30.0, 120.0),
+        Practice => limit(select(supplied, seconds, 120.0), 30.0, 180.0),
+        Custom => limit(select(supplied, seconds, 90.0), 30.0, 180.0),
+    };
+}
+
+record Setup {
+    duration: f64, endless: bool, magazine: f64, cap: f64, cadence: f64,
+    speed: f64, target: i32, other: i32, protected: i32, lookalikes: i32
+}
+
+fn configure(mode: Mode, supplied: bool, seconds: f64, mission: f64, level: f64,
+             ammo: f64, requested: f64, maximum: f64, interval: f64, base: f64) -> (result: Setup) {
+    let factor: f64 = 1.0 + (limit(level, 1.0, 5.0) - 2.0) * 0.08;
+    let kind: i32 = match mode {
+        Campaign => 0, Classic => 0, Endless => 1, Species => 2,
+        Identification => 3, Time => 0, Practice => 0, Daily => 4, Custom => 0,
+    };
+    let identification: bool = kind == 3;
+    let daily: bool = kind == 4;
+    return Setup {
+        duration: duration(mode, supplied, seconds, mission), endless: kind == 1,
+        magazine: limit(ammo, 1.0, 20.0), cap: limit(requested, 1.0, maximum),
+        cadence: interval / factor, speed: base * factor, target: select(kind == 2, 8, select(daily, 6, 5)),
+        other: select(identification, 4, select(daily, 2, 1)),
+        protected: select(identification, 3, 1),
+        lookalikes: select(identification, 3, select(daily, 2, 1))
+    };
+}
+
+fn invalid(seconds: f64, magazine: f64, cap: f64, difficulty: f64, speed: f64) -> (result: i32) {
+    let a: i32 = select((seconds < 30.0) || (seconds > 180.0), 1, 0);
+    let b: i32 = select((magazine < 1.0) || (magazine > 20.0), 2, 0);
+    let c: i32 = select((cap < 1.0) || (cap > 30.0), 4, 0);
+    let d: i32 = select((difficulty < 1.0) || (difficulty > 5.0), 8, 0);
+    let e: i32 = select((speed < 0.5) || (speed > 2.0), 16, 0);
+    return a | b | c | d | e;
+}
+
+fn read_duration(s: Setup) -> (result: f64) { return s.duration; }
+fn read_endless(s: Setup) -> (result: bool) { return s.endless; }
+fn read_magazine(s: Setup) -> (result: f64) { return s.magazine; }
+fn read_cap(s: Setup) -> (result: f64) { return s.cap; }
+fn read_cadence(s: Setup) -> (result: f64) { return s.cadence; }
+fn read_speed(s: Setup) -> (result: f64) { return s.speed; }
+fn read_target(s: Setup) -> (result: i32) { return s.target; }
+fn read_other(s: Setup) -> (result: i32) { return s.other; }
+fn read_protected(s: Setup) -> (result: i32) { return s.protected; }
+fn read_lookalikes(s: Setup) -> (result: i32) { return s.lookalikes; }

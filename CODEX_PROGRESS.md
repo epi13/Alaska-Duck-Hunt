@@ -258,3 +258,9 @@ Last updated: 2026-12-26
 - Expanded mncs-engine to 4fa63c9 with segment projection, half-open ray crossing and interpolation. Against the original logic, 40,328 geometry results and 1,600 seeded flocks matched. The checked-in parity tests also cover 6,624 placements and 12,288 save recovery cases.
 - Fixed duplicate Workbox entries that left the installed cache empty. Production now has 129 unique cache URLs. Added a production-only offline test to CI.
 - Verified eight native game tests, six native engine tests, 60 stdlib integrity tests and 145 web unit tests. The game still uses Phaser for presentation and TypeScript for browser services, content and scene orchestration. No compiler source changes or deployments were made.
+
+## Seeded flock records and setup (2026-12-26)
+
+- Moved the leader and per-member draw schedules, spacing, visual variations, and biological policies to hunt.flock. Named forks use the full parent counter and advance independently.
+- Moved difficulty scaling, weather visibility, mode timing, spawn weights, magazine and flock limits, and custom range checks to hunt.setup. Authored species content remains data-driven.
+- Verified 2,048 flock sequences and 1,080 round configurations against 7a0b0d6, including the following draw after each flock. Ten native tests and 147 Vitest checks passed.

@@ -6,7 +6,7 @@ import {
 } from '../core/modes/round-config';
 import { campaignMission } from '../core/campaign/campaign-progression';
 import { dailySeed, SeededRandom } from '../core/rng';
-import type { Weather } from '../core/round-generator';
+import { configure, invalidOptions } from '../core/hunt';
 import { birdHabitats } from './bird-habitats';
 import { campaignMissions } from './campaign-missions';
 import { campaignHabitat } from './campaign-habitats';
@@ -103,10 +103,6 @@ function firstSupportedLocation(speciesId: string) {
   );
 }
 
-function weatherVisibility(weather: Weather) {
-  return weather === 'fog' ? 0.58 : weather === 'snow' ? 0.7 : weather === 'rain' ? 0.78 : 1;
-}
-
 function selectedTargets(options: RoundPlayerOptions, locationId: string) {
   const requested = (options.targetSpeciesIds ?? []).filter(
     (id) => targetIds.includes(id) && supportsLocation(id, locationId),
@@ -156,8 +152,9 @@ export function createRoundConfig(
       ? requestedCampaignTargets
       : habitat.targets
     : selectedTargets(options, locationId);
-  const difficulty = Math.max(1, Math.min(5, options.difficulty ?? 2));
   const weather = options.weather ?? habitat?.weather ?? 'clear';
+  const defaults = modeRules(mode);
+  const setup = configure(mode, options, weather, defaults, habitat, COVER_CAP);
   const includeProtected =
     options.includeProtected ??
     (habitat
@@ -170,21 +167,9 @@ export function createRoundConfig(
     habitat?.lookalikes ??
     speciesForLocation(locationId)
       .filter((id) => !targets.includes(id))
-      .slice(0, mode === 'identification' ? 3 : 1);
+      .slice(0, setup.lookalikes);
   const assists = { ...defaultAssists, ...options.assists };
-  const durationByMode: Record<Exclude<GameMode, 'daily'>, number | null> = {
-    campaign: habitat?.seconds ?? 75,
-    classic: 60,
-    endless: null,
-    species: 70,
-    identification: 75,
-    time: Math.max(30, Math.min(120, options.durationSeconds ?? 45)),
-    practice: Math.max(30, Math.min(180, options.durationSeconds ?? 120)),
-    custom: Math.max(30, Math.min(180, options.durationSeconds ?? 90)),
-  };
-  const durationSeconds = durationByMode[mode];
-  const endless = mode === 'endless';
-  const defaults = modeRules(mode);
+  const { durationSeconds, endless } = setup;
   const mission = mode === 'campaign' ? campaignMission(campaignMissions, locationId) : undefined;
   const config: RoundConfig = {
     version: 1,
@@ -194,7 +179,7 @@ export function createRoundConfig(
     durationSeconds,
     endless,
     ammunition: {
-      magazineSize: Math.max(1, Math.min(20, options.magazineSize ?? defaults.magazineSize)),
+      magazineSize: setup.magazineSize,
       reloads: options.reloads ?? defaults.reloads,
       reloadAllowed: (options.reloads ?? defaults.reloads) !== 0,
     },
@@ -208,31 +193,24 @@ export function createRoundConfig(
       ...targets.map((speciesId) => ({
         speciesId,
         role: 'target' as const,
-        weight: mode === 'species' ? 8 : 5,
+        weight: setup.target,
       })),
       ...nonTargets.map((speciesId) => ({
         speciesId,
         role: 'non-target' as const,
-        weight: mode === 'identification' ? 4 : 1,
+        weight: setup.other,
       })),
       ...protectedSpecies.map((speciesId) => ({
         speciesId,
         role: 'protected' as const,
-        weight: mode === 'identification' ? 3 : 1,
+        weight: setup.protected,
       })),
     ],
-    flockCap: Math.max(
-      1,
-      Math.min(habitat ? COVER_CAP : 30, options.flockCap ?? defaults.flockCap),
-    ),
-    spawnCadenceMs: Math.round(
-      (habitat?.cadenceMs ?? defaults.spawnCadenceMs) / (1 + (difficulty - 2) * 0.08),
-    ),
-    speedMultiplier:
-      options.speedMultiplier ??
-      Number((defaults.speedMultiplier * (1 + (difficulty - 2) * 0.08)).toFixed(2)),
+    flockCap: setup.flockCap,
+    spawnCadenceMs: setup.spawnCadenceMs,
+    speedMultiplier: setup.speedMultiplier,
     weather,
-    visibility: weatherVisibility(weather),
+    visibility: setup.visibility,
     scoring: defaults.scoring,
     objective: mission
       ? {
@@ -255,22 +233,12 @@ function validateCustomOptions(options: RoundPlayerOptions) {
   const errors: string[] = [];
   if (options.targetSpeciesIds !== undefined && options.targetSpeciesIds.length === 0)
     errors.push('Select at least one target species.');
-  if (
-    options.durationSeconds !== undefined &&
-    (options.durationSeconds < 30 || options.durationSeconds > 180)
-  )
-    errors.push('Duration must be between 30 and 180 seconds.');
-  if (options.magazineSize !== undefined && (options.magazineSize < 1 || options.magazineSize > 20))
-    errors.push('Magazine size must be between 1 and 20.');
-  if (options.flockCap !== undefined && (options.flockCap < 1 || options.flockCap > 30))
-    errors.push('Flock cap must be between 1 and 30.');
-  if (options.difficulty !== undefined && (options.difficulty < 1 || options.difficulty > 5))
-    errors.push('Difficulty must be between 1 and 5.');
-  if (
-    options.speedMultiplier !== undefined &&
-    (options.speedMultiplier < 0.5 || options.speedMultiplier > 2)
-  )
-    errors.push('Speed multiplier must be between 0.5 and 2.');
+  const invalid = invalidOptions(options);
+  if (invalid & 1) errors.push('Duration must be between 30 and 180 seconds.');
+  if (invalid & 2) errors.push('Magazine size must be between 1 and 20.');
+  if (invalid & 4) errors.push('Flock cap must be between 1 and 30.');
+  if (invalid & 8) errors.push('Difficulty must be between 1 and 5.');
+  if (invalid & 16) errors.push('Speed multiplier must be between 0.5 and 2.');
   if (errors.length) throw new Error(errors.join(' '));
 }
 
@@ -282,15 +250,28 @@ function createDailyConfig(now: Date): RoundConfig {
   const targetSpeciesId = rng.pick(eligibleTargets);
   const weather = rng.pick(['clear', 'rain', 'fog', 'wind'] as const);
   const protectedSpecies = protectedIds.filter((id) => supportsLocation(id, locationId));
+  const setup = configure(
+    'daily',
+    {},
+    weather,
+    {
+      magazineSize: 5,
+      flockCap: 12,
+      spawnCadenceMs: 3600,
+      speedMultiplier: 1.08,
+    },
+    undefined,
+    COVER_CAP,
+  );
   return {
     version: 1,
     mode: 'daily',
     locationId,
     seed: `daily:${challengeDate}`,
     challengeDate,
-    durationSeconds: 60,
-    endless: false,
-    ammunition: { magazineSize: 5, reloads: 2, reloadAllowed: true },
+    durationSeconds: setup.durationSeconds,
+    endless: setup.endless,
+    ammunition: { magazineSize: setup.magazineSize, reloads: 2, reloadAllowed: true },
     targetSpeciesIds: [targetSpeciesId],
     protectedLookalikes: {
       enabled: protectedSpecies.length > 0,
@@ -298,22 +279,22 @@ function createDailyConfig(now: Date): RoundConfig {
       warningRequired: protectedSpecies.length > 0,
     },
     spawnSpecies: [
-      { speciesId: targetSpeciesId, role: 'target', weight: 6 },
+      { speciesId: targetSpeciesId, role: 'target', weight: setup.target },
       ...speciesForLocation(locationId)
         .filter((id) => id !== targetSpeciesId)
-        .slice(0, 2)
-        .map((speciesId) => ({ speciesId, role: 'non-target' as const, weight: 2 })),
+        .slice(0, setup.lookalikes)
+        .map((speciesId) => ({ speciesId, role: 'non-target' as const, weight: setup.other })),
       ...protectedSpecies.map((speciesId) => ({
         speciesId,
         role: 'protected' as const,
-        weight: 1,
+        weight: setup.protected,
       })),
     ],
-    flockCap: 12,
-    spawnCadenceMs: 3_600,
-    speedMultiplier: 1.08,
+    flockCap: setup.flockCap,
+    spawnCadenceMs: setup.spawnCadenceMs,
+    speedMultiplier: setup.speedMultiplier,
     weather,
-    visibility: weatherVisibility(weather),
+    visibility: setup.visibility,
     scoring: {
       targetMultiplier: 1.1,
       accuracyBonus: 500,

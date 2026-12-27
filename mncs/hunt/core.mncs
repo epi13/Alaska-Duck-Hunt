@@ -1,5 +1,7 @@
 mncs 0.13;
 module hunt.core;
+use hunt.setup as setup;
+use hunt.flock as flock;
 use hunt.cover as cover;
 use hunt.session as session;
 use engine.math.picking as pick;
@@ -87,31 +89,6 @@ fn aim(position: f64, extent: f64, negative: bool, positive: bool, sensitivity: 
     let step: f64 = 360.0 * sensitivity * (delta / 1000.0);
     let first: f64 = select(negative, position - step, position);
     return clamp(select(positive, first + step, first), 30.0, extent - 30.0);
-}
-
-enum Formation { Single, Pair, Cluster, Line, Vee, Wave }
-
-fn offsetx(shape: Formation, centered: f64, spacing: f64) -> (result: f64) {
-    let width: f64 = match shape {
-        Single => 0.0, Pair => 0.045, Cluster => 0.028, Line => 0.046, Vee => 0.04, Wave => 0.038,
-    };
-    return centered * width * (spacing / 64.0);
-}
-
-fn offsety(shape: Formation, centered: f64, rank: f64, member: i32, spacing: f64) -> (result: f64) {
-    let dy: f64 = match shape {
-        Single => 0.0,
-        Pair => centered * 0.012,
-        Cluster => sin((member as f64) * 1.7) * 0.022,
-        Line => centered * 0.006,
-        Vee => rank * 0.028,
-        Wave => select((member % 2) == 0, 0.0 - 0.018, 0.018),
-    };
-    return dy * (spacing / 64.0);
-}
-
-fn stratified(low: f64, high: f64, member: i32, draw: f64) -> (result: f64) {
-    return low + ((high - low) / 4.0) * (((member % 4) as f64) + draw);
 }
 
 fn heading(previous: i32, vx: f64) -> (result: i32) {

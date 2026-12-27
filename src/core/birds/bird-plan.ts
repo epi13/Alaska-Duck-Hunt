@@ -1,6 +1,6 @@
-import { flock } from '../hunt';
-import { SeededRandom } from '../rng';
-import type { BirdState } from './bird-state';
+import { flockShape, flockMember, leaderPlan, leaderDraws } from '../hunt';
+import type { SeededRandom } from '../rng';
+import { BIRD_STATES, type BirdState } from './bird-state';
 import { birdPlacementCompatibility, type BirdFamily } from './bird-placement';
 
 export type BirdSurface =
@@ -33,7 +33,8 @@ export type BiologicalVariantPolicy = 'independent' | 'flock-consistent' | 'mixe
 export type IndividualVisualVariant = 'natural' | 'alternate';
 export type PosePreference = 'primary' | 'alternate';
 
-export type TakeoffStyle = 'verticalLaunch' | 'shortPatter' | 'longWaterRun' | 'heavyRun' | 'explosiveFlush';
+export type TakeoffStyle =
+  'verticalLaunch' | 'shortPatter' | 'longWaterRun' | 'heavyRun' | 'explosiveFlush';
 
 export interface BirdPlanProfile {
   takeoffStyle: TakeoffStyle;
@@ -113,26 +114,55 @@ export interface BirdPlan {
   formationOffsetY: number;
 }
 
-const ranged = (rng: SeededRandom, range: readonly [number, number]) =>
-  range[0] + rng.next() * (range[1] - range[0]);
-
-export function createBirdPlan(profile: BirdPlanProfile, rng: SeededRandom, allowAirborneStart = false): BirdPlan {
-  const pairs = profile.surfaces.flatMap((surface) => profile.initialStates
-    .filter((state) => birdPlacementCompatibility(profile.speciesId, profile.family, state, surface, allowAirborneStart).compatible)
-    .map((state) => ({ surface, state })));
-  if (!pairs.length) throw new RangeError(`${profile.speciesId} has no compatible initial state and surface.`);
+export function createBirdPlan(
+  profile: BirdPlanProfile,
+  rng: SeededRandom,
+  allowAirborneStart = false,
+): BirdPlan {
+  const pairs = profile.surfaces.flatMap((surface) =>
+    profile.initialStates
+      .filter(
+        (state) =>
+          birdPlacementCompatibility(
+            profile.speciesId,
+            profile.family,
+            state,
+            surface,
+            allowAirborneStart,
+          ).compatible,
+      )
+      .map((state) => ({ surface, state })),
+  );
+  if (!pairs.length)
+    throw new RangeError(`${profile.speciesId} has no compatible initial state and surface.`);
   const { surface, state: initialState } = rng.pick(pairs);
   const sampledBiologicalVariant = rng.pick(profile.variants);
-  const biologicalVariant = profile.speciesId === 'ptarmigan'
-    ? surface === 'snowGround' ? 'winter' : 'summer'
-    : sampledBiologicalVariant;
+  const biologicalVariant =
+    profile.speciesId === 'ptarmigan'
+      ? surface === 'snowGround'
+        ? 'winter'
+        : 'summer'
+      : sampledBiologicalVariant;
+  if (!profile.formation.length) throw new RangeError('Cannot pick from an empty collection');
+  const [low, high] = profile.flockSize;
+  if (
+    !Number.isInteger(low) ||
+    !Number.isInteger(high) ||
+    low < 0 ||
+    high < low ||
+    high > 2147483647
+  )
+    throw new RangeError('Expected a nonnegative 32-bit flock size range');
+  const flockSeed = rng.forkSeed('flock');
+  const glideSeed = rng.forkSeed('glide');
+  const sampled = leaderPlan(profile, rng.reserve(leaderDraws()), flockSeed, glideSeed);
   return {
-    flockId: rng.fork('flock').int(1, 2_147_483_647),
+    flockId: sampled.flockId,
     takeoffStyle: profile.takeoffStyle,
-    glideDurationMs: ranged(rng.fork('glide'), profile.glideDurationMs),
+    glideDurationMs: sampled.glideDurationMs,
     speciesId: profile.speciesId,
     biologicalVariant,
-    individualVisualSeed: rng.int(1, 2_147_483_647),
+    individualVisualSeed: sampled.individualVisualSeed,
     individualVisualVariant: 'natural',
     scaleMultiplier: 1,
     animationPhase: 0,
@@ -141,25 +171,25 @@ export function createBirdPlan(profile: BirdPlanProfile, rng: SeededRandom, allo
     surface,
     initialState,
     flightProfile: profile.flightProfile,
-    speed: ranged(rng, profile.speed),
+    speed: sampled.speed,
     acceleration: profile.acceleration,
-    climbRate: ranged(rng, profile.climbRate),
-    preferredAltitude: ranged(rng, profile.preferredAltitude),
+    climbRate: sampled.climbRate,
+    preferredAltitude: sampled.preferredAltitude,
     maximumTurnRate: profile.maximumTurnRate,
-    flightDurationMs: Math.round(ranged(rng, profile.flightDurationMs)),
-    reactionDelayMs: Math.round(ranged(rng, profile.reactionDelayMs)),
-    alertDurationMs: Math.round(ranged(rng, profile.alertDurationMs)),
-    disturbanceRadius: ranged(rng, profile.disturbanceRadius),
-    flockSize: rng.int(profile.flockSize[0], profile.flockSize[1]),
-    formation: rng.pick(profile.formation),
-    formationSpacing: ranged(rng, profile.formationSpacing),
-    willLand: rng.next() < profile.landingProbability,
-    willReturn: rng.next() < profile.returnProbability,
+    flightDurationMs: sampled.flightDurationMs,
+    reactionDelayMs: sampled.reactionDelayMs,
+    alertDurationMs: sampled.alertDurationMs,
+    disturbanceRadius: sampled.disturbanceRadius,
+    flockSize: sampled.flockSize,
+    formation: sampled.formation,
+    formationSpacing: sampled.formationSpacing,
+    willLand: sampled.willLand,
+    willReturn: sampled.willReturn,
     revealBeforeFlush: profile.revealBeforeFlush,
-    revealDurationMs: Math.round(ranged(rng, profile.revealDurationMs ?? [900, 1_300])),
-    direction: rng.next() < 0.5 ? -1 : 1,
-    idleDirection: rng.next() < 0.5 ? -1 : 1,
-    movementPhase: rng.next() * Math.PI * 2,
+    revealDurationMs: sampled.revealDurationMs,
+    direction: sampled.direction,
+    idleDirection: sampled.idleDirection,
+    movementPhase: sampled.movementPhase,
     speedOffset: 0,
     reactionOffsetMs: 0,
     glideTimingOffsetMs: 0,
@@ -175,96 +205,36 @@ export function initialStatesForSurface(
   speciesId = 'mallard',
   family: BirdFamily = 'dabbler',
 ): readonly BirdState[] {
-  return states.filter((state) => birdPlacementCompatibility(speciesId, family, state, surface).compatible);
+  return states.filter(
+    (state) => birdPlacementCompatibility(speciesId, family, state, surface).compatible,
+  );
 }
 
-export function createFlockPlans(
-  profile: BirdPlanProfile,
-  rng: SeededRandom,
-  cap = 8,
-): BirdPlan[] {
+export function createFlockPlans(profile: BirdPlanProfile, rng: SeededRandom, cap = 8): BirdPlan[] {
   if (cap <= 0) return [];
   const leader = createBirdPlan(profile, rng);
   const count = Math.min(cap, leader.flockSize);
-  const formation = count === 1 ? 'single' : leader.formation === 'single'
-    ? count === 2 ? 'pair' : 'cluster'
-    : leader.formation;
+  const formation = flockShape(leader.formation, count);
   const flockVisualSeed = rng.int(1, 2_147_483_647);
-  const treatmentOffset = new SeededRandom(flockVisualSeed).int(0, 1);
+  const state = BIRD_STATES.indexOf(leader.initialState);
   return Array.from({ length: count }, (_, index) => {
-    const memberRng = rng.fork(`flock-${flockVisualSeed}-member-${index}`);
-    const individualVisualSeed = memberRng.int(1, 2_147_483_647);
-    const visualRng = new SeededRandom(individualVisualSeed);
-    const rank = Math.ceil(index / 2);
-    const centered = index === 0 ? 0 : (index % 2 === 0 ? 1 : -1) * rank;
-    const [baseOffsetX, baseOffsetY] = formationOffset(formation, centered, rank, index, leader.formationSpacing);
-    const formationJitter = index === 0 ? [0, 0] as const : [ranged(memberRng, [-0.006, 0.006]), ranged(memberRng, [-0.004, 0.004])] as const;
-    const speedOffset = ranged(memberRng, profile.speedOffsetRatio) * leader.speed;
-    const reactionOffsetMs = Math.round(ranged(memberRng, profile.reactionOffsetMs));
+    const seed = rng.forkSeed(`flock-${flockVisualSeed}-member-${index}`);
+    const { idleTag, ...member } = flockMember(
+      profile,
+      leader,
+      formation,
+      count,
+      index,
+      seed,
+      flockVisualSeed,
+      state,
+    );
     return {
       ...leader,
       formation,
       flockSize: count,
-      biologicalVariant: memberBiologicalVariant(profile, leader.biologicalVariant, memberRng, index, count),
-      individualVisualSeed,
-      individualVisualVariant: (index + treatmentOffset) % 2 === 0 ? 'natural' : 'alternate',
-      scaleMultiplier: stratifiedValue(() => visualRng.next(), profile.individualScale, index),
-      animationPhase: (visualRng.next() + index * 0.381_966_011_25) % 1,
-      animationRateMultiplier: stratifiedValue(() => visualRng.next(), profile.animationRateMultiplier, index),
-      idleDelay: Math.round(visualRng.next() * 180),
-      preferredIdleAnimation: preferredIdleAnimation(leader.initialState, index),
-      posePreference: index % 2 === 0 ? 'primary' : 'alternate',
-      speed: leader.speed + speedOffset,
-      speedOffset,
-      reactionDelayMs: Math.max(0, leader.reactionDelayMs + reactionOffsetMs),
-      reactionOffsetMs,
-      glideTimingOffsetMs: Math.round(ranged(memberRng, profile.glideTimingOffsetMs)),
-      localPathOffset: ranged(memberRng, profile.localPathOffset),
-      movementPhase: leader.movementPhase + ranged(memberRng, [-0.24, 0.24]),
-      idleDirection: index % 2 === 0 ? leader.idleDirection : leader.idleDirection === 1 ? -1 : 1,
-      formationOffsetX: baseOffsetX + formationJitter[0],
-      formationOffsetY: baseOffsetY + formationJitter[1],
+      ...member,
+      preferredIdleAnimation: BIRD_STATES[idleTag],
     };
   });
-}
-
-function preferredIdleAnimation(initialState: BirdState, index: number): BirdState | undefined {
-  if (['resting', 'foraging', 'walking'].includes(initialState)) {
-    return (['resting', 'foraging', 'walking'] as const)[index % 3];
-  }
-  if (['swimming', 'diving'].includes(initialState)) return index % 3 === 2 ? 'diving' : 'swimming';
-  return undefined;
-}
-
-function memberBiologicalVariant(
-  profile: BirdPlanProfile,
-  leaderVariant: string,
-  rng: SeededRandom,
-  index: number,
-  count: number,
-): string {
-  if (profile.biologicalVariantPolicy === 'flock-consistent') return leaderVariant;
-  if (profile.biologicalVariantPolicy === 'mixed-required' && count > 1) {
-    if (index === 0) return leaderVariant;
-    if (index === 1) return profile.variants.find((variant) => variant !== leaderVariant) ?? leaderVariant;
-  }
-  return rng.pick(profile.variants);
-}
-
-function stratifiedValue(
-  next: () => number,
-  range: readonly [number, number],
-  index: number,
-): number {
-  return flock.stratified(range[0], range[1], index, next());
-}
-
-const shapes: Record<Formation, number> = {
-  single: flock.shapes.Single, pair: flock.shapes.Pair, cluster: flock.shapes.Cluster,
-  line: flock.shapes.Line, vee: flock.shapes.Vee, wave: flock.shapes.Wave,
-};
-
-function formationOffset(formation: Formation, centered: number, rank: number, index: number, spacing: number): [number, number] {
-  const shape = shapes[formation];
-  return [flock.offsetX(shape, centered, spacing), flock.offsetY(shape, centered, rank, index, spacing)];
 }

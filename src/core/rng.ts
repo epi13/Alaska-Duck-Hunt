@@ -9,6 +9,15 @@ export class SeededRandom {
     if (this.state === 0) this.state = 0x6d2b79f5;
   }
 
+  /** Reserve consecutive Mulberry32 draws for an MNCS kernel. Fork names
+   * depend on the full counter even though the mixer only uses the low word. */
+  reserve(draws: number): number {
+    if (!Number.isSafeInteger(draws) || draws < 0) throw new RangeError('Invalid draw count');
+    const counter = this.state;
+    this.state += draws * 0x6d2b79f5;
+    return counter >>> 0;
+  }
+
   next(): number {
     // Mulberry32: stable across JS engines because all operations are 32-bit.
     this.state += 0x6d2b79f5;
@@ -38,8 +47,12 @@ export class SeededRandom {
     return items[items.length - 1]!.value;
   }
 
+  forkSeed(namespace: string): number {
+    return hashSeed(`${this.state}:${namespace}`) || 0x6d2b79f5;
+  }
+
   fork(namespace: string): SeededRandom {
-    return new SeededRandom(`${this.state}:${namespace}`);
+    return new SeededRandom(this.forkSeed(namespace));
   }
 }
 

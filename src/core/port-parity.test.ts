@@ -1,3 +1,7 @@
+import { birdBehaviors } from '../data/bird-behaviors';
+import { createRoundConfig } from '../data/mode-configs';
+import { createFlockPlans } from './birds/bird-plan';
+import { SeededRandom } from './rng';
 import { it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { BIRD_STATES } from './birds/bird-state';
@@ -50,5 +54,64 @@ it('recovers all 4096 campaign completion patterns with three unlock policies', 
     }
   expect(saves.digest('hex')).toBe(
     'e1e3e937faa12b2f9318f5a0f1d482b8b6068e21d5e21706629809527f1f43e0',
+  );
+});
+
+it('preserves 2,048 seeded flocks and the subsequent draw across all formation and variant policies', () => {
+  const digest = createHash('sha256');
+  const policies = ['independent', 'mixed-required', 'flock-consistent'] as const;
+  const formations = ['single', 'wave', 'line', 'vee', 'pair', 'cluster'] as const;
+  for (const bird of birdBehaviors)
+    for (let i = 0; i < 128; i++) {
+      const rng = new SeededRandom(i);
+      const plans = createFlockPlans(
+        {
+          ...bird,
+          biologicalVariantPolicy: policies[i % policies.length]!,
+          formation: [formations[i % formations.length]!],
+          flockSize: [8, 8],
+        },
+        rng,
+        i % 9,
+      );
+      digest.update(JSON.stringify([plans, rng.next()]));
+    }
+  expect(digest.digest('hex')).toBe(
+    '546590deb61451ad96b8a7e7468724b7af3da31698c6456487f967d431ebf8ee',
+  );
+});
+
+it('reproduces 1,080 original configurations across all nine modes', () => {
+  const digest = createHash('sha256');
+  const weather = ['clear', 'rain', 'snow', 'fog', 'wind'] as const;
+  for (const mode of [
+    'campaign',
+    'classic',
+    'endless',
+    'species',
+    'identification',
+    'time',
+    'practice',
+    'daily',
+    'custom',
+  ] as const)
+    for (let i = 0; i < 120; i++) {
+      const options =
+        i % 10 === 0
+          ? {}
+          : {
+              roundIndex: i % 12,
+              difficulty: (i % 5) + 1,
+              magazineSize: 1 + (i % 20),
+              flockCap: (i % 30) + 1,
+              durationSeconds: 30 + i,
+              weather: weather[i % 5]!,
+            };
+      digest.update(
+        JSON.stringify(createRoundConfig(mode, options, new Date(Date.UTC(2026, 0, i + 1)))),
+      );
+    }
+  expect(digest.digest('hex')).toBe(
+    '0e79fbd936875cadaa36016824b7a366b5266cac8b57c8a724f264aa92400ec9',
   );
 });

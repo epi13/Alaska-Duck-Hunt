@@ -1,3 +1,6 @@
+import type { GameMode, RoundPlayerOptions } from './modes/round-config';
+import type { Weather } from './round-generator';
+import type { BirdPlanProfile, BirdPlan, Formation } from './birds/bird-plan';
 import type { PassRequirements, RoundResultStats } from './modes/round-config';
 import { wasm, tags, type HuntExports, type RoundHandle } from './hunt.generated';
 
@@ -228,12 +231,89 @@ export const campaignRules = {
   better: core.mncs_hunt_rules__better,
   ranks: tags.Rating,
 };
-export const flock = {
-  shapes: tags.Formation,
-  offsetX: core.mncs_hunt_core__offsetx,
-  offsetY: core.mncs_hunt_core__offsety,
-  stratified: core.mncs_hunt_core__stratified,
+const shapes = {
+  single: tags.Formation.Single,
+  pair: tags.Formation.Pair,
+  cluster: tags.Formation.Cluster,
+  line: tags.Formation.Line,
+  vee: tags.Formation.Vee,
+  wave: tags.Formation.Wave,
+} satisfies Record<Formation, number>;
+const formations = Object.keys(shapes) as Formation[];
+const policies = {
+  independent: tags.Policy.Independent,
+  'mixed-required': tags.Policy.Mixed,
+  'flock-consistent': tags.Policy.Consistent,
 };
+
+export function flockShape(requested: Formation, count: number) {
+  const tag = core.mncs_hunt_flock__formation(shapes[requested], count);
+  return formations.find((name) => shapes[name] === tag)!;
+}
+
+export function flockMember(
+  profile: BirdPlanProfile,
+  leader: BirdPlan,
+  formation: Formation,
+  count: number,
+  index: number,
+  seed: number,
+  treatment: number,
+  initialState: number,
+) {
+  return transact(() => {
+    const m = core.mncs_hunt_flock__plan(
+      BigInt(seed),
+      BigInt(treatment),
+      index,
+      count,
+      shapes[formation],
+      policies[profile.biologicalVariantPolicy],
+      profile.variants.length,
+      leader.formationSpacing,
+      leader.speed,
+      leader.movementPhase,
+      leader.idleDirection,
+      ...profile.individualScale,
+      ...profile.animationRateMultiplier,
+      ...profile.speedOffsetRatio,
+      ...profile.reactionOffsetMs,
+      ...profile.glideTimingOffsetMs,
+      ...profile.localPathOffset,
+    );
+    const variant = core.mncs_hunt_flock__variant(m);
+    const speedOffset = core.mncs_hunt_flock__speed(m);
+    const reactionOffsetMs = Math.round(core.mncs_hunt_flock__reaction(m));
+    return {
+      biologicalVariant:
+        variant === -1
+          ? leader.biologicalVariant
+          : variant === -2
+            ? (profile.variants.find((value) => value !== leader.biologicalVariant) ??
+              leader.biologicalVariant)
+            : profile.variants[variant]!,
+      individualVisualSeed: Number(core.mncs_hunt_flock__seed(m)),
+      individualVisualVariant: core.mncs_hunt_flock__alternate(m) ? 'alternate' : 'natural',
+      scaleMultiplier: core.mncs_hunt_flock__scale(m),
+      animationPhase: core.mncs_hunt_flock__phase(m),
+      animationRateMultiplier: core.mncs_hunt_flock__rate(m),
+      idleDelay: Math.round(core.mncs_hunt_flock__delay(m)),
+      idleTag: core.mncs_hunt_flock__idle(initialState, index),
+      posePreference: core.mncs_hunt_flock__pose(m) ? 'primary' : 'alternate',
+      speed: leader.speed + speedOffset,
+      speedOffset,
+      reactionDelayMs: Math.max(0, leader.reactionDelayMs + reactionOffsetMs),
+      reactionOffsetMs,
+      glideTimingOffsetMs: Math.round(core.mncs_hunt_flock__glide(m)),
+      localPathOffset: core.mncs_hunt_flock__path(m),
+      movementPhase: core.mncs_hunt_flock__movement(m),
+      idleDirection: core.mncs_hunt_flock__direction(m) as -1 | 1,
+      formationOffsetX: core.mncs_hunt_flock__x(m),
+      formationOffsetY: core.mncs_hunt_flock__y(m),
+    } as const;
+  });
+}
+
 export const heading = core.mncs_hunt_core__heading;
 export const pitchAngle = core.mncs_hunt_core__pitch;
 
@@ -246,3 +326,127 @@ export const birds = {
   escalation: core.mncs_hunt_birds__escalation,
   spawn: core.mncs_hunt_birds__spawn,
 };
+
+export const leaderDraws = core.mncs_hunt_flock__leaderdraws;
+export function leaderPlan(
+  profile: BirdPlanProfile,
+  counter: number,
+  flock: number,
+  glide: number,
+) {
+  const reveal = profile.revealDurationMs ?? ([900, 1300] as const);
+  return transact(() => {
+    const m = core.mncs_hunt_flock__leader(
+      BigInt(counter),
+      BigInt(flock),
+      BigInt(glide),
+      ...profile.glideDurationMs,
+      ...profile.speed,
+      ...profile.climbRate,
+      ...profile.preferredAltitude,
+      ...profile.flightDurationMs,
+      ...profile.reactionDelayMs,
+      ...profile.alertDurationMs,
+      ...profile.disturbanceRadius,
+      ...profile.flockSize,
+      profile.formation.length,
+      ...profile.formationSpacing,
+      profile.landingProbability,
+      profile.returnProbability,
+      ...reveal,
+    );
+    return {
+      flockId: Number(core.mncs_hunt_flock__leader__flock(m)),
+      glideDurationMs: core.mncs_hunt_flock__leader__glide(m),
+      individualVisualSeed: Number(core.mncs_hunt_flock__leader__visual(m)),
+      speed: core.mncs_hunt_flock__leader__speed(m),
+      climbRate: core.mncs_hunt_flock__leader__climb(m),
+      preferredAltitude: core.mncs_hunt_flock__leader__altitude(m),
+      flightDurationMs: Math.round(core.mncs_hunt_flock__leader__duration(m)),
+      reactionDelayMs: Math.round(core.mncs_hunt_flock__leader__reaction(m)),
+      alertDurationMs: Math.round(core.mncs_hunt_flock__leader__alert(m)),
+      disturbanceRadius: core.mncs_hunt_flock__leader__radius(m),
+      flockSize: core.mncs_hunt_flock__leader__size(m),
+      formation: profile.formation[core.mncs_hunt_flock__leader__shape(m)]!,
+      formationSpacing: core.mncs_hunt_flock__leader__spacing(m),
+      willLand: Boolean(core.mncs_hunt_flock__leader__land(m)),
+      willReturn: Boolean(core.mncs_hunt_flock__leader__returning(m)),
+      revealDurationMs: Math.round(core.mncs_hunt_flock__leader__reveal(m)),
+      direction: core.mncs_hunt_flock__leader__direction(m) as -1 | 1,
+      idleDirection: core.mncs_hunt_flock__leader__idle(m) as -1 | 1,
+      movementPhase: core.mncs_hunt_flock__leader__movement(m),
+    };
+  });
+}
+
+const modes: Record<GameMode, number> = {
+  campaign: tags.Mode.Campaign,
+  classic: tags.Mode.Classic,
+  endless: tags.Mode.Endless,
+  species: tags.Mode.Species,
+  identification: tags.Mode.Identification,
+  time: tags.Mode.Time,
+  practice: tags.Mode.Practice,
+  daily: tags.Mode.Daily,
+  custom: tags.Mode.Custom,
+};
+const skies: Record<Weather, number> = {
+  clear: tags.Weather.Clear,
+  rain: tags.Weather.Rain,
+  snow: tags.Weather.Snow,
+  fog: tags.Weather.Fog,
+  wind: tags.Weather.Wind,
+};
+export function configure(
+  mode: GameMode,
+  options: RoundPlayerOptions,
+  weather: Weather,
+  defaults: {
+    magazineSize: number;
+    flockCap: number;
+    spawnCadenceMs: number;
+    speedMultiplier: number;
+  },
+  habitat: { seconds: number; cadenceMs: number } | undefined,
+  coverCap: number,
+) {
+  return transact(() => {
+    const s = core.mncs_hunt_setup__configure(
+      modes[mode],
+      Number(options.durationSeconds != null),
+      options.durationSeconds ?? 0,
+      habitat?.seconds ?? 75,
+      options.difficulty ?? 2,
+      options.magazineSize ?? defaults.magazineSize,
+      options.flockCap ?? defaults.flockCap,
+      habitat ? coverCap : 30,
+      habitat?.cadenceMs ?? defaults.spawnCadenceMs,
+      defaults.speedMultiplier,
+    );
+    const endless = Boolean(core.mncs_hunt_setup__read__endless(s));
+    return {
+      endless,
+      durationSeconds: endless ? null : core.mncs_hunt_setup__read__duration(s),
+      magazineSize: core.mncs_hunt_setup__read__magazine(s),
+      flockCap: core.mncs_hunt_setup__read__cap(s),
+      spawnCadenceMs: Math.round(core.mncs_hunt_setup__read__cadence(s)),
+      speedMultiplier:
+        options.speedMultiplier ?? Number(core.mncs_hunt_setup__read__speed(s).toFixed(2)),
+      visibility: core.mncs_hunt_setup__visibility(skies[weather] ?? tags.Weather.Clear),
+      target: core.mncs_hunt_setup__read__target(s),
+      other: core.mncs_hunt_setup__read__other(s),
+      protected: core.mncs_hunt_setup__read__protected(s),
+      lookalikes: core.mncs_hunt_setup__read__lookalikes(s),
+    };
+  });
+}
+
+export function invalidOptions(options: RoundPlayerOptions) {
+  return core.mncs_hunt_setup__invalid(
+    options.durationSeconds ?? 90,
+    options.magazineSize ?? 5,
+    options.flockCap ?? 12,
+    options.difficulty ?? 2,
+    options.speedMultiplier ?? 1,
+  );
+}

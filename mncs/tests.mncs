@@ -1,6 +1,8 @@
 mncs 0.19;
 module hunt.tests;
 use hunt.core as core;
+use hunt.flock as flock;
+use hunt.setup as setup;
 use hunt.cover as cover;
 use hunt.session as session;
 use hunt.rules as rules;
@@ -54,4 +56,18 @@ test approach_and_departure() -> (result: TestResult) {
 test campaign_unlock() -> (result: TestResult) {
     let open: i32 = rules.unlocked(3, 16, 4095);
     return from_assertion(equals_bool(true, (open == 23) && (rules.pending(3, open) == 20), 8));
+}
+
+test flock_stream() -> (result: TestResult) {
+    let draw: f64 = flock.draw(1, 1);
+    let valid: bool = (draw > 0.62707393) && (draw < 0.62707395);
+    let idle: bool = (flock.idle(1, 2) == 3) && (flock.idle(4, 2) == 5);
+    return from_assertion(equals_bool(true, (valid && idle) && (flock.leaderdraws() == 17), 9));
+}
+
+test timed_mode() -> (result: TestResult) {
+    let timed: setup.Setup = setup.configure(setup.Mode.Time, true, 180.0, 75.0, 2.0, 24.0, 32.0, 30.0, 4500.0, 1.0);
+    let bounds: bool = (timed.duration == 120.0) && (timed.magazine == 20.0);
+    let checks: bool = setup.invalid(29.0, 21.0, 31.0, 0.0, 0.3) == 31;
+    return from_assertion(equals_bool(true, (bounds && checks) && (timed.cap == 30.0), 10));
 }

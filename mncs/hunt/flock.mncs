@@ -1,0 +1,181 @@
+mncs 0.13;
+module hunt.flock;
+use mncs.core.random.v1 as random;
+
+enum Formation { Single, Pair, Cluster, Line, Vee, Wave }
+
+fn offsetx(shape: Formation, centered: f64, spacing: f64) -> (result: f64) {
+    let width: f64 = match shape {
+        Single => 0.0, Pair => 0.045, Cluster => 0.028, Line => 0.046, Vee => 0.04, Wave => 0.038,
+    };
+    return centered * width * (spacing / 64.0);
+}
+
+fn offsety(shape: Formation, centered: f64, rank: f64, member: i32, spacing: f64) -> (result: f64) {
+    let dy: f64 = match shape {
+        Single => 0.0,
+        Pair => centered * 0.012,
+        Cluster => sin((member as f64) * 1.7) * 0.022,
+        Line => centered * 0.006,
+        Vee => rank * 0.028,
+        Wave => select((member % 2) == 0, 0.0 - 0.018, 0.018),
+    };
+    return dy * (spacing / 64.0);
+}
+
+fn stratified(low: f64, high: f64, member: i32, draw: f64) -> (result: f64) {
+    return low + ((high - low) / 4.0) * (((member % 4) as f64) + draw);
+}
+
+// The replay stream is counter based. Draw numbers start at one.
+// Disjoint per-member and visual streams keep variation independent.
+fn draw(seed: i64, slot: i64) -> (result: f64) {
+    let word: i64 = random.mulberry32(seed +% (slot *% 1831565813));
+    return (word as f64) / 4294967296.0;
+}
+
+fn sample(seed: i64, slot: i64, low: f64, high: f64) -> (result: f64) {
+    return low + draw(seed, slot) * (high - low);
+}
+
+enum Policy { Independent, Consistent, Mixed }
+
+fn formation(requested: Formation, count: i32) -> (result: Formation) {
+    if count == 1 { return Formation.Single; }
+    return match requested {
+        Single => select(count == 2, Formation.Pair, Formation.Cluster),
+        Pair => requested, Cluster => requested, Line => requested, Vee => requested, Wave => requested,
+    };
+}
+
+record Member {
+    seed: i64, variant: i32, alternate: bool, scale: f64, phase: f64, rate: f64,
+    delay: f64, speed: f64, reaction: f64, glide: f64, path: f64, movement: f64,
+    x: f64, y: f64, direction: i32, pose: bool
+}
+
+// A negative variant tag selects the leader (-1) or its first alternative (-2).
+// Forced variants do not advance the stream used by glide and path.
+fn plan(seed: i64, treatment: i64, member: i32, count: i32, shape: Formation,
+        policy: Policy, variants: i32, spacing: f64, cruise: f64, movement: f64,
+        direction: i32, scale_lo: f64, scale_hi: f64, rate_lo: f64, rate_hi: f64,
+        speed_lo: f64, speed_hi: f64, reaction_lo: f64, reaction_hi: f64,
+        glide_lo: f64, glide_hi: f64, path_lo: f64, path_hi: f64) -> (result: Member) {
+    let visual: i64 = 1 +% ((draw(seed, 1) * 2147483647.0) as i64);
+    let even: bool = (member % 2) == 0;
+    let rank: f64 = (((member +% 1) >> 1) as f64);
+    let centered: f64 = select(even, rank, 0.0 - rank);
+    let jitterx: f64 = select(member == 0, 0.0, sample(seed, 2, 0.0 - 0.006, 0.006));
+    let jittery: f64 = select(member == 0, 0.0, sample(seed, 3, 0.0 - 0.004, 0.004));
+    let slot: i64 = select(member == 0, 2, 4);
+    let forced: i32 = match policy {
+        Consistent => 0 - 1,
+        Mixed => select((count > 1) && (member < 2), (0 - 1) -% member, 0),
+        Independent => 0,
+    };
+    let choice: i32 = ((draw(seed, slot +% 2) * (variants as f64)) as i32);
+    let tail: i64 = slot +% select(forced == 0, 3, 2);
+    let phase: f64 = draw(visual, 2) + (member as f64) * 0.38196601125;
+    return Member {
+        seed: visual, variant: select(forced == 0, choice, forced),
+        alternate: select(even, draw(treatment, 1) >= 0.5, draw(treatment, 1) < 0.5),
+        scale: stratified(scale_lo, scale_hi, member, draw(visual, 1)),
+        phase: phase - ((phase as i64) as f64),
+        rate: stratified(rate_lo, rate_hi, member, draw(visual, 3)),
+        delay: draw(visual, 4) * 180.0,
+        speed: sample(seed, slot, speed_lo, speed_hi) * cruise,
+        reaction: sample(seed, slot +% 1, reaction_lo, reaction_hi),
+        glide: sample(seed, tail, glide_lo, glide_hi),
+        path: sample(seed, tail +% 1, path_lo, path_hi),
+        movement: movement + sample(seed, tail +% 2, 0.0 - 0.24, 0.24),
+        x: offsetx(shape, centered, spacing) + jitterx,
+        y: offsety(shape, centered, rank, member, spacing) + jittery,
+        direction: select(even, direction, 0 -% direction), pose: even
+    };
+}
+
+fn seed(m: Member) -> (result: i64) { return m.seed; }
+fn variant(m: Member) -> (result: i32) { return m.variant; }
+fn alternate(m: Member) -> (result: bool) { return m.alternate; }
+fn scale(m: Member) -> (result: f64) { return m.scale; }
+fn phase(m: Member) -> (result: f64) { return m.phase; }
+fn rate(m: Member) -> (result: f64) { return m.rate; }
+fn delay(m: Member) -> (result: f64) { return m.delay; }
+fn speed(m: Member) -> (result: f64) { return m.speed; }
+fn reaction(m: Member) -> (result: f64) { return m.reaction; }
+fn glide(m: Member) -> (result: f64) { return m.glide; }
+fn path(m: Member) -> (result: f64) { return m.path; }
+fn movement(m: Member) -> (result: f64) { return m.movement; }
+fn x(m: Member) -> (result: f64) { return m.x; }
+fn y(m: Member) -> (result: f64) { return m.y; }
+fn direction(m: Member) -> (result: i32) { return m.direction; }
+fn pose(m: Member) -> (result: bool) { return m.pose; }
+
+// State tags match hunt.birds. Negative means no authored idle override.
+fn idle(state: i32, member: i32) -> (result: i32) {
+    if (state >= 1) && (state <= 3) { return 1 +% (member % 3); }
+    if (state == 4) || (state == 5) { return select((member % 3) == 2, 5, 4); }
+    return 0 - 1;
+}
+
+record Leader {
+    flock: i64, glide: f64, visual: i64, speed: f64, climb: f64, altitude: f64,
+    duration: f64, reaction: f64, alert: f64, radius: f64, size: i32, shape: i32,
+    spacing: f64, land: bool, returning: bool, reveal: f64, direction: i32,
+    idle: i32, movement: f64
+}
+
+// After the surface/state and variant picks, a leader consumes 17 draws.
+// The named flock and glide forks start from the same unadvanced counter.
+fn leaderdraws() -> (result: i32) { return 17; }
+
+fn leader(seed: i64, flock: i64, glide: i64, glide_lo: f64, glide_hi: f64,
+          speed_lo: f64, speed_hi: f64, climb_lo: f64, climb_hi: f64,
+          altitude_lo: f64, altitude_hi: f64, duration_lo: f64, duration_hi: f64,
+          reaction_lo: f64, reaction_hi: f64, alert_lo: f64, alert_hi: f64,
+          radius_lo: f64, radius_hi: f64, size_lo: i32, size_hi: i32, shapes: i32,
+          spacing_lo: f64, spacing_hi: f64, landing: f64, returning: f64,
+          reveal_lo: f64, reveal_hi: f64) -> (result: Leader) {
+    let width: i32 = (size_hi -% size_lo) +% 1;
+    return Leader {
+        flock: 1 +% ((draw(flock, 1) * 2147483647.0) as i64),
+        glide: sample(glide, 1, glide_lo, glide_hi),
+        visual: 1 +% ((draw(seed, 1) * 2147483647.0) as i64),
+        speed: sample(seed, 2, speed_lo, speed_hi),
+        climb: sample(seed, 3, climb_lo, climb_hi),
+        altitude: sample(seed, 4, altitude_lo, altitude_hi),
+        duration: sample(seed, 5, duration_lo, duration_hi),
+        reaction: sample(seed, 6, reaction_lo, reaction_hi),
+        alert: sample(seed, 7, alert_lo, alert_hi),
+        radius: sample(seed, 8, radius_lo, radius_hi),
+        size: size_lo +% ((draw(seed, 9) * (width as f64)) as i32),
+        shape: (draw(seed, 10) * (shapes as f64)) as i32,
+        spacing: sample(seed, 11, spacing_lo, spacing_hi),
+        land: draw(seed, 12) < landing,
+        returning: draw(seed, 13) < returning,
+        reveal: sample(seed, 14, reveal_lo, reveal_hi),
+        direction: select(draw(seed, 15) < 0.5, 0 - 1, 1),
+        idle: select(draw(seed, 16) < 0.5, 0 - 1, 1),
+        movement: draw(seed, 17) * 3.141592653589793 * 2.0
+    };
+}
+
+fn leader_flock(m: Leader) -> (result: i64) { return m.flock; }
+fn leader_glide(m: Leader) -> (result: f64) { return m.glide; }
+fn leader_visual(m: Leader) -> (result: i64) { return m.visual; }
+fn leader_speed(m: Leader) -> (result: f64) { return m.speed; }
+fn leader_climb(m: Leader) -> (result: f64) { return m.climb; }
+fn leader_altitude(m: Leader) -> (result: f64) { return m.altitude; }
+fn leader_duration(m: Leader) -> (result: f64) { return m.duration; }
+fn leader_reaction(m: Leader) -> (result: f64) { return m.reaction; }
+fn leader_alert(m: Leader) -> (result: f64) { return m.alert; }
+fn leader_radius(m: Leader) -> (result: f64) { return m.radius; }
+fn leader_size(m: Leader) -> (result: i32) { return m.size; }
+fn leader_shape(m: Leader) -> (result: i32) { return m.shape; }
+fn leader_spacing(m: Leader) -> (result: f64) { return m.spacing; }
+fn leader_land(m: Leader) -> (result: bool) { return m.land; }
+fn leader_returning(m: Leader) -> (result: bool) { return m.returning; }
+fn leader_reveal(m: Leader) -> (result: f64) { return m.reveal; }
+fn leader_direction(m: Leader) -> (result: i32) { return m.direction; }
+fn leader_idle(m: Leader) -> (result: i32) { return m.idle; }
+fn leader_movement(m: Leader) -> (result: f64) { return m.movement; }
