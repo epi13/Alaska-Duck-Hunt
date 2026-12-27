@@ -191,3 +191,7 @@
 260 Willow Ptarmigan
 241 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
 261 Canada Goose   /   Mallard   /   Northern Pintail   /   Green-winged Teal
+222 Searching cover
+223 Watch the water
+224 Scent picked up
+225 Birds away

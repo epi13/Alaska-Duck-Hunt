@@ -1,0 +1,423 @@
+mncs 0.13;
+module desktop.habitats;
+use hunt.cover as cover;
+
+// Authored coordinates projected onto the 1280 by 720 playfield.
+// Each patrol segment is parameterized by its normalized arc length.
+record Point { x: f64, y: f64, size: f64 }
+record Site { x: f64, y: f64, water: bool, goal: f64 }
+record Pick { site: i32, species: i32, valid: bool }
+fn segment(t: f64, start: f64, end: f64, x: f64, y: f64, dx: f64, dy: f64, a: f64, b: f64) -> (result: Point) {
+    let u: f64 = (t - start) / (end - start);
+    let height: f64 = y + u * dy;
+    return Point { x: (x + u * dx) * 1280.0, y: height * 720.0, size: 128.0 * (a + (b - a) * height) };
+}
+fn path(area: i32, t: f64) -> (result: Point) {
+    if area == 0 { // matsu
+        if t <= 0.161152701 { return segment(t,0.0,0.161152701,0.0,0.91,0.16,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.340440847 { return segment(t,0.161152701,0.340440847,0.16,0.88,0.18,0.02,0.72,0.96); }
+        if t <= 0.530862142 { return segment(t,0.340440847,0.530862142,0.34,0.9,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.731067782 { return segment(t,0.530862142,0.731067782,0.53,0.87,0.2,0.03,0.72,0.96); }
+        return segment(t,0.731067782,1.0,0.73,0.9,0.27,0.0 - 0.03,0.72,0.96);
+    }
+    if area == 1 { // cook
+        if t <= 0.179318912 { return segment(t,0.0,0.179318912,0.0,0.88,0.18,0.0 - 0.02,0.72,0.96); }
+        if t <= 0.359999415 { return segment(t,0.179318912,0.359999415,0.18,0.86,0.18,0.03,0.72,0.96); }
+        if t <= 0.550453388 { return segment(t,0.359999415,0.550453388,0.36,0.89,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.750693384 { return segment(t,0.550453388,0.750693384,0.55,0.86,0.2,0.03,0.72,0.96); }
+        return segment(t,0.750693384,1.0,0.75,0.89,0.25,0.0 - 0.03,0.72,0.96);
+    }
+    if area == 2 { // copper
+        if t <= 0.170590501 { return segment(t,0.0,0.170590501,0.0,0.91,0.17,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.369217094 { return segment(t,0.170590501,0.369217094,0.17,0.88,0.2,0.02,0.72,0.96); }
+        if t <= 0.559301975 { return segment(t,0.369217094,0.559301975,0.37,0.9,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.751176531 { return segment(t,0.559301975,0.751176531,0.56,0.87,0.19,0.04,0.72,0.96); }
+        return segment(t,0.751176531,1.0,0.75,0.91,0.25,0.0 - 0.03,0.72,0.96);
+    }
+    if area == 3 { // yk
+        if t <= 0.190417875 { return segment(t,0.0,0.190417875,0.0,0.91,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.380835749 { return segment(t,0.190417875,0.380835749,0.19,0.88,0.19,0.03,0.72,0.96); }
+        if t <= 0.581037793 { return segment(t,0.380835749,0.581037793,0.38,0.91,0.2,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.771455667 { return segment(t,0.581037793,0.771455667,0.58,0.88,0.19,0.03,0.72,0.96); }
+        return segment(t,0.771455667,1.0,0.77,0.91,0.23,0.0 - 0.02,0.72,0.96);
+    }
+    if area == 4 { // interior
+        if t <= 0.170313987 { return segment(t,0.0,0.170313987,0.0,0.9,0.17,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.342616695 { return segment(t,0.170313987,0.342616695,0.17,0.87,0.17,0.04,0.72,0.96); }
+        if t <= 0.532393463 { return segment(t,0.342616695,0.532393463,0.34,0.91,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.722170231 { return segment(t,0.532393463,0.722170231,0.53,0.88,0.19,0.03,0.72,0.96); }
+        return segment(t,0.722170231,1.0,0.72,0.91,0.28,0.0 - 0.03,0.72,0.96);
+    }
+    if area == 5 { // arctic
+        if t <= 0.200217317 { return segment(t,0.0,0.200217317,0.0,0.9,0.2,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.39064972 { return segment(t,0.200217317,0.39064972,0.2,0.87,0.19,0.03,0.72,0.96); }
+        if t <= 0.581082122 { return segment(t,0.39064972,0.581082122,0.39,0.9,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.78129944 { return segment(t,0.581082122,0.78129944,0.58,0.87,0.2,0.03,0.72,0.96); }
+        return segment(t,0.78129944,1.0,0.78,0.9,0.22,0.0 - 0.02,0.72,0.96);
+    }
+    if area == 6 { // aleutian
+        if t <= 0.139179966 { return segment(t,0.0,0.139179966,0.0,0.89,0.14,0.0 - 0.03,0.76,1.0); }
+        if t <= 0.308945574 { return segment(t,0.139179966,0.308945574,0.14,0.86,0.17,0.04,0.76,1.0); }
+        if t <= 0.488187357 { return segment(t,0.308945574,0.488187357,0.31,0.9,0.18,0.0 - 0.04,0.76,1.0); }
+        if t <= 0.667429139 { return segment(t,0.488187357,0.667429139,0.49,0.86,0.18,0.04,0.76,1.0); }
+        if t <= 0.839681276 { return segment(t,0.667429139,0.839681276,0.67,0.9,0.17,0.0 - 0.05,0.76,1.0); }
+        return segment(t,0.839681276,1.0,0.84,0.85,0.16,0.04,0.76,1.0);
+    }
+    if area == 7 { // southeast
+        if t <= 0.160588709 { return segment(t,0.0,0.160588709,0.0,0.9,0.16,0.0 - 0.04,0.72,0.96); }
+        if t <= 0.340132345 { return segment(t,0.160588709,0.340132345,0.16,0.86,0.18,0.04,0.72,0.96); }
+        if t <= 0.517818125 { return segment(t,0.340132345,0.517818125,0.34,0.9,0.18,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.69736176 { return segment(t,0.517818125,0.69736176,0.52,0.87,0.18,0.04,0.72,0.96); }
+        if t <= 0.860585647 { return segment(t,0.69736176,0.860585647,0.7,0.91,0.16,0.0 - 0.05,0.72,0.96); }
+        return segment(t,0.860585647,1.0,0.86,0.86,0.14,0.03,0.72,0.96);
+    }
+    if area == 8 { // tundra
+        if t <= 0.200217317 { return segment(t,0.0,0.200217317,0.0,0.9,0.2,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.39064972 { return segment(t,0.200217317,0.39064972,0.2,0.87,0.19,0.03,0.72,0.96); }
+        if t <= 0.581082122 { return segment(t,0.39064972,0.581082122,0.39,0.9,0.19,0.0 - 0.03,0.72,0.96); }
+        if t <= 0.78129944 { return segment(t,0.581082122,0.78129944,0.58,0.87,0.2,0.03,0.72,0.96); }
+        return segment(t,0.78129944,1.0,0.78,0.9,0.22,0.0 - 0.02,0.72,0.96);
+    }
+    if area == 9 { // alpine
+        if t <= 0.161289021 { return segment(t,0.0,0.161289021,0.0,0.88,0.16,0.0 - 0.05,0.72,1.0); }
+        if t <= 0.319974103 { return segment(t,0.161289021,0.319974103,0.16,0.83,0.16,0.04,0.72,1.0); }
+        if t <= 0.493431701 { return segment(t,0.319974103,0.493431701,0.32,0.87,0.17,0.0 - 0.06,0.72,1.0); }
+        if t <= 0.663928594 { return segment(t,0.493431701,0.663928594,0.49,0.81,0.17,0.05,0.72,1.0); }
+        if t <= 0.831964297 { return segment(t,0.663928594,0.831964297,0.66,0.86,0.17,0.0 - 0.04,0.72,1.0); }
+        return segment(t,0.831964297,1.0,0.83,0.82,0.17,0.04,0.72,1.0);
+    }
+    if area == 10 { // willow
+        if t <= 0.172546699 { return segment(t,0.0,0.172546699,0.0,0.9,0.17,0.0 - 0.06,0.72,0.96); }
+        if t <= 0.342148241 { return segment(t,0.172546699,0.342148241,0.17,0.84,0.17,0.05,0.72,0.96); }
+        if t <= 0.51469494 { return segment(t,0.342148241,0.51469494,0.34,0.89,0.17,0.0 - 0.06,0.72,0.96); }
+        if t <= 0.684296482 { return segment(t,0.51469494,0.684296482,0.51,0.83,0.17,0.05,0.72,0.96); }
+        if t <= 0.842148241 { return segment(t,0.684296482,0.842148241,0.68,0.88,0.16,0.0 - 0.04,0.72,0.96); }
+        return segment(t,0.842148241,1.0,0.84,0.84,0.16,0.04,0.72,0.96);
+    }
+    if t <= 0.189214275 { return segment(t,0.0,0.189214275,0.0,0.9,0.19,0.0 - 0.03,0.72,0.96); }
+    if t <= 0.380210028 { return segment(t,0.189214275,0.380210028,0.19,0.87,0.19,0.04,0.72,0.96); }
+    if t <= 0.571205781 { return segment(t,0.380210028,0.571205781,0.38,0.91,0.19,0.0 - 0.04,0.72,0.96); }
+    if t <= 0.771837549 { return segment(t,0.571205781,0.771837549,0.57,0.87,0.2,0.04,0.72,0.96); }
+    return segment(t,0.771837549,1.0,0.77,0.91,0.23,0.0 - 0.03,0.72,0.96);
+}
+fn pocket(id: i32) -> (result: Site) {
+    if id == 0 { return Site { x: 570.88, y: 594.72, water: false, goal: 0.44375 }; } // matsu pond reeds
+    if id == 1 { return Site { x: 385.28, y: 598.32, water: false, goal: 0.29375 }; } // matsu sedge clumps
+    if id == 2 { return Site { x: 723.2, y: 581.76, water: false, goal: 0.55625 }; } // matsu pond bend
+    if id == 3 { return Site { x: 478.72, y: 601.92, water: false, goal: 0.36875 }; } // cook saltmarsh sedge
+    if id == 4 { return Site { x: 591.36, y: 524.88, water: false, goal: 0.48125 }; } // cook tide line
+    if id == 5 { return Site { x: 732.16, y: 469.44, water: true, goal: 0.55625 }; } // cook shallow tide channel
+    if id == 6 { return Site { x: 734.72, y: 583.92, water: false, goal: 0.575 }; } // copper delta sedge
+    if id == 7 { return Site { x: 602.88, y: 542.88, water: true, goal: 0.48125 }; } // copper braided channel edge
+    if id == 8 { return Site { x: 920.32, y: 568.08, water: false, goal: 0.70625 }; } // copper sedge island
+    if id == 9 { return Site { x: 734.72, y: 575.28, water: false, goal: 0.575 }; } // yk peat-bank sedge
+    if id == 10 { return Site { x: 546.56, y: 550.8, water: false, goal: 0.44375 }; } // yk mudflat fringe
+    if id == 11 { return Site { x: 723.2, y: 455.76, water: true, goal: 0.575 }; } // yk tidal slough
+    if id == 12 { return Site { x: 520.96, y: 618.48, water: false, goal: 0.40625 }; } // interior spruce understory
+    if id == 13 { return Site { x: 625.92, y: 588.24, water: false, goal: 0.5 }; } // interior slough-bank sedge
+    if id == 14 { return Site { x: 728.32, y: 444.24, water: true, goal: 0.55625 }; } // interior spruce slough
+    if id == 15 { return Site { x: 698.88, y: 541.44, water: false, goal: 0.55625 }; } // arctic low pond sedge
+    if id == 16 { return Site { x: 806.4, y: 602.64, water: false, goal: 0.63125 }; } // arctic dwarf willow edge
+    if id == 17 { return Site { x: 743.68, y: 439.92, water: true, goal: 0.575 }; } // arctic tundra pond channel
+    if id == 18 { return Site { x: 741.12, y: 503.28, water: true, goal: 0.55625 }; } // aleutian basalt outcrop
+    if id == 19 { return Site { x: 631.04, y: 469.44, water: true, goal: 0.48125 }; } // aleutian outside the breakers
+    if id == 20 { return Site { x: 956.16, y: 519.12, water: true, goal: 0.7625 }; } // aleutian rocky headland
+    if id == 21 { return Site { x: 569.6, y: 588.24, water: false, goal: 0.44375 }; } // southeast rainforest fern bank
+    if id == 22 { return Site { x: 663.04, y: 503.28, water: true, goal: 0.51875 }; } // southeast estuary inlet
+    if id == 23 { return Site { x: 856.32, y: 561.6, water: false, goal: 0.65 }; } // southeast tidal fringe
+    if id == 24 { return Site { x: 720.64, y: 570.96, water: false, goal: 0.575 }; } // tundra lake sedge
+    if id == 25 { return Site { x: 817.92, y: 613.44, water: false, goal: 0.63125 }; } // tundra tundra hummock
+    if id == 26 { return Site { x: 696.32, y: 433.44, water: true, goal: 0.575 }; } // tundra back pond
+    if id == 27 { return Site { x: 563.2, y: 563.04, water: false, goal: 0.44375 }; } // alpine lower heath
+    if id == 28 { return Site { x: 746.24, y: 586.08, water: false, goal: 0.575 }; } // alpine rock and low willow
+    if id == 29 { return Site { x: 870.4, y: 568.8, water: false, goal: 0.6875 }; } // alpine leeward dwarf shrubs
+    if id == 30 { return Site { x: 614.4, y: 586.8, water: false, goal: 0.48125 }; } // willow low snowdrift
+    if id == 31 { return Site { x: 719.36, y: 576.72, water: false, goal: 0.55625 }; } // willow bare willow stems
+    if id == 32 { return Site { x: 464.64, y: 591.12, water: false, goal: 0.36875 }; } // willow snowy brush
+    if id == 33 { return Site { x: 712.96, y: 571.68, water: false, goal: 0.55625 }; } // river floodplain willow
+    if id == 34 { return Site { x: 565.76, y: 545.76, water: false, goal: 0.4625 }; } // river silt-bank driftwood
+    return Site { x: 714.24, y: 441.36, water: true, goal: 0.575 }; // river quiet backwater
+}
+// Filtered by surface, region, family and mission role. Weights depend
+// on both the previous site and previous species.
+fn choose(area: i32, wave: i32, draw: f64, last: i32, bird: i32) -> (result: Pick) {
+    let other: bool = cover.lookalike(wave);
+    if (area == 0) && other { // matsu
+        let w0: i32 = cover.weight(last == 0,bird == 9);
+        let w1: i32 = w0 +| cover.weight(last == 1,bird == 9);
+        let roll: i32 = (draw * (w1 as f64)) as i32;
+        if roll < w0 { return Pick { site: 0, species: 9, valid: false }; }
+        return Pick { site: 1, species: 9, valid: false };
+    }
+    if area == 0 { // matsu
+        let w0: i32 = cover.weight(last == 0,bird == 0);
+        let w1: i32 = w0 +| cover.weight(last == 0,bird == 1);
+        let w2: i32 = w1 +| cover.weight(last == 0,bird == 2);
+        let w3: i32 = w2 +| cover.weight(last == 0,bird == 3);
+        let w4: i32 = w3 +| cover.weight(last == 1,bird == 0);
+        let w5: i32 = w4 +| cover.weight(last == 1,bird == 1);
+        let w6: i32 = w5 +| cover.weight(last == 1,bird == 2);
+        let w7: i32 = w6 +| cover.weight(last == 1,bird == 3);
+        let w8: i32 = w7 +| cover.weight(last == 2,bird == 0);
+        let w9: i32 = w8 +| cover.weight(last == 2,bird == 1);
+        let w10: i32 = w9 +| cover.weight(last == 2,bird == 2);
+        let w11: i32 = w10 +| cover.weight(last == 2,bird == 3);
+        let roll: i32 = (draw * (w11 as f64)) as i32;
+        if roll < w0 { return Pick { site: 0, species: 0, valid: true }; }
+        if roll < w1 { return Pick { site: 0, species: 1, valid: true }; }
+        if roll < w2 { return Pick { site: 0, species: 2, valid: true }; }
+        if roll < w3 { return Pick { site: 0, species: 3, valid: true }; }
+        if roll < w4 { return Pick { site: 1, species: 0, valid: true }; }
+        if roll < w5 { return Pick { site: 1, species: 1, valid: true }; }
+        if roll < w6 { return Pick { site: 1, species: 2, valid: true }; }
+        if roll < w7 { return Pick { site: 1, species: 3, valid: true }; }
+        if roll < w8 { return Pick { site: 2, species: 0, valid: true }; }
+        if roll < w9 { return Pick { site: 2, species: 1, valid: true }; }
+        if roll < w10 { return Pick { site: 2, species: 2, valid: true }; }
+        return Pick { site: 2, species: 3, valid: true };
+    }
+    if (area == 1) && other { // cook
+        let w0: i32 = cover.weight(last == 3,bird == 11);
+        let w1: i32 = w0 +| cover.weight(last == 5,bird == 11);
+        let roll: i32 = (draw * (w1 as f64)) as i32;
+        if roll < w0 { return Pick { site: 3, species: 11, valid: false }; }
+        return Pick { site: 5, species: 11, valid: false };
+    }
+    if area == 1 { // cook
+        let w0: i32 = cover.weight(last == 3,bird == 1);
+        let w1: i32 = w0 +| cover.weight(last == 3,bird == 2);
+        let w2: i32 = w1 +| cover.weight(last == 3,bird == 3);
+        let w3: i32 = w2 +| cover.weight(last == 3,bird == 9);
+        let w4: i32 = w3 +| cover.weight(last == 4,bird == 1);
+        let w5: i32 = w4 +| cover.weight(last == 4,bird == 2);
+        let w6: i32 = w5 +| cover.weight(last == 4,bird == 3);
+        let w7: i32 = w6 +| cover.weight(last == 5,bird == 1);
+        let w8: i32 = w7 +| cover.weight(last == 5,bird == 2);
+        let w9: i32 = w8 +| cover.weight(last == 5,bird == 3);
+        let w10: i32 = w9 +| cover.weight(last == 5,bird == 9);
+        let roll: i32 = (draw * (w10 as f64)) as i32;
+        if roll < w0 { return Pick { site: 3, species: 1, valid: true }; }
+        if roll < w1 { return Pick { site: 3, species: 2, valid: true }; }
+        if roll < w2 { return Pick { site: 3, species: 3, valid: true }; }
+        if roll < w3 { return Pick { site: 3, species: 9, valid: true }; }
+        if roll < w4 { return Pick { site: 4, species: 1, valid: true }; }
+        if roll < w5 { return Pick { site: 4, species: 2, valid: true }; }
+        if roll < w6 { return Pick { site: 4, species: 3, valid: true }; }
+        if roll < w7 { return Pick { site: 5, species: 1, valid: true }; }
+        if roll < w8 { return Pick { site: 5, species: 2, valid: true }; }
+        if roll < w9 { return Pick { site: 5, species: 3, valid: true }; }
+        return Pick { site: 5, species: 9, valid: true };
+    }
+    if (area == 2) && other { // copper
+        let w0: i32 = cover.weight(last == 6,bird == 9);
+        let w1: i32 = w0 +| cover.weight(last == 6,bird == 12);
+        let w2: i32 = w1 +| cover.weight(last == 8,bird == 9);
+        let w3: i32 = w2 +| cover.weight(last == 8,bird == 12);
+        let roll: i32 = (draw * (w3 as f64)) as i32;
+        if roll < w0 { return Pick { site: 6, species: 9, valid: false }; }
+        if roll < w1 { return Pick { site: 6, species: 12, valid: false }; }
+        if roll < w2 { return Pick { site: 8, species: 9, valid: false }; }
+        return Pick { site: 8, species: 12, valid: false };
+    }
+    if area == 2 { // copper
+        let w0: i32 = cover.weight(last == 6,bird == 0);
+        let w1: i32 = w0 +| cover.weight(last == 6,bird == 1);
+        let w2: i32 = w1 +| cover.weight(last == 6,bird == 3);
+        let w3: i32 = w2 +| cover.weight(last == 7,bird == 0);
+        let w4: i32 = w3 +| cover.weight(last == 7,bird == 1);
+        let w5: i32 = w4 +| cover.weight(last == 7,bird == 3);
+        let w6: i32 = w5 +| cover.weight(last == 8,bird == 0);
+        let w7: i32 = w6 +| cover.weight(last == 8,bird == 1);
+        let w8: i32 = w7 +| cover.weight(last == 8,bird == 3);
+        let roll: i32 = (draw * (w8 as f64)) as i32;
+        if roll < w0 { return Pick { site: 6, species: 0, valid: true }; }
+        if roll < w1 { return Pick { site: 6, species: 1, valid: true }; }
+        if roll < w2 { return Pick { site: 6, species: 3, valid: true }; }
+        if roll < w3 { return Pick { site: 7, species: 0, valid: true }; }
+        if roll < w4 { return Pick { site: 7, species: 1, valid: true }; }
+        if roll < w5 { return Pick { site: 7, species: 3, valid: true }; }
+        if roll < w6 { return Pick { site: 8, species: 0, valid: true }; }
+        if roll < w7 { return Pick { site: 8, species: 1, valid: true }; }
+        return Pick { site: 8, species: 3, valid: true };
+    }
+    if (area == 3) && other { // yk
+        let w0: i32 = cover.weight(last == 9,bird == 15);
+        let w1: i32 = w0 +| cover.weight(last == 11,bird == 15);
+        let roll: i32 = (draw * (w1 as f64)) as i32;
+        if roll < w0 { return Pick { site: 9, species: 15, valid: false }; }
+        return Pick { site: 11, species: 15, valid: false };
+    }
+    if area == 3 { // yk
+        let w0: i32 = cover.weight(last == 9,bird == 1);
+        let w1: i32 = w0 +| cover.weight(last == 9,bird == 2);
+        let w2: i32 = w1 +| cover.weight(last == 9,bird == 8);
+        let w3: i32 = w2 +| cover.weight(last == 10,bird == 1);
+        let w4: i32 = w3 +| cover.weight(last == 10,bird == 2);
+        let w5: i32 = w4 +| cover.weight(last == 10,bird == 8);
+        let w6: i32 = w5 +| cover.weight(last == 11,bird == 1);
+        let w7: i32 = w6 +| cover.weight(last == 11,bird == 2);
+        let w8: i32 = w7 +| cover.weight(last == 11,bird == 4);
+        let w9: i32 = w8 +| cover.weight(last == 11,bird == 8);
+        let roll: i32 = (draw * (w9 as f64)) as i32;
+        if roll < w0 { return Pick { site: 9, species: 1, valid: true }; }
+        if roll < w1 { return Pick { site: 9, species: 2, valid: true }; }
+        if roll < w2 { return Pick { site: 9, species: 8, valid: true }; }
+        if roll < w3 { return Pick { site: 10, species: 1, valid: true }; }
+        if roll < w4 { return Pick { site: 10, species: 2, valid: true }; }
+        if roll < w5 { return Pick { site: 10, species: 8, valid: true }; }
+        if roll < w6 { return Pick { site: 11, species: 1, valid: true }; }
+        if roll < w7 { return Pick { site: 11, species: 2, valid: true }; }
+        if roll < w8 { return Pick { site: 11, species: 4, valid: true }; }
+        return Pick { site: 11, species: 8, valid: true };
+    }
+    if (area == 4) && other { // interior
+        let w0: i32 = cover.weight(last == 13,bird == 3);
+        let roll: i32 = (draw * (w0 as f64)) as i32;
+        return Pick { site: 13, species: 3, valid: false };
+    }
+    if area == 4 { // interior
+        let w0: i32 = cover.weight(last == 12,bird == 13);
+        let w1: i32 = w0 +| cover.weight(last == 13,bird == 0);
+        let w2: i32 = w1 +| cover.weight(last == 14,bird == 7);
+        let roll: i32 = (draw * (w2 as f64)) as i32;
+        if roll < w0 { return Pick { site: 12, species: 13, valid: true }; }
+        if roll < w1 { return Pick { site: 13, species: 0, valid: true }; }
+        return Pick { site: 14, species: 7, valid: true };
+    }
+    if (area == 5) && other { // arctic
+        let w0: i32 = cover.weight(last == 15,bird == 15);
+        let w1: i32 = w0 +| cover.weight(last == 17,bird == 4);
+        let w2: i32 = w1 +| cover.weight(last == 17,bird == 15);
+        let roll: i32 = (draw * (w2 as f64)) as i32;
+        if roll < w0 { return Pick { site: 15, species: 15, valid: false }; }
+        if roll < w1 { return Pick { site: 17, species: 4, valid: false }; }
+        return Pick { site: 17, species: 15, valid: false };
+    }
+    if area == 5 { // arctic
+        let w0: i32 = cover.weight(last == 15,bird == 1);
+        let w1: i32 = w0 +| cover.weight(last == 15,bird == 8);
+        let w2: i32 = w1 +| cover.weight(last == 16,bird == 8);
+        let w3: i32 = w2 +| cover.weight(last == 17,bird == 1);
+        let w4: i32 = w3 +| cover.weight(last == 17,bird == 8);
+        let roll: i32 = (draw * (w4 as f64)) as i32;
+        if roll < w0 { return Pick { site: 15, species: 1, valid: true }; }
+        if roll < w1 { return Pick { site: 15, species: 8, valid: true }; }
+        if roll < w2 { return Pick { site: 16, species: 8, valid: true }; }
+        if roll < w3 { return Pick { site: 17, species: 1, valid: true }; }
+        return Pick { site: 17, species: 8, valid: true };
+    }
+    if (area == 6) && other { // aleutian
+        let w0: i32 = cover.weight(last == 19,bird == 4);
+        let roll: i32 = (draw * (w0 as f64)) as i32;
+        return Pick { site: 19, species: 4, valid: false };
+    }
+    if area == 6 { // aleutian
+        let w0: i32 = cover.weight(last == 18,bird == 5);
+        let w1: i32 = w0 +| cover.weight(last == 18,bird == 6);
+        let w2: i32 = w1 +| cover.weight(last == 19,bird == 5);
+        let w3: i32 = w2 +| cover.weight(last == 19,bird == 6);
+        let w4: i32 = w3 +| cover.weight(last == 20,bird == 5);
+        let w5: i32 = w4 +| cover.weight(last == 20,bird == 6);
+        let roll: i32 = (draw * (w5 as f64)) as i32;
+        if roll < w0 { return Pick { site: 18, species: 5, valid: true }; }
+        if roll < w1 { return Pick { site: 18, species: 6, valid: true }; }
+        if roll < w2 { return Pick { site: 19, species: 5, valid: true }; }
+        if roll < w3 { return Pick { site: 19, species: 6, valid: true }; }
+        if roll < w4 { return Pick { site: 20, species: 5, valid: true }; }
+        return Pick { site: 20, species: 6, valid: true };
+    }
+    if (area == 7) && other { // southeast
+        let w0: i32 = cover.weight(last == 22,bird == 6);
+        let w1: i32 = w0 +| cover.weight(last == 23,bird == 6);
+        let roll: i32 = (draw * (w1 as f64)) as i32;
+        if roll < w0 { return Pick { site: 22, species: 6, valid: false }; }
+        return Pick { site: 23, species: 6, valid: false };
+    }
+    if area == 7 { // southeast
+        let w0: i32 = cover.weight(last == 21,bird == 0);
+        let w1: i32 = w0 +| cover.weight(last == 21,bird == 2);
+        let w2: i32 = w1 +| cover.weight(last == 22,bird == 7);
+        let w3: i32 = w2 +| cover.weight(last == 23,bird == 0);
+        let w4: i32 = w3 +| cover.weight(last == 23,bird == 2);
+        let roll: i32 = (draw * (w4 as f64)) as i32;
+        if roll < w0 { return Pick { site: 21, species: 0, valid: true }; }
+        if roll < w1 { return Pick { site: 21, species: 2, valid: true }; }
+        if roll < w2 { return Pick { site: 22, species: 7, valid: true }; }
+        if roll < w3 { return Pick { site: 23, species: 0, valid: true }; }
+        return Pick { site: 23, species: 2, valid: true };
+    }
+    if (area == 8) && other { // tundra
+        let w0: i32 = cover.weight(last == 26,bird == 4);
+        let roll: i32 = (draw * (w0 as f64)) as i32;
+        return Pick { site: 26, species: 4, valid: false };
+    }
+    if area == 8 { // tundra
+        let w0: i32 = cover.weight(last == 24,bird == 1);
+        let w1: i32 = w0 +| cover.weight(last == 24,bird == 2);
+        let w2: i32 = w1 +| cover.weight(last == 24,bird == 3);
+        let w3: i32 = w2 +| cover.weight(last == 24,bird == 8);
+        let w4: i32 = w3 +| cover.weight(last == 25,bird == 8);
+        let w5: i32 = w4 +| cover.weight(last == 26,bird == 1);
+        let w6: i32 = w5 +| cover.weight(last == 26,bird == 2);
+        let w7: i32 = w6 +| cover.weight(last == 26,bird == 3);
+        let w8: i32 = w7 +| cover.weight(last == 26,bird == 8);
+        let roll: i32 = (draw * (w8 as f64)) as i32;
+        if roll < w0 { return Pick { site: 24, species: 1, valid: true }; }
+        if roll < w1 { return Pick { site: 24, species: 2, valid: true }; }
+        if roll < w2 { return Pick { site: 24, species: 3, valid: true }; }
+        if roll < w3 { return Pick { site: 24, species: 8, valid: true }; }
+        if roll < w4 { return Pick { site: 25, species: 8, valid: true }; }
+        if roll < w5 { return Pick { site: 26, species: 1, valid: true }; }
+        if roll < w6 { return Pick { site: 26, species: 2, valid: true }; }
+        if roll < w7 { return Pick { site: 26, species: 3, valid: true }; }
+        return Pick { site: 26, species: 8, valid: true };
+    }
+    if area == 9 { // alpine
+        let w0: i32 = cover.weight(last == 27,bird == 14);
+        let w1: i32 = w0 +| cover.weight(last == 28,bird == 14);
+        let w2: i32 = w1 +| cover.weight(last == 29,bird == 14);
+        let roll: i32 = (draw * (w2 as f64)) as i32;
+        if roll < w0 { return Pick { site: 27, species: 14, valid: true }; }
+        if roll < w1 { return Pick { site: 28, species: 14, valid: true }; }
+        return Pick { site: 29, species: 14, valid: true };
+    }
+    if area == 10 { // willow
+        let w0: i32 = cover.weight(last == 30,bird == 14);
+        let w1: i32 = w0 +| cover.weight(last == 31,bird == 14);
+        let w2: i32 = w1 +| cover.weight(last == 32,bird == 14);
+        let roll: i32 = (draw * (w2 as f64)) as i32;
+        if roll < w0 { return Pick { site: 30, species: 14, valid: true }; }
+        if roll < w1 { return Pick { site: 31, species: 14, valid: true }; }
+        return Pick { site: 32, species: 14, valid: true };
+    }
+    if (area == 11) && other { // river
+        let w0: i32 = cover.weight(last == 35,bird == 7);
+        let roll: i32 = (draw * (w0 as f64)) as i32;
+        return Pick { site: 35, species: 7, valid: false };
+    }
+    let w0: i32 = cover.weight(last == 33,bird == 0);
+    let w1: i32 = w0 +| cover.weight(last == 33,bird == 1);
+    let w2: i32 = w1 +| cover.weight(last == 33,bird == 3);
+    let w3: i32 = w2 +| cover.weight(last == 33,bird == 9);
+    let w4: i32 = w3 +| cover.weight(last == 34,bird == 0);
+    let w5: i32 = w4 +| cover.weight(last == 34,bird == 1);
+    let w6: i32 = w5 +| cover.weight(last == 34,bird == 3);
+    let w7: i32 = w6 +| cover.weight(last == 34,bird == 9);
+    let w8: i32 = w7 +| cover.weight(last == 35,bird == 0);
+    let w9: i32 = w8 +| cover.weight(last == 35,bird == 1);
+    let w10: i32 = w9 +| cover.weight(last == 35,bird == 3);
+    let w11: i32 = w10 +| cover.weight(last == 35,bird == 9);
+    let roll: i32 = (draw * (w11 as f64)) as i32;
+    if roll < w0 { return Pick { site: 33, species: 0, valid: true }; }
+    if roll < w1 { return Pick { site: 33, species: 1, valid: true }; }
+    if roll < w2 { return Pick { site: 33, species: 3, valid: true }; }
+    if roll < w3 { return Pick { site: 33, species: 9, valid: true }; }
+    if roll < w4 { return Pick { site: 34, species: 0, valid: true }; }
+    if roll < w5 { return Pick { site: 34, species: 1, valid: true }; }
+    if roll < w6 { return Pick { site: 34, species: 3, valid: true }; }
+    if roll < w7 { return Pick { site: 34, species: 9, valid: true }; }
+    if roll < w8 { return Pick { site: 35, species: 0, valid: true }; }
+    if roll < w9 { return Pick { site: 35, species: 1, valid: true }; }
+    if roll < w10 { return Pick { site: 35, species: 3, valid: true }; }
+    return Pick { site: 35, species: 9, valid: true };
+}

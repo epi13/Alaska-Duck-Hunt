@@ -37,6 +37,8 @@ native-check: native
 	diff -u native/classic.expected $(BUILD)/classic.trace
 	$(BUILD)/alaska native/resources.txt native/modes.events $(BUILD)/modes.bmp >$(BUILD)/modes.trace
 	diff -u native/modes.expected $(BUILD)/modes.trace
+	$(BUILD)/alaska native/resources.txt native/guided.events $(BUILD)/guided.bmp >$(BUILD)/guided.trace
+	diff -u native/guided.expected $(BUILD)/guided.trace
 
 .PHONY: native-package
 native-package: native-check

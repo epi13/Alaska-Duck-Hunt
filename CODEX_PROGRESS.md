@@ -303,3 +303,16 @@ Last updated: 2026-12-26
   live loop. Interactive hardware and save-file round trips remain untested.
 - The native build is independent of the browser toolchain. The reference
   web sources and the C platform bridge remain. See docs/native.md for gaps.
+
+## Native guided encounters (2026-12-26)
+
+- Ported 12 dry patrol paths and 36 cover pockets, with regional species
+  filters, weighted repeats, lookalike waves and fallback targets.
+- Connected dog.seek, cover timing and staggered pairs to the native loop.
+  The dog follows the mapped path and signals before birds become shootable.
+  The native takeoff curve and disturbance markers are approximations.
+  Foreground cover sprites, overlapping flocks and full flight states remain.
+- Seven desktop tests passed, including water timing and lookalike fallback.
+  Three SDL traces matched from a freshly extracted package. Guided covers
+  an early miss, pause, successful flush, repeat shot and the next pocket.
+- Fixed the SDL provider's layout projection for persistent Boolean fields.

@@ -1,0 +1,66 @@
+mncs 0.13;
+module desktop.encounter;
+use desktop.habitats as map;
+use hunt.cover as cover;
+use hunt.dog as dog;
+use hunt.flock as flock;
+use engine.platform.surface as ui;
+
+record Encounter {
+    wave: i32, pick: map.Pick, count: i32, step: dog.Step,
+    start: f64, signal: f64, release: f64, due: f64, partner: f64
+}
+fn initial() -> (result: Encounter) {
+    return Encounter { wave: 0, pick: map.Pick { site: 0 - 1, species: 0 - 1, valid: false },
+        count: 0, step: dog.Step { progress: 0.5, heading: 1, near: false, pose: dog.Pose.Idle },
+        start: 0.0, signal: 0.0, release: 0.0, due: 350.0, partner: 0.0 };
+}
+fn advance(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64) -> (result: Encounter) {
+    let released: bool = e.release > 0.0;
+    let open: bool = cover.open(now,e.due,e.wave > 0,released,e.release,released,e.release);
+    let stream: i64 = seed +% ((e.wave as i64) *% 79);
+    if open {
+        let pick: map.Pick = map.choose(area,e.wave,flock.draw(stream,1),e.pick.site,e.pick.species);
+        let size: i32 = cover.group(e.wave,flock.draw(stream,2),2,2);
+        return Encounter { wave: e.wave +| 1, pick: pick, count: size, step: e.step,
+            start: now, signal: 0.0, release: 0.0, due: now + cadence, partner: 0.0 };
+    }
+    if e.wave == 0 { return e; }
+    let site: map.Site = map.pocket(e.pick.site);
+    let phase: cover.Phase = cover.phase(now,e.signal > 0.0,released,e.release);
+    let x: f64 = map.path(area,e.step.progress).x;
+    let step: dog.Step = dog.seek(e.step.progress,site.goal,e.step.heading,(site.x - x) / 1280.0,dt,phase,site.water);
+    let event: cover.Response = cover.respond(phase,now,e.start,step.near,site.water,released,e.signal);
+    let code: i32 = match event { Wait => 0, Signal => 1, FlushScent => 2, FlushWater => 2, };
+    let due: f64 = cover.following(e.start,now,cadence,flock.draw(stream,4));
+    return Encounter { wave: e.wave, pick: e.pick, count: e.count, step: step, start: e.start,
+        signal: select(code == 1,now,e.signal), release: select(code == 2,now,e.release),
+        due: select(code == 2,due,e.due),
+        partner: select(code == 2,cover.stagger(now,1,flock.draw(stream,3)),e.partner) };
+}
+fn husky(e: Encounter, area: i32, now: f64) -> (result: ui.Paint) {
+    let p: map.Point = map.path(area,e.step.progress);
+    let stride: i32 = ((now / 160.0) as i32) % 2;
+    let cell: i32 = match e.step.pose {
+        Idle => 0, Sniff => 1, Walk => 2 +| stride, Trot => 4 +| stride,
+        Cautious => 8, Alert => 9, Look => 10, Watch => 14, React => 13,
+    };
+    return ui.sprite(4,p.x - p.size * 0.5,p.y - p.size * 0.875,p.size,p.size,
+        (cell % 4) *% 128,(cell / 4) *% 128,e.step.heading *% 128,128);
+}
+fn cue(e: Encounter, now: f64, slot: i32) -> (result: ui.Paint) {
+    if e.wave == 0 {
+        if slot == 0 { return ui.text(222,390.0,657.0,500.0,21.0,4294967295); }
+        return ui.skip();
+    }
+    let site: map.Site = map.pocket(e.pick.site);
+    if slot == 0 {
+        let label: i32 = select(e.signal == 0.0,222,select(e.release > 0.0,225,select(site.water,223,224)));
+        return ui.text(label,390.0,657.0,500.0,21.0,4294967295);
+    }
+    let power: f64 = cover.intensity(now - e.signal);
+    if (e.signal == 0.0) || (power < 0.0) { return ui.skip(); }
+    let side: f64 = select(slot == 1,0.0 - 1.0,1.0);
+    let offset: f64 = (1.0 - power) * 62.0;
+    return ui.fill(site.x + side * (12.0 + offset) - 10.0,site.y - select(site.water,0.0,offset),20.0,3.0,select(site.water,3519805695,4294237439));
+}

@@ -1,6 +1,8 @@
 mncs 0.19;
 module desktop.tests;
 use desktop.app as app;
+use desktop.encounter as encounters;
+use desktop.habitats as habitats;
 use desktop.options as opts;
 use mncs.test.assertions;
 use mncs.test.suite;
@@ -49,4 +51,24 @@ test endless_mistakes() -> (result: TestResult) {
     let two: app.App = app.update(one,1000.0,0.0,0.0,1,0);
     let three: app.App = app.update(two,1000.0,0.0,0.0,1,0);
     return from_assertion(equals_bool(true,(app.inspect(two,0) == 1) && (app.inspect(three,0) == 3),305));
+}
+
+test water_signal() -> (result: TestResult) {
+    let first: encounters.Encounter = encounters.advance(encounters.initial(),1,12345,350.0,50.0,5850.0);
+    let waiting: encounters.Encounter = encounters.advance(first,1,12345,1869.0,1519.0,5850.0);
+    let signalled: encounters.Encounter = encounters.advance(waiting,1,12345,1870.0,1.0,5850.0);
+    let held: encounters.Encounter = encounters.advance(signalled,1,12345,2459.0,589.0,5850.0);
+    let released: encounters.Encounter = encounters.advance(held,1,12345,2460.0,1.0,5850.0);
+    let site: bool = (first.pick.site == 5) && (first.count == 1);
+    let alert: bool = (waiting.signal == 0.0) && (signalled.signal == 1870.0);
+    let flush: bool = (held.release == 0.0) && (released.release == 2460.0);
+    return from_assertion(equals_bool(true,site && (alert && flush),306));
+}
+
+test habitat_roles() -> (result: TestResult) {
+    let goose: habitats.Pick = habitats.choose(0,3,0.0,0,0);
+    let alpine: habitats.Pick = habitats.choose(9,3,0.0,0,0);
+    let decoy: bool = (!goose.valid) && (goose.species == 9);
+    let fallback: bool = alpine.valid && (alpine.species == 14);
+    return from_assertion(equals_bool(true,decoy && fallback,307));
 }
