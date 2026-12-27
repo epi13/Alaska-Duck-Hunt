@@ -707,3 +707,11 @@ test tidal_wake() -> (result: TestResult) {
     let still: bool = (fixed.x == held.x) && ((fixed.color == held.color) && (end.width == 0.0));
     return from_assertion(equals_bool(true,spread && (fade && still),424));
 }
+
+test profile_formats() -> (result: TestResult) {
+    let width: bool = (app.profile_words(0 - 1,false) == 28) && (app.profile_words(224,false) == 28);
+    let old: bool = (app.profile_words(8,false) == 28) && (app.profile_words(128,false) == 28);
+    let day: bool = (app.profile_words(8,true) == 1) && (app.profile_words(128,true) == 0);
+    let bad: bool = (app.profile_words(0,false) == 0) && (app.profile_words(216,false) == 0);
+    return from_assertion(equals_bool(true,width && (old && (day && bad)),425));
+}

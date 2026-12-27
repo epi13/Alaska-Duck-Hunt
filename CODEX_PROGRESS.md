@@ -790,3 +790,15 @@ Last updated: 2026-12-26
 - Passed 17 engine surface tests, make check, native-package, 18 packaged
   replays, dummy startup and 81 asset comparisons. The packaged executable
   matched the instrumented test target byte for byte.
+
+### Native profile format policy
+
+- Moved accepted save lengths and output width into desktop.app.profile_words.
+  The provider still handles bounded reads, zero extension and atomic file
+  replacement. Other consumers can continue using fixed-size settings.
+- Added profile format tests and malformed primary and dated file checks
+  to make check. Verified the legacy 8-byte and 128-byte upgrade paths.
+- Passed 33 rules tests, 61 desktop tests, native-package, 18 packaged
+  replays and 81 asset comparisons. Tested 16 lengths each for regular
+  and daily saves in the extracted package and compared all inputs after
+  read-only replay. All 32 files were unchanged.

@@ -42,6 +42,14 @@ fn utc_date(seconds: i64) -> (result: i64) {
 fn valid_date(date: i64) -> (result: bool) {
     return calendar.valid_date(date as u64);
 }
+// Query with -1 before boot. Accepted files expand to the current width
+// on the next change. Daily records never inherit profile migrations.
+fn profile_words(bytes: i64, dated: bool) -> (result: i64) {
+    let query: bool = bytes == (0 - 1);
+    if dated { return select(query || (bytes == 8),1,0); }
+    let legacy: bool = (bytes == 8) || (bytes == 128);
+    return select(query || (legacy || (bytes == 224)),28,0);
+}
 fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
     let choice: opts.Choice = opts.select_mode(1,date,(saved & 4095) as i32);
     return frame(history.empty(),(saved / 4096) & 2251799813685247,huntdog.initial(),choice,Screen.Title,seed,0.0,640.0,360.0,session.start(5,2),flight.empty(),0);

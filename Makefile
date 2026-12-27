@@ -49,7 +49,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -DMNCS_DATED_WORD -DMNCS_LIVE_DATE -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=28 -DMNCS_PREVIOUS_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_DATED_WORD -DMNCS_LIVE_DATE -DMNCS_SPATIAL_AUDIO -DMNCS_PROFILE -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native
@@ -72,6 +72,17 @@ native-check: native
 	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp; \
 	cmp $(BUILD)/records.bmp $(BUILD)/history.bmp; \
 	test "$$(wc -c <"$$scratch/replay-checkpoint.bin")" = 224; \
+	invalid=$$(mktemp -d $(BUILD)/invalid.XXXXXXXX); \
+	for spec in main:0 main:7 main:9 main:16 main:127 main:129 main:223 main:225 main:1025 daily:7 daily:16 daily:128 daily:224; do \
+		file="$$invalid/replay-checkpoint.bin"; \
+		if [[ $$spec == daily:* ]]; then file="$$file.20000101"; fi; \
+		head -c "$${spec#*:}" /dev/zero >"$$invalid/expected"; \
+		cp "$$invalid/expected" "$$file"; \
+		if $(BUILD)/alaska native/resources.txt native/restored.events $(BUILD)/invalid.bmp "$$invalid" >"$$invalid/log" 2>&1; then echo "Accepted invalid $$spec"; exit 1; fi; \
+		grep -q 'invalid checkpoint length' "$$invalid/log"; \
+		cmp "$$file" "$$invalid/expected"; \
+		mv "$$file" "$$invalid/$$spec"; \
+	done; \
 	legacy=$$(mktemp -d $(BUILD)/legacy.XXXXXXXX); \
 	head -c 8 "$$scratch/replay-checkpoint.bin" >"$$legacy/replay-checkpoint.bin"; \
 	$(BUILD)/alaska native/resources.txt native/restored.events $(BUILD)/legacy.bmp "$$legacy" >$(BUILD)/legacy.trace; \
