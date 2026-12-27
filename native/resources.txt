@@ -590,3 +590,20 @@
 836 Difficulty
 837 −
 838 +
+839 Controller Lab
+840 Simulator only    /    Move over the scene to aim. No hardware required.
+841 C    Calibrate
+842 Space    Trigger
+843 R    Reload
+844 P    Pause
+845 Simulator ready
+846 Trigger pressed
+847 Reload requested
+848 Aim updated
+849 Pause requested
+850 Disconnected
+851 Calibrated to center
+852 X
+853 Y
+854 Elapsed ms
+855 L   Controller

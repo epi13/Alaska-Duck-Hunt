@@ -53,6 +53,8 @@ $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
 
 .PHONY: native-check
 native-check: native
+	$(BUILD)/alaska native/resources.txt native/controller.events $(BUILD)/controller.bmp >$(BUILD)/controller.trace
+	diff -u native/controller.expected $(BUILD)/controller.trace
 	$(BUILD)/alaska native/resources.txt native/classic.events $(BUILD)/classic.bmp >$(BUILD)/classic.trace
 	diff -u native/classic.expected $(BUILD)/classic.trace
 	$(BUILD)/alaska native/resources.txt native/modes.events $(BUILD)/modes.bmp >$(BUILD)/modes.trace

@@ -19,6 +19,9 @@ Run `make check` with the sibling dependencies described in
   Guided checks a hidden shot, a paused encounter, a flush and a repeat shot.
   Guide visits all sixteen species and checks labels and atlas IDs. Keyboard
   moves the reticle diagonally, releases both keys and fires with Space.
+  Controller checks the simulator’s normalized coordinates, translated
+  actions, recentering and elapsed time. The controller_packets MNCS test
+  sends abstract commands through hunt input and checks trigger release.
   Settings, restored, records and history share a fresh scratch profile
   and compare both state traces and final pixels across processes. A second
   profile verifies migration from the original eight-byte checkpoint.

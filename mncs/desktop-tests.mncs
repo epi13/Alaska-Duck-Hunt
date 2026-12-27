@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.controller as pad;
 use desktop.water as water;
 use desktop.reticle as sight;
 use desktop.app as app;
@@ -728,4 +729,17 @@ test window_controls() -> (result: TestResult) {
     let time: bool = (muted.clock == 200.0) && ((heard.clock == 200.0) && (heard.round.ammo == 5));
     let audio: bool = (muted.audio != hunt.audio) && (heard.audio == hunt.audio);
     return from_assertion(equals_bool(true,aim && (menu && (time && audio)),426));
+}
+
+test controller_packets() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(12345),0.0,640.0,360.0,0,40);
+    let move: pad.PadEvent = pad.translate(3,false,1.2,0.0 - 0.1,90.0);
+    let aimed: app.App = app.controller_input(hunt,90.0,move);
+    let shot: app.App = app.controller_input(aimed,10.0,pad.translate(1,true,0.0,0.0,100.0));
+    let up: app.App = app.controller_input(shot,10.0,pad.translate(1,false,0.0,0.0,110.0));
+    let loaded: app.App = app.controller_input(up,10.0,pad.translate(2,true,0.0,0.0,120.0));
+    let paused: app.App = app.controller_input(loaded,0.0,pad.translate(4,true,0.0,0.0,120.0));
+    let pos: bool = (aimed.x == 1250.0) && ((aimed.y == 30.0) && (move.stamp == 90.0));
+    let ammo: bool = (shot.round.ammo == 4) && ((up.round.ammo == 4) && (loaded.round.ammo == 5));
+    return from_assertion(equals_bool(true,pos && (ammo && (app.page(paused.screen) == 2)),427));
 }

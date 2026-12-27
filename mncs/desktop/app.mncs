@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.controller as pad;
 use desktop.water as water;
 use mncs.std.clock.v1 as calendar;
 use desktop.pool as pool;
@@ -22,7 +23,7 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 // One immutable root survives a platform tick. All distances are in logical pixels.
-enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets }
+enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets, Lab }
 record App {
     levels: mix.Levels,
     records: history.History,
@@ -75,7 +76,7 @@ fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
     return with_levels(frame(history.restore(s.records,index,value),bits,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
 }
 fn page(s: Screen) -> (result: i32) {
-    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, Targets => 11, };
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, Targets => 11, Lab => 12, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
 fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
@@ -162,6 +163,22 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
     let accept: bool = ((key == 40) || ((p == 0) && (key == 44))) || (click && primary(x,y));
     let back: bool = key == 41;
     let timer: f64 = s.clock + dt;
+    if (p == 0) && ((key == 15) || (click && ui.inside(x,y,1040.0,94.0,200.0,52.0))) {
+        return navigate(s,Screen.Lab,s.choice,0.5,0.5);
+    }
+    if p == 12 {
+        if back || (click && ui.inside(x,y,808.0,570.0,320.0,58.0)) {
+            return navigate(s,Screen.Title,s.choice,x,y);
+        }
+        let event: pad.PadEvent = pad.command(x,y,click,key,timer);
+        let a: i32 = event.action;
+        let px: f64 = select(a == 6,0.5,select(a == 3,event.x,s.x));
+        let py: f64 = select(a == 6,0.5,select(a == 3,event.y,s.y));
+        return App { levels: s.levels, records: s.records, entry: select(a == 0,s.entry,a), audio: s.audio,
+            encounter: s.encounter, choice: s.choice, screen: s.screen, seed: s.seed,
+            clock: select(a == 0,timer,0.0), x: px, y: py, round: s.round, group: s.group,
+            sound: select((a != 0) && (a != 3),13,0) };
+    }
     if (p == 0) && ((key == 19) || (click && ui.inside(x,y,40.0,94.0,200.0,52.0))) {
         return navigate(s,Screen.Records,s.choice,x,y);
     }
@@ -375,6 +392,8 @@ fn title(s: App, i: i32) -> (result: ui.Paint) {
     if i == 9 { return ui.text(170,0.0,523.0,1280.0,25.0,4289800703); }
     if i == 10 { return ui.text(41,22.0,674.0,0.0,18.0,4294237439); }
     if i == 12 { return ui.text(26,0.0,573.0,1280.0,16.0,2831997695); }
+    if i == 19 { return ui.fill(1040.0,94.0,200.0,52.0,338377215); }
+    if i == 20 { return ui.text(855,1040.0,107.0,200.0,21.0,4294237439); }
     if i == 17 { return ui.fill(40.0,94.0,200.0,52.0,338377215); }
     if i == 18 { return ui.text(760,40.0,107.0,200.0,21.0,4294237439); }
     if i == 15 { return ui.fill(40.0,30.0,200.0,52.0,338377215); }
@@ -577,6 +596,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
     if effects && (index < 107) { return bird_audio(s,index -| 17); }
     let i: i32 = index -| select(effects,107,17);
+    if p == 12 { return pad.panel(s.entry,s.x,s.y,s.clock,s.records.sight,i); }
     if p == 11 { return pool.panel(s.choice,s.x,s.y,i); }
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
@@ -591,6 +611,15 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 0 { return page(s.screen) as i64; }
+    if page(s.screen) == 12 {
+        if index == 1 { return s.entry as i64; }
+        if index == 2 { return (s.x * 65535.0 + 0.5) as i64; }
+        if index == 3 { return (s.y * 65535.0 + 0.5) as i64; }
+        if index == 4 { return s.clock as i64; }
+        if index == 5 { return pad.key(s.entry) as i64; }
+        if index == 6 { return s.round.ammo as i64; }
+        return s.round.score;
+    }
     if (page(s.screen) == 6) && (s.choice.mode == 7) {
         let v: i64 = s.records.today;
         if index == 1 { return s.choice.date; }
@@ -639,6 +668,7 @@ fn inspect(s: App, index: i32) -> (result: i64) {
 // Held keys are sampled independently of discrete actions. An idle pointer
 // keeps the previous logical reticle, including on a Space firing tick.
 fn input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32, held: i32, moved: i32) -> (result: App) {
+    if (page(s.screen) == 12) && ((moved == 0) && (button == 0)) { return update(s,dt,0.0,0.0,button,key); }
     if page(s.screen) != 1 { return update(s,dt,x,y,button,key); }
     let pointer: bool = (moved != 0) || (button != 0);
     let left: bool = ui.held_pair(held,4,80);
@@ -676,4 +706,14 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
         return with_levels(state,mix.transition(mix.silent(),dt,437,state.choice.area,false));
     }
     return with_levels(state,mix.transition(s.levels,dt,soundtrack(state,p),state.choice.area,p == 1));
+}
+
+// Controller presses use the same input path as keys. Aim packets are
+// absolute. Releases never generate a second shot or a second pause.
+fn controller_input(s: App, dt: f64, event: pad.PadEvent) -> (result: App) {
+    let p: i32 = page(s.screen);
+    if (p != 1) && (p != 2) { return s; }
+    let aim: bool = (p == 1) && (event.action == 3);
+    return input(s,dt,select(aim,event.x * 1280.0,s.x),select(aim,event.y * 720.0,s.y),
+        0,pad.key(event.action),0,select(aim,1,0));
 }

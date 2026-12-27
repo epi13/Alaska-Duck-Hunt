@@ -9,6 +9,13 @@ R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
 
+Press L or click Controller on the title screen to open the Controller Lab.
+Move over the landscape to aim. The readout shows each axis from 0 to
+65535 and the time since the last action in milliseconds. C recenters
+the simulated aim. Space, R and P simulate trigger, reload and pause.
+Escape returns to the title. The simulator leaves scores and ammunition
+unchanged. It does not connect to physical controllers.
+
 Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
 column. Enter starts the round.

@@ -814,3 +814,17 @@ Last updated: 2026-12-26
   with dummy video and audio in both executables. Confirmed two fullscreen
   changes, ignored repeat, visible cursor on pause and hidden cursor after
   resume. Physical display transitions remain untested.
+
+### Native Controller Lab
+
+- Restored the controller simulator on the title screen with a landscape
+  aim pad, 16-bit coordinate readout, recentering and simulated trigger,
+  reload and pause commands. The timer reports elapsed milliseconds since
+  the last command. The lab is separate from live scoring and saves.
+- Abstract controller input can drive the hunt through the native input
+  path. A test covers coordinate clamping, a single shot across press and
+  release, reload and pause. No physical BLE or serial transport is claimed.
+- Passed 33 rules tests, 63 desktop tests, make check, native-package,
+  19 packaged replays and 81 asset comparisons. Compared the lab image
+  byte for byte and verified pointer entry, trigger and return to title
+  left a fresh scratch profile untouched.
