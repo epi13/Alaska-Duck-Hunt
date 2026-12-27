@@ -1,0 +1,51 @@
+mncs 0.13;
+module desktop.contact;
+
+// Atlas-space dimensions before the individual's scale is applied.
+// All contacts are horizontally centered, even when the art is mirrored.
+record Box { width: f64, height: f64 }
+fn box(w: f64, h: f64) -> (result: Box) { return Box { width: w, height: h }; }
+fn bounds(id: i32, n: i64) -> (result: Box) {
+    let crane: bool = id == 12;
+    if n == 0 { return select(crane,box(62.0,72.0),box(54.0,38.0)); }
+    if n == 1 { return select(crane,box(70.0,112.0),box(66.0,44.0)); }
+    if n == 2 { return select(crane,box(82.0,104.0),box(68.0,45.0)); }
+    if n == 3 { return select(crane,box(72.0,118.0),box(62.0,48.0)); }
+    if n == 4 { return box(68.0,42.0); }
+    if n == 5 { return box(58.0,48.0); }
+    if n == 6 { return box(58.0,52.0); }
+    if n == 7 { return select(crane,box(68.0,130.0),box(62.0,54.0)); }
+    if n == 8 { return box(76.0,122.0); }
+    if n == 9 { return box(76.0,136.0); }
+    if n == 10 { return box(70.0,58.0); }
+    if n == 11 { return box(76.0,70.0); }
+    if n == 12 { return select(crane,box(98.0,65.0),box(82.0,55.0)); }
+    if n == 13 { return box(58.0,40.0); }
+    if (n == 14) || (n == 17) { return box(78.0,62.0); }
+    if n == 15 { return box(76.0,64.0); }
+    if n == 16 { return box(76.0,60.0); }
+    if n == 18 { return box(64.0,44.0); }
+    if n == 19 { return box(70.0,50.0); }
+    if n == 20 { return box(70.0,62.0); }
+    return box(64.0,68.0);
+}
+fn factor(id: i32, n: i64) -> (result: f64) {
+    if n == 13 { return 0.72; }
+    if n == 19 { return 0.86; }
+    if id != 12 { return 1.0; }
+    let ground: bool = (n < 4) || (((n >= 7) && (n <= 9)) || (n == 18));
+    return select(ground,1.06,1.0);
+}
+fn anchor(id: i32, n: i64, water: bool, perch: bool) -> (result: f64) {
+    let crane: bool = id == 12;
+    if (n >= 11) && ((n != 17) && (n != 18)) { return 0.5; }
+    if (n == 0) || (n == 8) { return select(crane,0.76,0.74); }
+    if (n == 6) || perch { return select(crane,0.84,0.76); }
+    if water || ((n == 4) || (n == 5)) { return select(crane,0.73,0.62); }
+    if ((n == 3) || (n == 7)) || ((n == 9) || (n == 10)) { return select(crane,0.87,0.79); }
+    return select(crane,0.8,0.72);
+}
+fn lift(id: i32, n: i64, water: bool, perch: bool, scale: f64) -> (result: f64) {
+    let side: f64 = select(id == 12,192.0,128.0);
+    return (anchor(id,n,water,perch) - 0.5) * side * scale * factor(id,n);
+}

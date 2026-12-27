@@ -552,3 +552,17 @@ Last updated: 2026-12-26
   grew from 4,872 to 5,160 bytes for pitch and banking in 18 actor slots.
   Both native suites and all 16 extracted replays passed. All 81 packaged
   assets matched. Air cue timing and surface contact anchors still differ.
+
+## Surface contact and hit regions (2026-12-26)
+
+- Supplied sprite profiles now determine contact, scale and shot ellipses.
+  Pose changes preserve the ground point. Takeoff keeps the previous
+  center, landing approaches the new contact, and perched birds retain
+  their branch grip through alert and windup. Free takeoffs remain opaque.
+- Checked all 352 compiled hitbox and scale pairs against the original
+  16 species and 22 states. Added tests for anchor stability, swimming
+  boundaries and a formerly accepted shot below a bird.
+- Re-aimed the scripted shots at the adjusted bodies. All replay fields
+  except vertical position and retained bytes matched the previous traces.
+  The two suites passed 33 rules and 39 desktop cases. All 16 extracted
+  replays passed and all 81 runtime resources matched byte for byte.

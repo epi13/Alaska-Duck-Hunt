@@ -8,6 +8,7 @@ use hunt.session as session;
 use desktop.flight as flight;
 use hunt.birds as birds;
 use desktop.catalog as book;
+use desktop.contact as contact;
 use desktop.encounter as encounters;
 use desktop.habitats as habitats;
 use desktop.scenery as scenery;
@@ -21,7 +22,7 @@ test opening() -> (result: TestResult) {
     let initial: app.App = app.start(12345);
     let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
     let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
-    let scored: app.App = app.update(released,0.0,409.0,538.0,1,0);
+    let scored: app.App = app.update(released,0.0,409.0,522.0,1,0);
     let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
     return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
 }
@@ -165,7 +166,7 @@ test flight_exposure() -> (result: TestResult) {
 test hit_and_drop() -> (result: TestResult) {
     let started: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(started,800.0,0.0,0.0,0,0);
-    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,409.0,538.0);
+    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,409.0,522.0);
     let shot: app.App = app.update(hunt,0.0,a.x,a.y,1,0);
     let held: app.App = app.update(shot,179.0,a.x,a.y,1,0);
     let fall: app.App = app.update(held,1.0,a.x,a.y,0,0);
@@ -267,7 +268,7 @@ test packed_offsets() -> (result: TestResult) {
 test species_log_and_abandon() -> (result: TestResult) {
     let begin: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(begin,800.0,0.0,0.0,0,0);
-    let hit: app.App = app.update(hunt,0.0,409.0,538.0,1,0);
+    let hit: app.App = app.update(hunt,0.0,409.0,522.0,1,0);
     let other: app.App = app.update(hit,0.0,210.0,466.0,1,0);
     let pause: app.App = app.update(other,0.0,0.0,0.0,0,41);
     let menu: app.App = app.update(pause,0.0,640.0,535.0,1,0);
@@ -409,4 +410,43 @@ test surface_animation() -> (result: TestResult) {
     let idle: bool = (feed == 4) && (alert == 3);
     let water: bool = (dive == 4) && (surface == 0);
     return from_assertion(equals_bool(true,idle && (water && (crane == 3)),349));
+}
+
+test contact_profiles() -> (result: TestResult) {
+    let water: bool = contact.anchor(0,4,true,false) == 0.62;
+    let branch: bool = contact.anchor(14,10,false,true) == 0.76;
+    let crane: bool = (contact.anchor(12,8,false,false) == 0.76) && (contact.anchor(12,9,false,false) == 0.87);
+    let scales: bool = (contact.factor(12,9) == 1.06) && (contact.factor(14,19) == 0.86);
+    return from_assertion(equals_bool(true,(water && branch) && (crane && scales),350));
+}
+
+test grounded_center() -> (result: TestResult) {
+    let c: opts.Choice = opts.Choice { mode: 8, area: 9, focus: 14, seconds: 60,
+        ammo: 5, weather: 0, date: 20261226, completed: 0 };
+    let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
+    let rest: flight.Actor = flight.pose(a,birds.State.Resting,0.0,640.0,390.0,false);
+    let feet: f64 = flight.recenter(rest,birds.State.Alert);
+    let alert: flight.Actor = flight.pose(rest,birds.State.Alert,20.0,640.0,feet,false);
+    let back: f64 = flight.recenter(alert,birds.State.Resting);
+    let same: bool = (back > 389.999999) && (back < 390.000001);
+    let air: bool = flight.recenter(alert,birds.State.Takeoff) == feet;
+    return from_assertion(equals_bool(true,(feet < 390.0) && (air && same),351));
+}
+
+test surface_hit_boundary() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let a: flight.Actor = flight.create(c,encounters.start(false),12345,0,0.0).a.first;
+    let duck: flight.Actor = flight.pose(a,birds.State.Swimming,0.0,500.0,430.0,false);
+    let inside: bool = flight.hit(duck,c,800.0,500.0,430.0 + 20.9 * duck.scale);
+    let outside: bool = flight.hit(duck,c,800.0,500.0,430.0 + 21.1 * duck.scale);
+    return from_assertion(equals_bool(true,inside && (!outside),352));
+}
+
+test opening_aim() -> (result: TestResult) {
+    let start: app.App = app.update(app.start(12345),16.0,600.0,450.0,1,0);
+    let hunt: app.App = app.update(start,800.0,700.0,284.0,0,0);
+    let below: app.App = app.update(hunt,0.0,409.0,538.0,1,0);
+    let center: app.App = app.update(hunt,0.0,409.0,522.0,1,0);
+    let miss: bool = (below.round.hits == 0) && (below.round.misses == 1);
+    return from_assertion(equals_bool(true,miss && (center.round.hits == 1),353));
 }

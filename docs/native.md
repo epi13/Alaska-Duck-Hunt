@@ -53,8 +53,10 @@ All nine presets and twelve locations are available in this checkpoint.
 The native route has no Node, TypeScript, Phaser, browser or WebAssembly
 dependency. All modes use mapped husky patrols and the regional foreground
 art. In guided hunts, watch for scent or water signals before firing.
-Birds have individual plumage, size, speed and wing timing. In Campaign
-the dog signals before birds react, prepare and lift off. Birds cannot be
+Birds have individual plumage, size, speed and wing timing.
+Surface birds use feet, belly, branch, waterline or concealed anchors.
+Aim at the body. Hitbox dimensions change with posture and scale.
+In Campaign the dog signals before birds react, prepare and lift off. Birds cannot be
 hit during the first 220 ms of takeoff or while screened by dense cover.
 Scores reflect scale, speed, posture and combo. A struck bird falls after
 180 ms and cannot score again.
