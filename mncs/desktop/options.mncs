@@ -197,9 +197,12 @@ fn finish(c: Choice, r: session.Round, clock: f64) -> (result: session.Summary) 
     return session.finish(r,goal.accuracy,p.bonus,(c.mode == 1) && (r.hits >= 8),
         (c.seconds as f64) - clock / 1000.0,p.rate,clock / 1000.0);
 }
-fn passed(c: Choice, r: session.Round, clock: f64) -> (result: bool) {
+fn failures(c: Choice, r: session.Round, clock: f64) -> (result: i32) {
     let f: session.Summary = finish(c,r,clock);
     let g: book.Goal = book.goal(c.mode,c.area);
     return rules.failures(f.score as f64,g.score,r.hits as f64,g.hits,f.accuracy as f64,g.accuracy,
-        f.identification as f64,g.recognition,r.protected_hits as f64,0.0,r.misses as f64,r.other as f64,c.mode == 2,3.0) == 0;
+        f.identification as f64,g.recognition,r.protected_hits as f64,0.0,r.misses as f64,r.other as f64,c.mode == 2,3.0);
+}
+fn passed(c: Choice, r: session.Round, clock: f64) -> (result: bool) {
+    return failures(c,r,clock) == 0;
 }

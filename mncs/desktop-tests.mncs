@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.results as recap;
 use desktop.controller as pad;
 use desktop.water as water;
 use desktop.reticle as sight;
@@ -742,4 +743,37 @@ test controller_packets() -> (result: TestResult) {
     let pos: bool = (aimed.x == 1250.0) && ((aimed.y == 30.0) && (move.stamp == 90.0));
     let ammo: bool = (shot.round.ammo == 4) && ((up.round.ammo == 4) && (loaded.round.ammo == 5));
     return from_assertion(equals_bool(true,pos && (ammo && (app.page(paused.screen) == 2)),427));
+}
+
+test outcomes() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let r: session.Round = session.restore(0,0,10,5,0,2,1,2,300);
+    let f: session.Summary = opts.finish(c,r,60000.0);
+    let stats: bool = (recap.value(r,f,2) == 63) && ((recap.value(r,f,5) == 2) && (recap.value(r,f,6) == 1));
+    let end: bool = (recap.reason(c,r,60000.0) == 864) && (recap.reason(c,r,50000.0) == 865);
+    let mask: i32 = opts.failures(c,r,60000.0);
+    let failed: bool = recap.missing(mask,4) && (recap.count(63) == 6);
+    return from_assertion(equals_bool(true,stats && (end && failed),428));
+}
+
+test results_navigation() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(42),0.0,640.0,360.0,0,40);
+    let done: app.App = app.update(hunt,60000.0,640.0,360.0,0,0);
+    let edit: app.App = app.update(done,0.0,245.0,462.0,1,0);
+    let fresh: app.App = app.update(done,0.0,0.0,0.0,0,17);
+    let menu: bool = (app.page(edit.screen) == 6) && (app.page(fresh.screen) == 6);
+    let seed: bool = (edit.seed == 42) && (fresh.seed == 43);
+    let kept: bool = (fresh.choice.area == hunt.choice.area) && (edit.records.hunts == done.records.hunts);
+    return from_assertion(equals_bool(true,menu && (seed && kept),429));
+}
+
+test results_feedback() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let r: session.Round = session.restore(5,1,1,1,1,0,0,0,131);
+    let score: ui.Paint = recap.draw(c,r,60000.0,4);
+    let end: ui.Paint = recap.draw(c,r,60000.0,28);
+    let goal: ui.Paint = recap.draw(c,r,60000.0,31);
+    let cleared: opts.Choice = opts.select_mode(0,20261226,4095);
+    let final: bool = !recap.advance(cleared,true);
+    return from_assertion(equals_bool(true,(score.value == 431) && ((end.resource == 864) && ((goal.resource == 870) && final)),430));
 }

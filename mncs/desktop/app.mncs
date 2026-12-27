@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.results as recap;
 use desktop.controller as pad;
 use desktop.water as water;
 use mncs.std.clock.v1 as calendar;
@@ -221,9 +222,20 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
     }
     if (p == 2) || (p == 3) {
         if (click && ui.inside(x,y,452.0,512.0,376.0,54.0)) || (back && (p == 3)) { return navigate(s,Screen.Title,s.choice,x,y); }
+        if p == 3 {
+            let adjust: bool = (key == 5) || (click && ui.inside(x,y,140.0,434.0,300.0,66.0));
+            let side: bool = click && ui.inside(x,y,840.0,434.0,300.0,66.0);
+            if (s.choice.mode != 7) && adjust { return navigate(s,Screen.Brief,s.choice,x,y); }
+            if (s.choice.mode == 1) && ((key == 17) || side) {
+                return frame(s.records,s.audio,s.encounter,s.choice,Screen.Brief,s.seed +% 1,0.0,x,y,s.round,flight.empty(),13);
+            }
+            if recap.advance(s.choice,opts.passed(s.choice,s.round,s.clock)) && ((key == 21) || side) {
+                return begin(s.records,s.audio,s.choice,s.seed +% 1,x,y);
+            }
+        }
         if accept || back {
             if p == 3 {
-                if (s.choice.mode == 0) && opts.passed(s.choice,s.round,s.clock) {
+                if recap.advance(s.choice,opts.passed(s.choice,s.round,s.clock)) {
                     return navigate(s,Screen.Brief,opts.select_mode(0,s.choice.date,s.choice.completed),x,y);
                 }
                 return begin(s.records,s.audio,s.choice,s.seed +% 1,x,y);
@@ -519,22 +531,24 @@ fn scene(s: App, layer: i32) -> (result: ui.Paint) {
 fn overlay(s: App, i: i32) -> (result: ui.Paint) {
     let paused: bool = page(s.screen) == 2;
     let summary: session.Summary = opts.finish(s.choice,s.round,s.clock);
-    let won: bool = opts.passed(s.choice,s.round,s.clock);
     if i == 0 { return ui.image(50 +| s.choice.area,0.0,0.0,1280.0,720.0); }
     if i == 1 { return ui.fill(0.0,0.0,1280.0,720.0,338377115); }
+    if !paused {
+        if (i == 41) || (i == 42) {
+            let proceed: bool = recap.advance(s.choice,opts.passed(s.choice,s.round,s.clock));
+            return primary_button(i -| 41,select(proceed,189,36),primary(s.x,s.y));
+        }
+        return recap.draw(s.choice,s.round,s.clock,i -| 2);
+    }
     if i == 2 { return ui.fill(346.0,114.0,588.0,483.0,338377215); }
-    if i == 3 { return ui.text(select(paused,32,select(won,34,35)),0.0,160.0,1280.0,43.0,4289800703); }
+    if i == 3 { return ui.text(32,0.0,160.0,1280.0,43.0,4289800703); }
     if i == 4 { return ui.text(27,410.0,271.0,150.0,18.0,2831997695); }
-    if i == 5 { return ui.number(select(paused,s.round.score,summary.score),410.0,307.0,150.0,39.0,4294237439); }
+    if i == 5 { return ui.number(s.round.score,410.0,307.0,150.0,39.0,4294237439); }
     if i == 6 { return ui.text(28,565.0,271.0,150.0,18.0,2831997695); }
     if i == 7 { return ui.number(s.round.hits as i64,565.0,307.0,150.0,39.0,4294237439); }
     if i == 8 { return ui.text(38,720.0,271.0,150.0,18.0,2831997695); }
     if i == 9 { return ui.number(summary.accuracy,720.0,307.0,150.0,39.0,4294237439); }
-    if (!paused) && (s.choice.mode == 0) {
-        if i == 13 { return ui.text(788,533.0,220.0,150.0,22.0,2831997695); }
-        if i == 14 { return ui.text(800 +| campaign.grade(s.choice.area,summary,s.round.protected_hits),674.0,216.0,66.0,28.0,4289800703); }
-    }
-    if i <= 11 { return primary_button(i -| 10,select(paused,33,select(won && (s.choice.mode == 0),189,36)),primary(s.x,s.y)); }
+    if i <= 11 { return primary_button(i -| 10,33,primary(s.x,s.y)); }
     if i == 12 { return ui.text(37,0.0,529.0,1280.0,22.0,4294237439); }
     return ui.end();
 }

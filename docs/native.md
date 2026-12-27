@@ -43,6 +43,12 @@ resets them.
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
+The results screen shows the score, shot and identification accuracy, elapsed
+seconds, misses, non-target and protected hits, plus any unmet objectives.
+B reopens setup with your choices outside Daily Challenge. N prepares a new
+Classic round. After clearing a campaign mission, use R to retry it while
+Next mission is available or Enter to advance. Escape returns to the title.
+
 Press P or click Records on the title screen for lifetime totals, best
 accuracy and high scores for all nine modes. A valid hit logs the species
 immediately. Completed hunts update totals once at results. Leaving from

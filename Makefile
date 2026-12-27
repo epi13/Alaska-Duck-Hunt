@@ -34,6 +34,7 @@ play: native
 	$(BUILD)/alaska native/resources.txt
 $(BUILD)/backend.json: $(MODULES) Makefile
 	mkdir -p $(PROGRAM)/{hunt,desktop} $(PROGRAM)/engine/{platform,math,simulation} $(PROGRAM)/mncs/{core,std}
+	touch $(BUILD)/compile-start
 	cp mncs/hunt/*.mncs $(PROGRAM)/hunt/
 	cp mncs/desktop/*.mncs $(PROGRAM)/desktop/
 	cp $(ENGINE)/engine/platform/surface.mncs $(PROGRAM)/engine/platform/
@@ -43,6 +44,7 @@ $(BUILD)/backend.json: $(MODULES) Makefile
 	cp $(STDLIB)/core/random.mncs $(PROGRAM)/mncs/core/
 	$(MNCS) compile $(PROGRAM)/desktop/app.mncs --target mncs-c11 --emit backend --output-dir $(BUILD) --quiet >$(BUILD)/compile.log
 	jq -e '.status == "PASS"' $@ >/dev/null
+	@for source in $^; do if [[ "$$source" -nt $(BUILD)/compile-start ]]; then echo "Changed during compilation: $$source. Rebuild required."; exit 1; fi; done
 $(BUILD)/program.c: $(BUILD)/backend.json
 	jq -r .bytes_hex $< | perl -ne 'chomp;print pack "H*", $$_' >$@
 	echo "$$(jq -r .bytes_sha256 $<)  $@" | sha256sum -c -
@@ -53,6 +55,8 @@ $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
 
 .PHONY: native-check
 native-check: native
+	$(BUILD)/alaska native/resources.txt native/results.events $(BUILD)/results.bmp >$(BUILD)/results.trace
+	diff -u native/results.expected $(BUILD)/results.trace
 	$(BUILD)/alaska native/resources.txt native/controller.events $(BUILD)/controller.bmp >$(BUILD)/controller.trace
 	diff -u native/controller.expected $(BUILD)/controller.trace
 	$(BUILD)/alaska native/resources.txt native/classic.events $(BUILD)/classic.bmp >$(BUILD)/classic.trace

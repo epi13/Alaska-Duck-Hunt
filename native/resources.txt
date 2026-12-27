@@ -607,3 +607,30 @@
 853 Y
 854 Elapsed ms
 855 L   Controller
+856 Valid hits
+857 Shot accuracy %
+858 Identification %
+859 Elapsed seconds
+860 Misses
+861 Non-target hits
+862 Protected hits
+863 Round end
+864 Time up
+865 Out of shells
+866 Hit goal
+867 Mistake limit
+868 Objective met
+869 Below score goal
+870 Too few hits
+871 Low shot accuracy
+872 Low ID accuracy
+873 Protected hit
+874 Mistake limit
+875 B   Change settings
+876 B   Campaign areas
+877 R   Retry mission
+878 N   Next round
+879 Training complete
+880 Campaign complete
+881 Unmet goals
+882 Round score

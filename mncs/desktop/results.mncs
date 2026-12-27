@@ -1,0 +1,77 @@
+mncs 0.13;
+module desktop.results;
+use desktop.options as opts;
+use desktop.campaign as campaign;
+use hunt.rules as rules;
+use hunt.session as session;
+use engine.platform.surface as ui;
+
+fn reason(c: opts.Choice, r: session.Round, clock: f64) -> (result: i32) {
+    if (c.mode == 1) && (r.hits >= 8) { return 866; }
+    if (c.mode == 2) && rules.exceeded(r.misses as f64,r.other as f64,r.protected_hits as f64,3.0) { return 867; }
+    return select((c.mode != 2) && (clock >= (c.seconds as f64) * 1000.0),864,865);
+}
+fn value(r: session.Round, f: session.Summary, field: i32) -> (result: i64) {
+    if field == 0 { return r.hits as i64; }
+    if field == 1 { return f.accuracy; }
+    if field == 2 { return f.identification; }
+    if field == 3 { return f.elapsed; }
+    if field == 4 { return r.misses as i64; }
+    if field == 5 { return r.other as i64; }
+    return r.protected_hits as i64;
+}
+fn bit(item: i32) -> (result: i32) {
+    return select(item == 0,1,select(item == 1,2,select(item == 2,4,select(item == 3,8,select(item == 4,16,32)))));
+}
+fn missing(mask: i32, item: i32) -> (result: bool) {
+    return (mask & bit(item)) != 0;
+}
+fn count(mask: i32) -> (result: i32) {
+    return (mask & 1) +| ((mask >> 1) & 1) +| ((mask >> 2) & 1) +|
+        ((mask >> 3) & 1) +| ((mask >> 4) & 1) +| ((mask >> 5) & 1);
+}
+fn advance(c: opts.Choice, won: bool) -> (result: bool) {
+    return (c.mode == 0) && (won && (!rules.complete(c.completed,4095)));
+}
+fn draw(c: opts.Choice, r: session.Round, clock: f64, i: i32) -> (result: ui.Paint) {
+    let white: i64 = 4294237439;
+    let gold: i64 = 4289800703;
+    let pale: i64 = 2831997695;
+    let f: session.Summary = opts.finish(c,r,clock);
+    let mask: i32 = opts.failures(c,r,clock);
+    let guided: bool = c.mode == 0;
+    let won: bool = mask == 0;
+    let complete: bool = guided && rules.complete(c.completed,4095);
+    if i == 0 { return ui.fill(116.0,46.0,1048.0,570.0,338377212); }
+    if i == 1 { return ui.text(150 +| c.mode,0.0,64.0,1280.0,19.0,pale); }
+    if i == 2 { return ui.text(select(won,select(complete,880,select(c.mode == 6,879,34)),35),0.0,90.0,1280.0,36.0,gold); }
+    if i == 3 { return ui.text(882,410.0,145.0,220.0,23.0,pale); }
+    if i == 4 { return ui.number(f.score,630.0,133.0,240.0,40.0,white); }
+    if i < 29 {
+        let field: i32 = (i -| 5) / 3;
+        let part: i32 = (i -| 5) % 3;
+        let x: f64 = 158.0 + ((field % 4) as f64) * 244.0;
+        let y: f64 = 194.0 + ((field / 4) as f64) * 82.0;
+        if part == 0 { return ui.fill(x,y,232.0,75.0,541020415); }
+        if part == 1 { return ui.text(select(guided && (field == 7),788,856 +| field),x,y + 7.0,232.0,17.0,pale); }
+        if field != 7 { return ui.number(value(r,f,field),x,y + 29.0,232.0,29.0,white); }
+        if guided { return ui.text(800 +| campaign.grade(c.area,f,r.protected_hits),x,y + 29.0,232.0,29.0,gold); }
+        return ui.text(reason(c,r,clock),x,y + 31.0,232.0,24.0,white);
+    }
+    if i == 29 { return ui.text(select(won,868,881),0.0,361.0,1280.0,18.0,gold); }
+    if i < 36 {
+        let item: i32 = i -| 30;
+        if !missing(mask,item) { return ui.skip(); }
+        let prior: i32 = count(mask & (bit(item) -| 1));
+        let width: f64 = 1000.0 / (count(mask) as f64);
+        return ui.text(869 +| item,140.0 + width * (prior as f64),387.0,width,17.0,white);
+    }
+    if i == 36 { return ui.text(37,0.0,529.0,1280.0,22.0,white); }
+    if (i == 37) && (c.mode != 7) { return ui.text(select(guided,876,875),140.0,454.0,300.0,21.0,pale); }
+    if i == 38 {
+        if advance(c,won) { return ui.text(877,840.0,454.0,300.0,21.0,pale); }
+        if c.mode == 1 { return ui.text(878,840.0,454.0,300.0,21.0,pale); }
+    }
+    if i < 39 { return ui.skip(); }
+    return ui.end();
+}

@@ -16,6 +16,7 @@ Run `make check` with the sibling dependencies described in
   runner budget for the expanded simulation.
 - `make native-check` runs the compiled game through SDL. Classic covers
   scoring, reload, pause, timeout and restart. Modes exercises every preset.
+  Results stops at the Classic timeout to render the score and unmet goals.
   Guided checks a hidden shot, a paused encounter, a flush and a repeat shot.
   Guide visits all sixteen species and checks labels and atlas IDs. Keyboard
   moves the reticle diagonally, releases both keys and fires with Space.

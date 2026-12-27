@@ -828,3 +828,19 @@ Last updated: 2026-12-26
   19 packaged replays and 81 asset comparisons. Compared the lab image
   byte for byte and verified pointer entry, trigger and return to title
   left a fresh scratch profile untouched.
+
+### Native post-hunt results
+
+- Added the original results metrics, end reasons and campaign grades.
+  The same six failure flags now drive scoring decisions and readable
+  goal feedback. The results screen offers setup, a new Classic seed,
+  campaign retry or progression as appropriate. A completed campaign
+  no longer advertises another mission.
+- The results replay stops on the timeout screen. Checked its render
+  and a passed campaign mission, verified Classic setup and next round
+  produced different bird positions, and checked retry and advance.
+- A cold build passed 33 rules tests, 66 desktop tests, native-package,
+  20 extracted replays, SDL startup and 81 asset comparisons. A source
+  edit during an earlier build exposed a stale snapshot. The Makefile
+  now rejects inputs newer than the compile start marker. Confirmed
+  rejection and cleanup in an isolated fixture.
