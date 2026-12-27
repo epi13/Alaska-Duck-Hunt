@@ -634,3 +634,24 @@
 880 Campaign complete
 881 Unmet goals
 882 Round score
+883 Alaska Flyways
+884 Campaign complete   /   Replay any area
+885 Clear a mission to open the next area
+886 Current mission
+887 Best
+888 Arrow keys to explore    /    Enter to open the briefing
+889 Locked    /    Clear the preceding mission to unlock this area
+890 600 pts   /   3 hits   /   30% aim
+891 750 pts   /   4 hits   /   35% aim
+892 900 pts   /   4 hits   /   40% aim
+893 1050 pts   /   5 hits   /   45% aim   /   55% ID
+894 1100 pts   /   5 hits   /   45% aim   /   55% ID
+895 1200 pts   /   5 hits   /   50% aim   /   65% ID
+896 1300 pts   /   6 hits   /   50% aim   /   65% ID
+897 1350 pts   /   6 hits   /   55% aim   /   65% ID
+898 1450 pts   /   7 hits   /   55% aim   /   70% ID
+899 1500 pts   /   7 hits   /   60% aim   /   70% ID
+900 1600 pts   /   8 hits   /   60% aim   /   75% ID
+901 1800 pts   /   8 hits   /   65% aim   /   75% ID
+902 C   Campaign
+903 C   All areas

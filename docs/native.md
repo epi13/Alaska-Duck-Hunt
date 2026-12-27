@@ -16,6 +16,12 @@ the simulated aim. Space, R and P simulate trigger, reload and pause.
 Escape returns to the title. The simulator leaves scores and ammunition
 unchanged. It does not connect to physical controllers.
 
+Press C on the title screen or a campaign briefing to open Alaska Flyways.
+Use the arrows to explore all twelve areas and Enter to open a mission,
+or click its card. Locked areas can be inspected. Clear the preceding
+mission to play them. Cleared areas show your best grade and can be
+replayed. B opens this map from campaign results.
+
 Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
 column. Enter starts the round.

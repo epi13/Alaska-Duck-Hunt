@@ -206,3 +206,15 @@ fn failures(c: Choice, r: session.Round, clock: f64) -> (result: i32) {
 fn passed(c: Choice, r: session.Round, clock: f64) -> (result: bool) {
     return failures(c,r,clock) == 0;
 }
+
+// Selecting from the map must restore the mission's weather and time,
+// even when the preceding hunt used custom settings.
+fn mission_at(c: Choice, area: i32) -> (result: Choice) {
+    if (area < 0) || (area >= 12) { return c; }
+    if (rules.unlocked(c.completed,0,4095) & book.flag(area)) == 0 { return c; }
+    let base: Choice = select_mode(0,c.date,c.completed);
+    let site: book.Site = book.site(area);
+    return Choice { capacity: base.capacity, difficulty: base.difficulty, pool: 0, custom: 0,
+        mode: 0, area: area, focus: 0 - 1, weather: site.weather, date: c.date,
+        seconds: site.duration as i32, ammo: base.ammo, completed: c.completed };
+}

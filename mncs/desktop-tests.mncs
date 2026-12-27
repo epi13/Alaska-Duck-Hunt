@@ -777,3 +777,18 @@ test results_feedback() -> (result: TestResult) {
     let final: bool = !recap.advance(cleared,true);
     return from_assertion(equals_bool(true,(score.value == 431) && ((end.resource == 864) && ((goal.resource == 870) && final)),430));
 }
+
+test flyways() -> (result: TestResult) {
+    let title: app.App = app.boot(12345,20261226,1);
+    let map: app.App = app.update(title,0.0,1100.0,175.0,1,0);
+    let locked: app.App = app.update(map,0.0,900.0,160.0,1,0);
+    let held: app.App = app.update(locked,0.0,0.0,0.0,0,40);
+    let replay: app.App = app.update(held,0.0,105.0,195.0,1,0);
+    let current: app.App = app.update(map,0.0,0.0,0.0,0,40);
+    let cook: book.Site = book.site(1);
+    let focus: bool = (map.entry == 1) && ((held.entry == 2) && (app.page(held.screen) == 13));
+    let prior: bool = (app.page(replay.screen) == 6) && ((replay.choice.area == 0) && (replay.choice.mode == 0));
+    let settings: bool = (current.choice.area == 1) && ((current.choice.weather == cook.weather) && (current.choice.seconds == (cook.duration as i32)));
+    let bounds: bool = (campaign.tile(442.0,140.0) < 0) && ((campaign.move(0,80) == 11) && campaign.available(4095,11));
+    return from_assertion(equals_bool(true,focus && (prior && (settings && bounds)),431));
+}

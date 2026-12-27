@@ -844,3 +844,18 @@ Last updated: 2026-12-26
   edit during an earlier build exposed a stale snapshot. The Makefile
   now rejects inputs newer than the compile start marker. Confirmed
   rejection and cleanup in an isolated fixture.
+
+### Alaska Flyways
+
+- Restored the twelve-area campaign selector from the title and briefing
+  with C and from campaign results with B. The native grid shows each
+  landscape, objectives, access status, current mission and saved grade.
+  Locked areas can receive focus without opening a briefing.
+- Passed 33 rules tests, 67 desktop tests, make check, native-package,
+  21 packaged replays, dummy startup and 81 asset comparisons. The new
+  replay follows an actual Mat-Su clear and confirms the saved S grade,
+  access to Cook Inlet and rejection of locked Copper River.
+- Compared map renders byte for byte. In a separate fully unlocked scratch
+  profile, selected every card in the extracted executable and checked all
+  twelve briefing names, weather labels and durations against the catalog.
+  The profile remained byte-identical.

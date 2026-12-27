@@ -24,7 +24,7 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 // One immutable root survives a platform tick. All distances are in logical pixels.
-enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets, Lab }
+enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets, Lab, Flyways }
 record App {
     levels: mix.Levels,
     records: history.History,
@@ -77,7 +77,7 @@ fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
     return with_levels(frame(history.restore(s.records,index,value),bits,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
 }
 fn page(s: Screen) -> (result: i32) {
-    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, Targets => 11, Lab => 12, };
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, Targets => 11, Lab => 12, Flyways => 13, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
 fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
@@ -158,12 +158,35 @@ fn fire(s: App) -> (result: App) {
     let screen: Screen = Screen.Hunt;
     return frame(logged,s.audio,s.encounter,s.choice,screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,flight.strike(s.group,t,s.clock),s.group),feedback);
 }
+fn flyways(s: App, area: i32, x: f64, y: f64) -> (result: App) {
+    return App { levels: s.levels, records: s.records, entry: area, audio: s.audio,
+        encounter: s.encounter, choice: s.choice, screen: Screen.Flyways, seed: s.seed,
+        clock: 0.0, x: x, y: y, round: s.round, group: flight.empty(),
+        sound: select((page(s.screen) != 13) || (s.entry != area),13,0) };
+}
 fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
     let p: i32 = page(s.screen);
     let click: bool = button == 1;
     let accept: bool = ((key == 40) || ((p == 0) && (key == 44))) || (click && primary(x,y));
     let back: bool = key == 41;
     let timer: f64 = s.clock + dt;
+    if p == 13 {
+        if back || (click && ui.inside(x,y,998.0,39.0,224.0,48.0)) {
+            return navigate(s,Screen.Title,s.choice,x,y);
+        }
+        let tile: i32 = campaign.tile(x,y);
+        let focus: i32 = select(click && (tile >= 0),tile,campaign.move(s.entry,key));
+        if ((key == 40) || (click && (tile >= 0))) && campaign.available(s.choice.completed,focus) {
+            return navigate(s,Screen.Brief,opts.mission_at(s.choice,focus),x,y);
+        }
+        return flyways(s,focus,x,y);
+    }
+    if (p == 0) && ((key == 6) || (click && ui.inside(x,y,1040.0,158.0,200.0,52.0))) {
+        return flyways(s,opts.first(s.choice.completed),x,y);
+    }
+    if ((p == 6) && (s.choice.mode == 0)) && ((key == 6) || (click && ui.inside(x,y,100.0,537.0,324.0,66.0))) {
+        return flyways(s,s.choice.area,x,y);
+    }
     if (p == 0) && ((key == 15) || (click && ui.inside(x,y,1040.0,94.0,200.0,52.0))) {
         return navigate(s,Screen.Lab,s.choice,0.5,0.5);
     }
@@ -225,6 +248,7 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
         if p == 3 {
             let adjust: bool = (key == 5) || (click && ui.inside(x,y,140.0,434.0,300.0,66.0));
             let side: bool = click && ui.inside(x,y,840.0,434.0,300.0,66.0);
+            if (s.choice.mode == 0) && adjust { return flyways(s,opts.first(s.choice.completed),x,y); }
             if (s.choice.mode != 7) && adjust { return navigate(s,Screen.Brief,s.choice,x,y); }
             if (s.choice.mode == 1) && ((key == 17) || side) {
                 return frame(s.records,s.audio,s.encounter,s.choice,Screen.Brief,s.seed +% 1,0.0,x,y,s.round,flight.empty(),13);
@@ -352,6 +376,10 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 30 { return ui.fill(452.0,537.0,376.0,66.0,select(ui.inside(s.x,s.y,452.0,537.0,376.0,66.0),white,amber)); }
     if i == 31 { return ui.text(173,452.0,550.0,376.0,28.0,338377215); }
     if i == 32 { return ui.text(171,0.0,628.0,1280.0,20.0,white); }
+    if c.mode == 0 {
+        if i == 33 { return ui.fill(100.0,537.0,324.0,66.0,338377215); }
+        if i == 34 { return ui.text(903,100.0,555.0,324.0,22.0,white); }
+    }
     if c.mode == 8 {
         if i == 33 { return ui.text(824,100.0,89.0,216.0,17.0,white); }
         if i >= 62 { return pool.summary(c,i -| 62); }
@@ -404,6 +432,8 @@ fn title(s: App, i: i32) -> (result: ui.Paint) {
     if i == 9 { return ui.text(170,0.0,523.0,1280.0,25.0,4289800703); }
     if i == 10 { return ui.text(41,22.0,674.0,0.0,18.0,4294237439); }
     if i == 12 { return ui.text(26,0.0,573.0,1280.0,16.0,2831997695); }
+    if i == 21 { return ui.fill(1040.0,158.0,200.0,52.0,338377215); }
+    if i == 22 { return ui.text(902,1040.0,171.0,200.0,21.0,4294237439); }
     if i == 19 { return ui.fill(1040.0,94.0,200.0,52.0,338377215); }
     if i == 20 { return ui.text(855,1040.0,107.0,200.0,21.0,4294237439); }
     if i == 17 { return ui.fill(40.0,94.0,200.0,52.0,338377215); }
@@ -610,6 +640,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
     if effects && (index < 107) { return bird_audio(s,index -| 17); }
     let i: i32 = index -| select(effects,107,17);
+    if p == 13 { return campaign.map_panel(s.records.journal,s.choice.completed,opts.first(s.choice.completed),s.entry,i); }
     if p == 12 { return pad.panel(s.entry,s.x,s.y,s.clock,s.records.sight,i); }
     if p == 11 { return pool.panel(s.choice,s.x,s.y,i); }
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
@@ -625,6 +656,16 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 0 { return page(s.screen) as i64; }
+    if page(s.screen) == 13 {
+        let v: i64 = campaign.get(s.records.journal,s.entry);
+        if index == 1 { return s.entry as i64; }
+        if index == 2 { return opts.first(s.choice.completed) as i64; }
+        if index == 3 { return s.choice.completed as i64; }
+        if index == 4 { return rules.unlocked(s.choice.completed,0,4095) as i64; }
+        if index == 5 { return select(campaign.available(s.choice.completed,s.entry),1,0); }
+        if index == 6 { return campaign.rank(v) as i64; }
+        return campaign.score(v);
+    }
     if page(s.screen) == 12 {
         if index == 1 { return s.entry as i64; }
         if index == 2 { return (s.x * 65535.0 + 0.5) as i64; }
