@@ -68,11 +68,13 @@ Birds can descend to their original surface, settle, and depart again.
 Some make a circling return before their final departure.
 
 Surface placement uses spans sampled from each region. Full polygon
-projection, dated Daily results, some controls, voice fades, contact shadows
+projection, some controls, voice fades, contact shadows
 and distant scenery remain incomplete.
 The browser references are commit 1300973 and the newer artwork and
 motion revision c6ff4d7. Native flight uses the revised species rhythms
-and packed frame offsets. Weather-driven foliage, feather tint and
+and packed frame offsets. Birds bank, glide and pitch around their logical
+position. Reduced motion holds a static pose without pitch. Weather-driven
+foliage, feather tint and
 additional animation cues still differ from that revision.
 
 The game module in mncs/desktop/app.mncs imports hunt and engine modules.

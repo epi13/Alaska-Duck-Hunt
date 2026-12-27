@@ -178,7 +178,7 @@ test hit_and_drop() -> (result: TestResult) {
 
 test atlas_layouts() -> (result: TestResult) {
     let crane: bool = (book.cell_size(12) == 192) && (book.launch_cell(12) == 8);
-    let upland: bool = (book.wing_cell(14,0) == 1) && (book.wing_cell(13,3) == 0);
+    let upland: bool = (book.wing_cell(14,0) == 0) && (book.wing_cell(13,3) == 3);
     let duck: bool = (book.launch_cell(0) == 6) && (book.launch_cell(5) == 7);
     return from_assertion(equals_bool(true,crane && (upland && duck),316));
 }
@@ -369,4 +369,44 @@ test daily_attempt_history() -> (result: TestResult) {
     let retry: bool = (history.outcome(second.today) == 1) && (history.daily_score(second.today) == 0);
     let separate: bool = (other.today == second.today) && (other.scores.daily == 1650);
     return from_assertion(equals_bool(true,(complete && rates) && (retry && separate),345));
+}
+
+test authored_facing() -> (result: TestResult) {
+    let winter: bool = book.faces_left(14,8,9) && (!book.faces_left(14,12,7));
+    let summer: bool = book.faces_left(14,4,5) && (!book.faces_left(14,0,9));
+    let water: bool = book.faces_left(15,0,0) && (!book.faces_left(6,4,3));
+    let goose: bool = book.faces_left(9,0,6) && (!book.faces_left(9,0,7));
+    return from_assertion(equals_bool(true,(winter && summer) && (water && goose),346));
+}
+
+test flight_clips() -> (result: TestResult) {
+    let launch: bool = (flight.clip(0,11,0.0,0.0,0.0,10.0,false,false) == 6) && (flight.clip(0,11,200.0,200.0,0.0,10.0,false,false) == 8);
+    let bank: bool = (flight.clip(7,12,0.0,0.0,0.0,10.0,false,true) == 12) && (flight.clip(14,12,0.0,0.0,0.0,10.0,true,false) == 11);
+    let land: bool = (flight.clip(12,17,10.0,10.0,0.0,10.0,false,false) == 12) && (flight.clip(12,17,400.0,400.0,0.0,10.0,false,false) == 4);
+    let run: bool = (flight.clip(9,10,170.0,170.0,0.0,10.0,false,false) == 7) && (flight.clip(6,5,360.0,360.0,0.0,10.0,false,false) == 2);
+    return from_assertion(equals_bool(true,(launch && bank) && (land && run),347));
+}
+
+test motion_pitch() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let a: flight.Actor = flight.create(c,encounters.start(false),12345,0,0.0).a.first;
+    let launch: flight.Actor = flight.pose(a,birds.State.Takeoff,0.0,640.0,430.0,false);
+    let rise: flight.Actor = flight.step(launch,200.0,100.0,0.0);
+    let normal: ui.Paint = flight.draw(rise,200.0,false);
+    let reduced: ui.Paint = flight.draw(rise,200.0,true);
+    let pitched: bool = (normal.value != 0) && (reduced.value == 0);
+    let angle: f64 = flight.slope(0.0 - 100.0,50.0);
+    let close: bool = (angle > 0.46364760) && (angle < 0.46364762);
+    return from_assertion(equals_bool(true,pitched && close,348));
+}
+
+test surface_animation() -> (result: TestResult) {
+    let feed: i32 = flight.clip(0,2,0.0,0.0,0.0,10.0,false,false);
+    let alert: i32 = flight.clip(0,2,0.0,0.0,0.9,10.0,false,false);
+    let dive: i32 = flight.clip(7,5,1000.0,1000.0,0.0,10.0,false,false);
+    let surface: i32 = flight.clip(7,5,1400.0,1400.0,0.0,10.0,false,false);
+    let crane: i32 = flight.clip(12,8,1100.0,1000.0,0.0,10.0,false,false);
+    let idle: bool = (feed == 4) && (alert == 3);
+    let water: bool = (dive == 4) && (surface == 0);
+    return from_assertion(equals_bool(true,idle && (water && (crane == 3)),349));
 }

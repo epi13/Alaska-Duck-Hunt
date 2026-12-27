@@ -538,3 +538,17 @@ Last updated: 2026-12-26
   32-bit frame field failed the platform layout check.
 - All 16 engine tests, both game suites and all 16 packaged replays passed.
   The 81 runtime assets matched the source tree.
+
+## Bird poses and flight pitch (2026-12-26)
+
+- Restored pose-specific mirroring, wing cycles, surface clips, timed
+  launch, banking, gliding, descent and landing in native MNCS. Rotation
+  compensates for the packed offsets and bottom-center renderer pivot.
+  Reduced motion suppresses pitch.
+- Compared the compiled selectors against 1,024 atlas entries and 64
+  wing beats. Across 4,001 slopes, the largest difference in clamped
+  pitch from the atan2 reference was below 1.6e-10 radians.
+- A 601-event hunt matched the previous gameplay trace. Retained state
+  grew from 4,872 to 5,160 bytes for pitch and banking in 18 actor slots.
+  Both native suites and all 16 extracted replays passed. All 81 packaged
+  assets matched. Air cue timing and surface contact anchors still differ.

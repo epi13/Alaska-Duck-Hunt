@@ -165,7 +165,7 @@ record Actor {
     course: Course,
     species: i32, valid: bool, slot: i32, member: i32, wave: i32, direction: i32, seed: i64,
     guided: bool, water: bool, departure: f64, pending: f64, state: birds.State, since: f64, x: f64, y: f64, speed: f64,
-    scale: f64, rate: f64, phase: f64, column: i32, gliding: bool
+    scale: f64, rate: f64, phase: f64, column: i32, pitch: f64, bank: bool, gliding: bool
 }
 // Six rows cover the maximum of 18 concurrent birds. Persistent C11
 // records own their fields, so no borrowed array escapes the tick.
@@ -177,17 +177,17 @@ record Group {
 record Batch { choice: opts.Choice, encounter: trail.Encounter, origin: i64,
     wave: i32, count: i32, start: f64, kind: opts.Species, shape: flock.Formation, spacing: f64 }
 fn pose(a: Actor, state: birds.State, since: f64, x: f64, y: f64, glide: bool) -> (result: Actor) {
-    return relocate(a,state,since,x,y,glide,a.course,a.direction,a.departure,a.pending);
+    return relocate(a,state,since,x,y,glide,a.course,a.direction,a.departure,a.pending,0.0,false);
 }
 fn relocate(a: Actor, state: birds.State, since: f64, x: f64, y: f64, glide: bool,
-            course: Course, direction: i32, departure: f64, pending: f64) -> (result: Actor) {
+            course: Course, direction: i32, departure: f64, pending: f64, pitch: f64, bank: bool) -> (result: Actor) {
     return Actor { course: course, guided: a.guided, water: a.water, departure: departure, pending: pending, species: a.species, valid: a.valid, slot: a.slot, member: a.member, wave: a.wave, direction: direction, seed: a.seed,
         state: state, since: since, x: x, y: y, speed: a.speed, scale: a.scale,
-        rate: a.rate, phase: a.phase, column: a.column, gliding: glide };
+        rate: a.rate, phase: a.phase, column: a.column, pitch: pitch, bank: bank, gliding: glide };
 }
 fn absent() -> (result: Actor) {
     return Actor { course: outbound(0,1), guided: false, water: false, departure: 0.0, pending: 0.0, species: 0, valid: false, slot: 0, member: 0, wave: 0, direction: 1, seed: 0, state: birds.State.Escaped,
-        since: 0.0, x: 0.0, y: 0.0, speed: 0.0, scale: 1.0, rate: 1.0, phase: 0.0, column: 0, gliding: false };
+        since: 0.0, x: 0.0, y: 0.0, speed: 0.0, scale: 1.0, rate: 1.0, phase: 0.0, column: 0, pitch: 0.0, bank: false, gliding: false };
 }
 fn empty() -> (result: Group) {
     let row: Row = Row { first: absent(), second: absent(), third: absent() };
@@ -265,7 +265,7 @@ fn spawn(batch: Batch, slot: i32, index: i32) -> (result: Actor) {
         direction: facing, seed: seed, state: select(guided,hidden,rest),
         since: start, x: select(guided,sx,px),
         y: select(guided,sy,py - p.scale * 14.0), speed: speed + m.speed, scale: p.scale * m.scale,
-        rate: m.rate, phase: m.phase, column: col, gliding: false };
+        rate: m.rate, phase: m.phase, column: col, pitch: 0.0, bank: false, gliding: false };
 }
 // Fill vacancies by rank without changing any occupied slot.
 fn occupy(old: Actor, batch: Batch, rank: i32, index: i32) -> (result: Actor) {
@@ -437,6 +437,18 @@ fn next_course(a: Actor, state: birds.State) -> (result: Course) {
         target_x: old.target_x, target_y: old.target_y };
 
 }
+// atan2(vy, abs(vx)) for the bounded pitch controller. Steeper
+// slopes saturate. Half-angle reduction keeps |t| below 1/3.
+fn slope(vx: f64, vy: f64) -> (result: f64) {
+    let x: f64 = select(vx < 0.0,0.0 - vx,vx);
+    if vy == 0.0 { return 0.0; }
+    if vy >= x * 0.75 { return 1.0; }
+    if vy <= x * (0.0 - 0.75) { return 0.0 - 1.0; }
+    let t: f64 = vy / (x + distance(x,vy));
+    let z: f64 = t * t;
+    let high: f64 = 1.0 / 9.0 - z * (1.0 / 11.0 - z * (1.0 / 13.0 - z / 15.0));
+    return 2.0 * t * (1.0 - z * (1.0 / 3.0 - z * (1.0 / 5.0 - z * (1.0 / 7.0 - z * high))));
+}
 fn step(a: Actor, now: f64, delta: f64, released: f64) -> (result: Actor) {
     let n: i64 = birds.index(a.state);
     if (n == 22) || (now < a.since) { return a; }
@@ -450,16 +462,22 @@ fn step(a: Actor, now: f64, delta: f64, released: f64) -> (result: Actor) {
     let settling: bool = (n == 17) && (birds.index(state) == 18);
     let depart: f64 = select(settling,birds.depart_at(now,course.returning,0.0),a.departure);
     let pending: f64 = select(birds.flushable(state),a.pending,0.0);
-    let current: Actor = relocate(a,state,since,a.x,a.y,a.gliding,course,a.direction,depart,pending);
+    let current: Actor = relocate(a,state,since,a.x,a.y,a.gliding,course,a.direction,depart,pending,a.pitch,a.bank);
     let motion: birds.MotionStep = move(current,state,p,now - since,dt);
     let facing: i32 = core.heading(a.direction,motion.vx);
+    let state_id: i64 = birds.index(state);
+    let air: bool = ((state_id >= 11) && (state_id <= 16)) || (state_id == 19);
+    let angle: f64 = select(air,core.pitch(a.direction,facing,a.pitch,slope(motion.vx,motion.vy),book.turn_rate(a.species),dt),0.0);
+    let bank: bool = match motion.cue {
+        Bank => true, Glide => false, None => a.bank, Fly => false, Descend => false, Land => false, Fallen => false,
+    };
     let cue: i32 = match motion.cue {
         Glide => 0, None => 0, Fly => 0, Bank => 0, Descend => 1, Land => 2, Fallen => 0,
     };
     if cue == 1 {
         let target: Course = approach_course(current,motion.x,facing);
         if target.target_y > 0.0 {
-            return relocate(current,birds.State.Descending,now,motion.x,motion.y,false,target,facing,depart,0.0);
+            return relocate(current,birds.State.Descending,now,motion.x,motion.y,false,target,facing,depart,0.0,angle,false);
         }
     }
     if cue == 2 { return pose(current,birds.State.Landing,now,motion.x,motion.y,false); }
@@ -468,7 +486,7 @@ fn step(a: Actor, now: f64, delta: f64, released: f64) -> (result: Actor) {
     let glide: bool = match motion.cue {
         Glide => true, None => a.gliding, Fly => false, Bank => false, Descend => false, Land => false, Fallen => false,
     };
-    return relocate(current,select(gone,birds.State.Escaped,state),since,motion.x,motion.y,glide,course,facing,depart,pending);
+    return relocate(current,select(gone,birds.State.Escaped,state),since,motion.x,motion.y,glide,course,facing,depart,pending,angle,bank);
 }
 fn advance_actor(a: Actor, e: trail.Encounter, now: f64, dt: f64) -> (result: Actor) {
     if vacant(a) == 1 { return a; }
@@ -533,7 +551,7 @@ fn hear(a: Actor, source: Actor, d: f64, now: f64) -> (result: Actor) {
     if (delay < 0.0) || ((a.pending > 0.0) && (a.pending <= (now + delay))) { return a; }
     return Actor { course: a.course, guided: false, water: a.water, departure: a.departure, pending: now + delay, species: a.species, valid: a.valid, slot: a.slot,
         member: a.member, wave: a.wave, direction: a.direction, seed: a.seed, state: a.state, since: a.since,
-        x: a.x, y: a.y, speed: a.speed, scale: a.scale, rate: a.rate, phase: a.phase, column: a.column, gliding: a.gliding };
+        x: a.x, y: a.y, speed: a.speed, scale: a.scale, rate: a.rate, phase: a.phase, column: a.column, pitch: a.pitch, bank: a.bank, gliding: a.gliding };
 }
 fn notify(row: Row, source: Actor, d: f64, now: f64) -> (result: Row) {
     return Row { first: hear(row.first,source,d,now), second: hear(row.second,source,d,now),
@@ -576,23 +594,54 @@ fn update(g: Group, c: opts.Choice, e: trail.Encounter, seed: i64, now: f64, dt:
     }
     return current;
 }
+fn clip(id: i32, n: i64, age: f64, ms: f64, phase: f64, cadence: f64, glide: bool, bank: bool) -> (result: i32) {
+    if (n < 11) || (n == 18) { return ground.cell(id,n,age,ms,phase); }
+    let beat: i32 = ground.cycle(phase,ms,cadence,4);
+    let level: i32 = 8 +| book.wing_cell(id,1);
+    let upland: bool = (id == 13) || (id == 14);
+    let coast: i32 = select(upland || (id == 12),11,level);
+    if n == 11 {
+        let once: i32 = (age * 4.0 / profile(id).duration) as i32;
+        if once == 0 { return book.launch_cell(id); }
+        return 8 +| book.wing_cell(id,select(once > 3,2,once -| 1));
+    }
+    if n == 16 {
+        let part: i32 = ground.cycle(phase,ms,cadence,6);
+        if part < 2 { return coast; }
+        return 8 +| book.wing_cell(id,select(part == 5,1,part -| 2));
+    }
+    if n == 17 {
+        if age >= 2000.0 / 6.0 { return ground.rest(id); }
+        return select(id < 4,7,select(id == 12,12,13));
+    }
+    if n >= 20 { return select(n == 21,15,14); }
+    if glide { return coast; }
+    if bank {
+        if (beat == 0) && (!upland) && (id != 12) { return 12; }
+        return select(beat == 2,8 +| book.wing_cell(id,2),level);
+    }
+    return 8 +| book.wing_cell(id,beat);
+}
 fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     if !shown(a,now) { return ui.skip(); }
     let n: i64 = birds.index(a.state);
     let side: i32 = book.cell_size(a.species);
     let size: f64 = (side as f64) * a.scale;
-    let phase: f64 = a.phase * 4.0 + now * book.cadence(a.species) * a.rate * flock.sample(a.seed,30,0.9,1.1) / 1000.0;
-    let cell: i32 = select(still || a.gliding,0,(phase as i32) % 4);
-    let wing: i32 = 8 +| book.wing_cell(a.species,cell);
-    let air: i32 = select((n == 12) || ((n == 16) || (n == 19)),wing,select(n == 11,book.launch_cell(a.species),select(n == 21,15,14)));
-    let landing: i32 = select(a.species < 4,7,select(a.species == 12,12,13));
-    let rest: i32 = ground.cell(a.species,select(n == 18,1,n));
-    let pose: i32 = select((n < 11) || (n == 18),rest,select(n == 17,landing,air));
+    let age: f64 = select(still,0.0,now - a.since);
+    let cadence: f64 = book.cadence(a.species) * flock.sample(a.seed,30,0.9,1.1);
+    let pose: i32 = clip(a.species,n,age,age * a.rate,a.phase,cadence,a.gliding && (!still),a.bank);
     let sx: i32 = (a.column +| (pose % 4)) *% side;
     let sy: i32 = (pose / 4) *% side;
-    let sw: i32 = select(book.left(a.species) == (a.direction > 0),0 - side,side);
+    let sw: i32 = select(book.faces_left(a.species,a.column,pose) == (a.direction > 0),0 - side,side);
     let alpha: i32 = select(n == 11,(core.clamp((now - a.since) / 190.0,0.16,1.0) * 255.0) as i32,255);
     let shift: atlas.Offset = atlas.offset(a.species,a.column +| (pose % 4),pose / 4);
-    let x: f64 = a.x - shift.x * a.scale * select(sw < 0,0.0 - 1.0,1.0);
-    return ui.anchored(110 +| a.species,x,a.y - shift.y * a.scale + size * 0.5,size,size,sx,sy,sw,side,0.0,alpha);
+    // The provider pivots at bottom center. Rotate its displacement
+    // from the compensated logical origin along with the art.
+    let angle: f64 = select(still,0.0,a.pitch);
+    let dx: f64 = shift.x * a.scale * select(sw < 0,1.0,0.0 - 1.0);
+    let dy: f64 = size * 0.5 - shift.y * a.scale;
+    let x: f64 = a.x + dx * cos(angle) - dy * sin(angle);
+    let y: f64 = a.y + dx * sin(angle) + dy * cos(angle);
+    return ui.anchored(110 +| a.species,x,y,size,size,sx,sy,sw,side,angle * 57.29577951308232,alpha);
+
 }

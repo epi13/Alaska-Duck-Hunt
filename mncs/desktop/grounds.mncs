@@ -259,26 +259,47 @@ fn initial(id: i32, span: Span, draw: f64) -> (result: birds.State) {
     return select(id >= 8,birds.State.Walking,birds.State.Resting);
 }
 // Atlas cell indices are specific to the five authored layouts.
-fn cell(id: i32, n: i64) -> (result: i32) {
-    if diver(id) {
-        if n == 10 { return 6; }
-        if n == 7 { return 5; }
-        return select(n == 5,3,select(n == 4,1,0));
+// Looping clips start at the individual's authored phase. One-shot
+// alerts and preparatory runs always start at their first frame.
+fn cycle(phase: f64, ms: f64, hz: f64, count: i32) -> (result: i32) {
+    return (((phase * (count as f64)) as i32) +| ((ms * hz / 1000.0) as i32)) % count;
+}
+fn rest(id: i32) -> (result: i32) {
+    if id == 12 { return 4; }
+    return select((id < 4) || ((id == 13) || (id == 14)),1,0);
+}
+fn cell(id: i32, n: i64, age: f64, ms: f64, phase: f64) -> (result: i32) {
+    let base: i32 = rest(id);
+    let water: bool = diver(id);
+    let goose: bool = (id >= 8) && (id < 12);
+    let upland: bool = (id == 13) || (id == 14);
+    let alert: i32 = select(water || (id == 12),5,select(upland,4,3));
+    let feed: i32 = select(water,1,select((id == 0) || (id == 3),4,select(id < 4,2,select(upland,3,1))));
+    if n == 0 { return select(goose || water,base,0); }
+    if n == 1 { return select(cycle(phase,ms,1.25,4) == 3,alert,base); }
+    if (n == 2) || (n == 3) {
+        let walk: i32 = select(goose,4,select(upland,2,base));
+        let frame: i32 = cycle(phase,ms,select(n == 2,1.8,2.5),5);
+        if frame == 4 { return alert; }
+        if n == 2 { return select(frame == 2,base,feed); }
+        return select(frame == 2,feed,walk);
     }
-    if id == 12 {
-        if n == 10 { return 6; }
-        if n == 8 { return 2; }
-        if n == 9 { return 3; }
-        return select(n == 0,0,select(n == 2,1,select(n == 7,5,4)));
+    if n == 4 { return select(cycle(phase,ms,1.5,4) == 2,select(water,1,alert),base); }
+    if n == 5 {
+        if !water { return select(cycle(phase,ms,2.0,2) == 0,base,feed); }
+        let dive: i32 = cycle(phase,ms,3.0,6);
+        return select(dive < 4,dive +| 1,base);
     }
-    if id >= 13 {
-        if n == 10 { return 5; }
-        if n == 7 { return 4; }
-        return select(n == 0,0,select(n == 2,3,select(n == 3,2,1)));
+    if n == 6 { return select(cycle(phase,ms,1.2,3) == 2,alert,base); }
+    if n == 7 {
+        if goose { return select(age < 1000.0 / 6.0,2,select(age < 2000.0 / 6.0,5,3)); }
+        return alert;
     }
-    if id >= 8 {
-        if n == 10 { return 6; }
-        return select(n == 7,3,select(n == 2,1,select(n == 3,4,0)));
+    if n == 8 { return select(id == 12,select(age < 1000.0,2,3),alert); }
+    if n == 9 { return select(id == 12,select(cycle(phase,ms,1.5,2) == 0,3,4),alert); }
+    if n == 10 {
+        if (goose || (id == 12)) && (age >= 1000.0 / 6.0) { return 7; }
+        return select(id < 4,4,select(upland,5,6));
     }
-    return select(n == 10,4,select(n == 7,3,select(n == 2,2,1)));
+    return select(cycle(phase,ms,1.5,4) == 1,alert,base);
 }

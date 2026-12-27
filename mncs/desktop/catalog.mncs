@@ -167,8 +167,31 @@ fn cadence(id: i32) -> (result: f64) {
 // The crane uses 192px cells. Upland wing poses start one column earlier.
 fn cell_size(id: i32) -> (result: i32) { return select(id == 12,192,128); }
 fn wing_cell(id: i32, beat: i32) -> (result: i32) {
-    let center: i32 = select((id == 13) || (id == 14),1,2);
-    return center +| select(beat == 1,1,select(beat == 3,0 - 1,0));
+    if id < 4 { return select(beat == 0,0,4 -| beat); }
+    if (id >= 12) && (id <= 14) { return beat; }
+    return select(beat == 3,2,beat +| 1);
+}
+fn faces_left(id: i32, column: i32, pose: i32) -> (result: bool) {
+    if id == 14 {
+        if column >= 8 { return pose != 7; }
+        return (pose < 2) || ((pose == 4) || (pose == 5));
+    }
+    if (id == 9) && (pose == 7) { return false; }
+    if (id == 15) && (pose == 0) { return true; }
+    if (id == 6) && ((pose == 2) || (pose == 3)) { return false; }
+    return left(id);
+}
+fn turn_rate(id: i32) -> (result: f64) {
+    if id < 2 { return 1.7; }
+    if id == 2 { return 2.0; }
+    if id == 3 { return 2.8; }
+    if (id == 4) || (id == 7) { return 1.1; }
+    if (id == 5) || (id == 15) { return 0.9; }
+    if id == 6 { return 1.45; }
+    if id < 11 { return 0.65; }
+    if id == 11 { return 1.3; }
+    if id == 12 { return 0.42; }
+    return 1.25;
 }
 fn launch_cell(id: i32) -> (result: i32) {
     if id < 4 { return 6; }
