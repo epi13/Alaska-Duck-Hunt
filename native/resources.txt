@@ -586,3 +586,7 @@
 832 Unselected
 833 Custom targets
 834 Edit targets
+835 Flock cap
+836 Difficulty
+837 −
+838 +
