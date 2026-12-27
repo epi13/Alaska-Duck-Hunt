@@ -11,7 +11,8 @@ and input events. It does not select targets or evaluate a shot.
 - `mncs/desktop` contains the application loop, display list, mixer, presets,
   habitat geometry and ordered regional art. `native/resources.txt` maps
   integer identifiers to original art, audio and labels.
-- The engine supplies motion, picking and indexed surface commands. The
+- The engine supplies motion, picking and indexed surface commands. It also
+  updates filter history and mixes stereo samples for spatial cues. The
   standard library supplies the Mulberry32 transform.
 - The release compiler lowers MNCS to C11. Make verifies the emitted source
   digest and projects the record layout from the backend contract. The

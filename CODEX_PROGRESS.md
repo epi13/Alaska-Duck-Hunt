@@ -526,3 +526,15 @@ Last updated: 2026-12-26
 - Both native suites and all 16 packaged replays passed. A 231-point hunt
   restored with both rates at 50%. A zero-point retry kept the high score.
   All 81 packaged assets matched. UTC rollover still requires relaunch.
+
+## Spatial sample processing in MNCS (2026-12-26)
+
+- Engine 8f02cfe owns filter history and both stereo output weights. The
+  SDL provider at 3740524 retains the last MNCS frame across blocks.
+  The provider still decodes, queues and presents media in C.
+- Compared pre-queue float samples for a 601-event replay against the
+  previous adapter. All 6,624,000 stereo frames matched byte for byte,
+  as did the application trace and final BMP. A deliberately incorrect
+  32-bit frame field failed the platform layout check.
+- All 16 engine tests, both game suites and all 16 packaged replays passed.
+  The 81 runtime assets matched the source tree.
