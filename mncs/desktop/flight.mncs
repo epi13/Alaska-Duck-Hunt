@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.flight;
+use desktop.atlas as atlas;
 use desktop.grounds as ground;
 use desktop.catalog as book;
 use desktop.options as opts;
@@ -125,6 +126,26 @@ fn profile(id: i32) -> (result: Profile) {
 record Course {
     area: i32, departures: i32, returning: bool, heading: i32,
     target_x: f64, target_y: f64
+}
+// Motion variation uses independent draws so it never changes spawn order.
+record Rhythm { burst: f64, coast: f64, sweep: f64, lift: f64, idle: f64 }
+fn rhythm(id: i32) -> (result: Rhythm) {
+    if id == 0 { return Rhythm { burst: 1.0, coast: 1.0, sweep: 1.0, lift: 1.0, idle: 1.0 }; }
+    if id == 1 { return Rhythm { burst: 0.93, coast: 1.12, sweep: 0.7, lift: 1.06, idle: 1.0 }; }
+    if id == 2 { return Rhythm { burst: 0.86, coast: 0.87, sweep: 0.88, lift: 1.0, idle: 0.87 }; }
+    if id == 3 { return Rhythm { burst: 1.2, coast: 0.65, sweep: 1.04, lift: 1.0, idle: 0.8 }; }
+    if id == 4 { return Rhythm { burst: 1.16, coast: 0.8, sweep: 0.6, lift: 1.0, idle: 0.86 }; }
+    if id == 5 { return Rhythm { burst: 1.12, coast: 0.91, sweep: 0.6, lift: 0.92, idle: 1.1 }; }
+    if id == 6 { return Rhythm { burst: 0.94, coast: 0.79, sweep: 0.6, lift: 1.05, idle: 0.84 }; }
+    if id == 7 { return Rhythm { burst: 1.05, coast: 0.74, sweep: 0.6, lift: 1.0, idle: 0.83 }; }
+    if id == 8 { return Rhythm { burst: 1.05, coast: 1.25, sweep: 0.72, lift: 1.0, idle: 0.95 }; }
+    if id == 9 { return Rhythm { burst: 1.11, coast: 1.32, sweep: 0.72, lift: 1.0, idle: 1.12 }; }
+    if id == 10 { return Rhythm { burst: 0.96, coast: 1.18, sweep: 0.72, lift: 1.0, idle: 0.95 }; }
+    if id == 11 { return Rhythm { burst: 1.13, coast: 0.82, sweep: 0.72, lift: 1.0, idle: 0.91 }; }
+    if id == 12 { return Rhythm { burst: 0.82, coast: 1.26, sweep: 1.0, lift: 0.96, idle: 1.28 }; }
+    if id == 13 { return Rhythm { burst: 0.72, coast: 0.99, sweep: 1.0, lift: 1.09, idle: 1.1 }; }
+    if id == 14 { return Rhythm { burst: 0.82, coast: 1.16, sweep: 1.0, lift: 1.02, idle: 1.13 }; }
+    return Rhythm { burst: 1.2, coast: 0.84, sweep: 0.6, lift: 0.98, idle: 1.1 };
 }
 record Journey { duration: f64, land: bool, revisit: bool }
 fn journey(id: i32, seed: i64) -> (result: Journey) {
@@ -341,7 +362,7 @@ fn idle_pose(a: Actor) -> (result: birds.State) {
 fn transition(a: Actor, p: Profile, age: f64, due: bool) -> (result: birds.State) {
     let alert: f64 = flock.sample(a.seed,7,p.alert_min,p.alert_max);
     let reveal: f64 = flock.sample(a.seed,8,1250.0,2100.0);
-    let action: birds.Action = birds.action(a.state,age,due,a.guided || (a.pending > 0.0),reveal,alert,p.windup,p.duration,a.phase * 180.0);
+    let action: birds.Action = birds.action(a.state,age,due,a.guided || (a.pending > 0.0),reveal,alert,p.windup,p.duration,a.phase * 180.0 * rhythm(a.species).idle * flock.sample(a.seed,31,0.88,1.12));
     return match action {
         Disturb => birds.advance(a.state,birds.Event.Disturbed,a.species == 12),
         Reveal => birds.advance(a.state,birds.Event.RevealDone,false),
@@ -362,23 +383,32 @@ fn move(a: Actor, state: birds.State, p: Profile, age: f64, dt: f64) -> (result:
     }
     if (n != 19) && ((n != 11) && (n != 12)) { return birds.stationary(a.x,a.y,birds.Cue.None); }
     let rise: f64 = flock.sample(a.seed,4,p.climb_min,p.climb_max);
+    let pattern: Rhythm = rhythm(a.species);
     let direction: f64 = a.course.heading as f64;
     if n == 11 {
         let progress: f64 = core.clamp(age / p.duration,0.0,1.0);
         return birds.integrate(a.x,a.y,core.launchx(direction * a.speed,p.run,progress),
-            core.launchy(rise,p.lift,p.run,progress),dt,birds.Cue.None);
+            core.launchy(rise,p.lift * pattern.lift * flock.sample(a.seed,24,0.955,1.045),p.run,progress),dt,birds.Cue.None);
     }
     let kind: i64 = select(n == 19,7,book.flight(a.species));
     let altitude: f64 = flock.sample(a.seed,6,p.altitude_min,p.altitude_max);
     let adjust: f64 = core.correction(a.y,720.0,altitude,0.0,rise);
-    let beat: f64 = birds.beat(flock.draw(a.seed,9) * 180.0,kind == 1);
-    let cycle: f64 = beat + flock.sample(a.seed,10,p.glide_min,p.glide_max);
+    let beat: f64 = (930.0 + flock.draw(a.seed,9) * 360.0 + select(kind == 1,400.0,0.0)) *
+        pattern.burst * flock.sample(a.seed,25,0.85,1.15);
+    let coast: f64 = flock.sample(a.seed,10,p.glide_min,p.glide_max) * pattern.coast * flock.sample(a.seed,26,0.83,1.17);
+    let cycle: f64 = beat + select(coast < 160.0,160.0,coast);
     let time: f64 = age + flock.sample(a.seed,11,0.0 - 140.0,180.0);
     let phase: f64 = time - (((time / cycle) as i64) as f64) * cycle;
-    let glide: bool = birds.glide(phase,beat,adjust,rise);
-    let t: f64 = age / 1000.0;
-    let vx: f64 = core.horizontal(kind,t,direction,a.speed,p.acceleration);
-    let path: f64 = core.vertical(kind,t,age,a.phase * 6.283185307,flock.sample(a.seed,12,3.0,9.0),rise);
+    let t: f64 = select(time < 0.0,0.0,time / 1000.0);
+    let pulse: f64 = 1.0 + 0.022 * sin(age * 0.0022 * flock.sample(a.seed,27,0.66,1.34) + flock.draw(a.seed,28) * 6.283185307);
+    let vx: f64 = core.horizontal(kind,t,direction,a.speed,p.acceleration) * pulse;
+    let angle: f64 = a.phase * 6.283185307;
+    let offset: f64 = flock.sample(a.seed,12,3.0,9.0);
+    let sweep: f64 = pattern.sweep * flock.sample(a.seed,29,0.945,1.055);
+    let dart: f64 = (0.0 - rise) * 0.35 + sin(t * (4.7 + sweep) + angle) * 95.0 * sweep + sin(t * 1.35 + angle) * offset;
+    let path: f64 = select(kind == 1,dart,core.vertical(kind,t,age,angle,offset,rise));
+    let banking: bool = ((kind == 1) && (path > 43.0)) || ((kind == 7) && ((vx * vx) < (a.speed * a.speed * 0.0676)));
+    let glide: bool = (!banking) && birds.glide(select(phase < 0.0,phase + cycle,phase),beat,adjust,rise);
     let vy: f64 = core.cruise(a.y,720.0,path,adjust,glide);
     let plan: Journey = journey(a.species,a.seed);
     return birds.airborne(state,a.x,a.y,1280.0,vx,vy,dt,age,plan.duration,plan.land,
@@ -551,7 +581,7 @@ fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     let n: i64 = birds.index(a.state);
     let side: i32 = book.cell_size(a.species);
     let size: f64 = (side as f64) * a.scale;
-    let phase: f64 = a.phase * 4.0 + now * book.cadence(a.species) * a.rate / 1000.0;
+    let phase: f64 = a.phase * 4.0 + now * book.cadence(a.species) * a.rate * flock.sample(a.seed,30,0.9,1.1) / 1000.0;
     let cell: i32 = select(still || a.gliding,0,(phase as i32) % 4);
     let wing: i32 = 8 +| book.wing_cell(a.species,cell);
     let air: i32 = select((n == 12) || ((n == 16) || (n == 19)),wing,select(n == 11,book.launch_cell(a.species),select(n == 21,15,14)));
@@ -562,5 +592,7 @@ fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     let sy: i32 = (pose / 4) *% side;
     let sw: i32 = select(book.left(a.species) == (a.direction > 0),0 - side,side);
     let alpha: i32 = select(n == 11,(core.clamp((now - a.since) / 190.0,0.16,1.0) * 255.0) as i32,255);
-    return ui.anchored(110 +| a.species,a.x,a.y + size * 0.5,size,size,sx,sy,sw,side,0.0,alpha);
+    let shift: atlas.Offset = atlas.offset(a.species,a.column +| (pose % 4),pose / 4);
+    let x: f64 = a.x - shift.x * a.scale * select(sw < 0,0.0 - 1.0,1.0);
+    return ui.anchored(110 +| a.species,x,a.y - shift.y * a.scale + size * 0.5,size,size,sx,sy,sw,side,0.0,alpha);
 }

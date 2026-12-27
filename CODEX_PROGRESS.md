@@ -9,6 +9,12 @@ Last updated: 2026-12-26
 - Checked all 690 state/event/reveal combinations against the original implementation. A separate comparison against 7a0b0d6 matched 69,120 flight, launch and cruise outputs across both directions and five launch styles.
 - The initial production browser run passed 51 checks with six development-only skips. The evolving development run reloaded pages during testing, so use a stable build for browser evidence.
 
+## Regional wind, light and landscape motion (2026-12-14)
+
+- Gave each area rolling, seeded wind and material-specific vegetation poses. The near reeds yield from their roots, stiff twigs move less, and disturbance ripples through nearby cover without moving a rock or encounter anchor.
+- Added shore-confined foam, current and pond glints, with diffuse mist and reflected light in the painted sky's colors. Near scenery has a little more look-lag than distant haze; terrain, input and the bird interaction plane remain fixed.
+- Kept reduced-motion scenery static. Added deterministic wind, material, and pose checks plus a desktop pause/foreground and portrait release browser regression.
+
 ## Layered regional artwork (2026-12-14)
 
 - Reframed all twelve painted plates with measured horizon and bank rows. Brought the northern wetlands down from an aerial view, traced their water and added shallow pools beneath the existing Arctic and Yukon–Kuskokwim encounters.
@@ -428,3 +434,23 @@ Last updated: 2026-12-26
 - The native suite passed 21 desktop tests, including a seeded Alpine
   ptarmigan through two landings. All seven SDL traces match the prior
   gameplay fields with 4,624 bytes of retained state.
+## Bird cutout isolation
+
+- Repacked all 16 bird atlases from complete connected poses, with two transparent pixels on each side. Recovered clipped feather tips without carrying across neighboring poses; title art remained byte-identical. Kept every texture dimension, species/variant key, logical frame origin and scoring contact.
+- All 1,024 runtime art cells and 64 preview cells are covered by exact alpha tests. See [Bird atlas isolation](docs/bird-atlas-isolation.md) for the audit and regeneration procedure.
+
+## Integrate upstream artwork and motion (2026-12-26)
+
+- Merged c6ff4d7 into native main. Its browser sources and browser CI
+  remain in that parent. Retained the revised art, provenance and offline
+  husky art tool. Native CI checks the source media without npm.
+- Applied artOffset compensation for mirrored and normal flight and guide
+  frames. Checked all 1,024 cells for two clear perimeter pixels and
+  agreement with metadata, including 258 shifted cells. Added husky
+  variations, species rhythms, speed pulses, lift and dart variation.
+- Native checks passed for 33 rules, 22 desktop and 10 engine cases.
+  Seven packaged replays passed with dummy devices. The guided launch
+  changed by one vertical pixel without affecting outcomes. 753 Campaign
+  and 601 Classic frames reached results at 4,624 retained bytes per frame.
+- Full weather-driven landscape motion, feather tones and additional
+  banking and dog cues from c6ff4d7 still need native implementation.

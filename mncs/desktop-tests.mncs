@@ -1,6 +1,7 @@
 mncs 0.19;
 module desktop.tests;
 use desktop.app as app;
+use desktop.atlas as atlas;
 use desktop.flight as flight;
 use hunt.birds as birds;
 use desktop.catalog as book;
@@ -251,4 +252,11 @@ test return_flight() -> (result: TestResult) {
     let turn: bool = (birds.index(back.state) == 19) && ((back.direction < 0) && (back.course.departures == 2));
     let stop: bool = (birds.index(done.state) == 18) && ((!done.course.returning) && (done.departure == 18320.0));
     return from_assertion(equals_bool(true,touch && (held && (turn && stop)),321));
+}
+
+test packed_offsets() -> (result: TestResult) {
+    let left: atlas.Offset = atlas.offset(1,2,0);
+    let up: atlas.Offset = atlas.offset(1,0,3);
+    let still: atlas.Offset = atlas.offset(0,0,0);
+    return from_assertion(equals_bool(true,(left.x == (0.0 - 3.0)) && ((up.y == 28.0) && (still.y == 0.0)),322));
 }

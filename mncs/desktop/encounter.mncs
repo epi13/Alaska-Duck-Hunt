@@ -72,7 +72,10 @@ fn husky(e: Encounter, area: i32, now: f64, guided: bool, still: bool) -> (resul
         Idle => 0, Sniff => 1, Walk => 2 +| stride, Trot => 4 +| stride,
         Cautious => 8, Alert => 9, Look => 10, Watch => 14, React => 13,
     };
-    let cell: i32 = select((!guided) && (now < e.due),11,frame);
+    let rate: f64 = select(frame == 0,2.0,select(frame == 1,5.0,3.0));
+    let extra: bool = (!still) && ((((now * rate / 1000.0) as i32) % 3) == 1);
+    let idle: i32 = select(frame == 0,16,select(frame == 1,17,select(frame == 14,18,frame)));
+    let cell: i32 = select((!guided) && (now < e.due),11,select(extra,idle,frame));
     return ui.sprite(4,p.x - p.size * 0.5,p.y - p.size * 0.875,p.size,p.size,
         (cell % 4) *% 128,(cell / 4) *% 128,e.step.heading *% 128,128);
 }

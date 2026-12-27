@@ -46,10 +46,12 @@ Birds can descend to their original surface, settle, and depart again.
 Some make a circling return before their final departure.
 
 Surface placement uses spans sampled from each region. Full polygon
-projection,
-profile history, some controls, spatial audio, contact shadows
+projection, profile history, some controls, spatial audio, contact shadows
 and distant scenery remain incomplete.
-The web branch mncs-port is the behavior reference.
+The browser references are commit 1300973 and the newer artwork and
+motion revision c6ff4d7. Native flight uses the revised species rhythms
+and packed frame offsets. Weather-driven foliage, feather tint and
+additional animation cues still differ from that revision.
 
 The game module in mncs/desktop/app.mncs imports hunt and engine modules.
 The C11 compiler emits the native application code. The SDL3 platform
@@ -58,6 +60,8 @@ This is an open runtime dependency, not an all-MNCS implementation yet.
 
 With sibling mncs-platform, mncs-engine and mncs-stdlib checkouts, install
 development headers for the above libraries and use the release MNCS CLI.
+If the platform checkout is on a different branch, set SURFACE to the
+providers/sdl3 directory of the platform main worktree.
 
 ```sh
 make native MNCS=mncs-gen10
