@@ -241,7 +241,7 @@ test spontaneous_departure() -> (result: TestResult) {
 
 // Alpine seed 19 selects a ptarmigan with both landing and return enabled.
 test return_flight() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let run: flight.Actor = flight.pose(a,birds.State.Takeoff,0.0,1130.0,260.0,false);
@@ -427,7 +427,7 @@ test contact_profiles() -> (result: TestResult) {
 }
 
 test grounded_center() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let rest: flight.Actor = flight.pose(a,birds.State.Resting,0.0,640.0,390.0,false);
@@ -572,4 +572,40 @@ test sight_profile() -> (result: TestResult) {
     let arm: ui.Paint = sight.draw(bits,640.0,360.0,128);
     let color: bool = sight.contrast(bits) && (arm.color != sight.draw(bits,640.0,360.0,0).color);
     return from_assertion(equals_bool(true,(kept && scale) && (color && (arm.x == 598.0)),414));
+}
+
+test custom_controls() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(8,20261226,0);
+    let region: opts.Choice = opts.change(c,0);
+    let all: opts.Choice = opts.change(opts.change(opts.change(opts.change(region,5),6),7),8);
+    let quick: opts.Choice = opts.change(all,9);
+    let unlimited: opts.Choice = opts.change(opts.change(quick,10),10);
+    let flags: bool = (all.custom == 15) && ((!opts.protected(region)) && opts.protected(all));
+    let reload: bool = (opts.reserve(unlimited) == (0 - 1)) && (opts.reserve(opts.change(unlimited,10)) == 0);
+    let speed: bool = (opts.settings(unlimited).speed == 1.25) && (opts.reserve(quick) == 3);
+    return from_assertion(equals_bool(true,flags && (reload && speed),415));
+}
+
+test custom_assisted_boundary() -> (result: TestResult) {
+    let base: opts.Choice = opts.select_mode(1,20261226,0);
+    let a: flight.Actor = flight.create(base,encounters.start(false),12345,0,0.0).a.first;
+    let duck: flight.Actor = flight.pose(a,birds.State.Swimming,0.0,500.0,430.0,false);
+    let off: opts.Choice = opts.select_mode(8,20261226,0);
+    let on: opts.Choice = opts.change(off,5);
+    let normal: bool = !flight.hit(duck,off,800.0,500.0,460.0);
+    let edge: bool = flight.hit(duck,on,800.0,500.0,460.0) && (!flight.hit(duck,on,800.0,500.0,460.1));
+    let struck: flight.Actor = flight.pose(duck,birds.advance(duck.state,birds.Event.Strike,false),800.0,500.0,430.0,false);
+    let once: bool = !flight.hit(struck,on,801.0,500.0,430.0);
+    return from_assertion(equals_bool(true,normal && (edge && once),416));
+}
+
+test custom_identification() -> (result: TestResult) {
+    let c: opts.Choice = opts.change(opts.select_mode(8,20261226,0),6);
+    let g: flight.Group = flight.create(c,encounters.start(false),12345,0,0.0);
+    let a: flight.Actor = g.a.first;
+    let focus: flight.Actor = flight.identify(g,c,800.0,a.x,a.y);
+    let shot: flight.Actor = flight.pick(g,c,800.0,a.x,a.y);
+    let none: flight.Actor = flight.identify(flight.empty(),c,800.0,a.x,a.y);
+    let exact: bool = (flight.vacant(shot) == 0) && (focus.slot == shot.slot);
+    return from_assertion(equals_bool(true,exact && (flight.vacant(none) == 1),417));
 }

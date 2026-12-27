@@ -456,6 +456,11 @@ fn hit(a: Actor, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: bool) {
     let clear: bool = exposed(a,c.area,now);
     if !birds.eligible(a.state,c.mode == 0,clear,true,0.0,0.0) { return false; }
     let n: i64 = birds.index(a.state);
+    if opts.enabled(c,1) {
+        let dx: f64 = x - a.x;
+        let dy: f64 = y - a.y;
+        if (dx * dx + dy * dy) <= 900.0 { return true; }
+    }
     let box: contact.Box = contact.bounds(a.species,n);
     let scale: f64 = a.scale * contact.factor(a.species,n);
     return picking.ellipse(x - a.x,y - a.y,box.width * scale * 0.5,box.height * scale * 0.5);
@@ -800,4 +805,34 @@ fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     let y: f64 = a.y + dx * sin(angle) + dy * cos(angle);
     return ui.anchored(110 +| a.species,x,y,size,size,sx,sy,sw,side,angle * 57.29577951308232,alpha);
 
+}
+
+// One identification readout avoids overlapping labels in a tight flock.
+// Prefer the exact bird a shot would select, then the nearest visible one.
+fn inspectable(best: Candidate, a: Actor, now: f64, x: f64, y: f64) -> (result: Candidate) {
+    if (!shown(a,now)) || (!birds.targetable(a.state,0.0)) { return best; }
+    if (a.x < 0.0) || ((a.x > 1280.0) || ((a.y < 0.0) || (a.y > 720.0))) { return best; }
+    let dx: f64 = a.x - x;
+    let dy: f64 = a.y - y;
+    let d: f64 = dx * dx + dy * dy;
+    if d > best.distance { return best; }
+    return Candidate { slot: a.slot, distance: d };
+}
+fn inspect_row(best: Candidate, r: Row, now: f64, x: f64, y: f64) -> (result: Candidate) {
+    let one: Candidate = inspectable(best,r.first,now,x,y);
+    let two: Candidate = inspectable(one,r.second,now,x,y);
+    return inspectable(two,r.third,now,x,y);
+}
+fn identify(g: Group, c: opts.Choice, now: f64, x: f64, y: f64) -> (result: Actor) {
+    let direct: Actor = pick(g,c,now,x,y);
+    if vacant(direct) == 0 { return direct; }
+    let start: Candidate = Candidate { slot: 0 - 1, distance: 3000000.0 };
+    let a: Candidate = inspect_row(start,g.a,now,x,y);
+    let b: Candidate = inspect_row(a,g.b,now,x,y);
+    let third: Candidate = inspect_row(b,g.c,now,x,y);
+    let d: Candidate = inspect_row(third,g.d,now,x,y);
+    let e: Candidate = inspect_row(d,g.e,now,x,y);
+    let f: Candidate = inspect_row(e,g.f,now,x,y);
+    if f.slot < 0 { return absent(); }
+    return get(g,f.slot);
 }

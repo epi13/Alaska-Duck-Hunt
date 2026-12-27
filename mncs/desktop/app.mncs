@@ -60,9 +60,8 @@ fn page(s: Screen) -> (result: i32) {
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
 fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
-    let preset: book.Preset = book.preset(c.mode);
     let e: huntdog.Encounter = huntdog.start(c.mode == 0);
-    return frame(records,audio,e,c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,preset.reserve),flight.create(c,e,seed,0,0.0),13);
+    return frame(records,audio,e,c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,opts.reserve(c)),flight.create(c,e,seed,0,0.0),13);
 }
 fn result(s: App, records: history.History, r: session.Round, now: f64, sound: i32) -> (result: App) {
     let choice: opts.Choice = opts.completed(s.choice,opts.passed(s.choice,r,now));
@@ -93,6 +92,10 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
     }
     if p == 6 {
         if (key == 40) || (click && ui.inside(x,y,452.0,537.0,376.0,66.0)) { return begin(s.records,s.audio,c,s.seed,x,y); }
+        if (c.mode == 8) && (click && ui.inside(x,y,100.0,427.0,1080.0,72.0)) {
+            let col: i32 = ((x - 100.0) / 180.0) as i32;
+            return navigate(s,Screen.Brief,opts.change(c,5 +| col),x,y);
+        }
         if click && ui.inside(x,y,100.0,324.0,1080.0,84.0) {
             let col: i32 = ((x - 100.0) / 216.0) as i32;
             return navigate(s,Screen.Brief,opts.change(c,col),x,y);
@@ -268,6 +271,7 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
         if (column == 2) && (c.mode == 2) { return ui.text(181,x,358.0,208.0,23.0,white); }
         return ui.number(select(column == 2,c.seconds,c.ammo) as i64,x,358.0,208.0,23.0,white);
     }
+    if (c.mode == 8) && ((i >= 22) && (i <= 29)) { return ui.skip(); }
     if i <= 29 {
         let j: i32 = (i -| 22) / 2;
         let x: f64 = 240.0 + (j as f64) * 200.0;
@@ -282,6 +286,21 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 30 { return ui.fill(452.0,537.0,376.0,66.0,select(ui.inside(s.x,s.y,452.0,537.0,376.0,66.0),white,amber)); }
     if i == 31 { return ui.text(173,452.0,550.0,376.0,28.0,338377215); }
     if i == 32 { return ui.text(171,0.0,628.0,1280.0,20.0,white); }
+    if c.mode == 8 {
+        if i == 33 { return ui.text(824,100.0,89.0,216.0,17.0,white); }
+        if i >= 52 { return ui.end(); }
+        let col: i32 = (i -| 34) / 3;
+        let part: i32 = (i -| 34) % 3;
+        let x: f64 = 100.0 + (col as f64) * 180.0;
+        let flag: i32 = (1 << (col as u64)) as i32;
+        let on: bool = opts.enabled(c,flag) && (col < 4);
+        if part == 0 { return ui.fill(x,427.0,172.0,72.0,select(on,692005631,338377215)); }
+        if part == 1 { return ui.text(811 +| col,x,435.0,172.0,15.0,amber); }
+        if col < 4 { return ui.text(select(on,818,817),x,460.0,172.0,21.0,white); }
+        if col == 4 { return ui.text(819 +| ((c.custom / 16) % 4),x,460.0,172.0,21.0,white); }
+        if opts.reserve(c) < 0 { return ui.text(208,x,460.0,172.0,19.0,white); }
+        return ui.number(opts.reserve(c) as i64,x,460.0,172.0,21.0,white);
+    }
     if c.mode == 7 {
         if i == 33 { return ui.text(805,934.0,88.0,70.0,18.0,muted); }
         if i == 34 { return ui.number(c.date,1004.0,88.0,116.0,18.0,white); }
@@ -403,7 +422,23 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     }
     if (i == 28) && (s.round.ammo == 0) { return ui.text(42,0.0,630.0,1280.0,27.0,4289800703); }
     if i < 32 { return ui.skip(); }
-    return sight.draw(s.records.sight,s.x,s.y,i -| 32);
+    let labels: i32 = select(opts.enabled(s.choice,2),4,0);
+    if i < (32 +| labels) {
+        let a: flight.Actor = flight.identify(s.group,s.choice,s.clock,s.x,s.y);
+        if flight.vacant(a) == 1 { return ui.skip(); }
+        let ink: i64 = select(a.valid,4289800703,4290222591);
+        if i == 32 { return ui.fill(428.0,102.0,424.0,36.0,338377210); }
+        if i == 33 { return ui.text(130 +| a.species,428.0,109.0,264.0,17.0,4294237439); }
+        if i == 34 { return ui.text(select(a.species == 15,780,select(a.valid,177,823)),692.0,109.0,160.0,17.0,ink); }
+        return ui.fill(a.x - 8.0,a.y - 34.0,16.0,4.0,ink);
+    }
+    let mark: i32 = i -| 32 -| labels;
+    let guide: bool = opts.enabled(s.choice,4);
+    if guide && (mark < 2) {
+        let scale: f64 = 0.6 + (sight.size(s.records.sight) as f64) * 0.008;
+        return ui.fill(s.x + select(mark == 0,0.0 - 72.0,38.0) * scale,s.y,34.0 * scale,1.0,4070907814);
+    }
+    return sight.draw(s.records.sight,s.x,s.y,mark -| select(guide,2,0));
 }
 fn overlay(s: App, i: i32) -> (result: ui.Paint) {
     let paused: bool = page(s.screen) == 2;

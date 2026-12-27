@@ -8,6 +8,7 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 record Choice {
+    custom: i32,
     mode: i32, area: i32, focus: i32, seconds: i32, ammo: i32,
     weather: i32, date: i64, completed: i32
 }
@@ -49,19 +50,43 @@ fn select_mode(mode: i32, date: i64, completed: i32) -> (result: Choice) {
     let sky: i32 = (flock.draw(seed,3) * 4.0) as i32;
     let weather: i32 = select(mode == 7,select(sky > 1,sky +| 1,sky),select(mode == 0,site.weather,0));
     let focus: i32 = select(mode == 7,pick,select(mode == 3,0,0 - 1));
-    return Choice { mode: mode, area: area, focus: focus, weather: weather, date: date,
+    return Choice { custom: 0, mode: mode, area: area, focus: focus, weather: weather, date: date,
         seconds: setup.duration(preset.mode,false,0.0,site.duration) as i32,
         ammo: preset.ammo, completed: completed };
 }
 fn redate(c: Choice, date: i64) -> (result: Choice) {
     if c.mode == 7 { return select_mode(7,date,c.completed); }
-    return Choice { mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds,
+    return Choice { custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds,
         ammo: c.ammo, weather: c.weather, date: date, completed: c.completed };
 }
 fn completed(c: Choice, won: bool) -> (result: Choice) {
     let mask: i32 = select(won && (c.mode == 0),c.completed | book.flag(c.area),c.completed);
-    return Choice { mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,
+    return Choice { custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,
         date: c.date, seconds: c.seconds, ammo: c.ammo, completed: mask };
+}
+// Four independent toggles, then two speed bits and a reload index.
+// Zero selects the original 1x speed and three spare magazines.
+fn enabled(c: Choice, flag: i32) -> (result: bool) {
+    return (c.mode == 8) && ((c.custom & flag) != 0);
+}
+fn cycle(c: Choice, column: i32) -> (result: i32) {
+    if c.mode != 8 { return c.custom; }
+    if column == 5 { return c.custom ^ 1; }
+    if column == 6 { return c.custom ^ 2; }
+    if column == 7 { return c.custom ^ 4; }
+    if column == 8 { return c.custom ^ 8; }
+    if column == 9 { return (c.custom & 463) | ((c.custom +| 16) & 48); }
+    if column == 10 { return (c.custom +| 64) % 384; }
+    return c.custom;
+}
+fn speed(c: Choice) -> (result: f64) {
+    let step: i32 = (c.custom / 16) % 4;
+    return select(step == 3,0.75,1.0 + (step as f64) * 0.25);
+}
+fn reserve(c: Choice) -> (result: i32) {
+    if c.mode != 8 { return book.preset(c.mode).reserve; }
+    let step: i32 = c.custom / 64;
+    return select(step == 0,3,select(step == 1,5,step -| 3));
 }
 // Briefing columns: location, target, duration, magazine and weather.
 fn change(c: Choice, column: i32) -> (result: Choice) {
@@ -80,7 +105,7 @@ fn change(c: Choice, column: i32) -> (result: Choice) {
     let seconds: i32 = select((column == 2) && editable,select(c.seconds >= limit,30,c.seconds +| 15),c.seconds);
     let ammo: i32 = select((column == 3) && (c.mode == 8),select(c.ammo == 20,1,c.ammo +| 1),c.ammo);
     let weather: i32 = select(column == 4,(c.weather +| 1) % 5,c.weather);
-    return Choice { mode: c.mode, area: area, focus: focus, date: c.date, completed: c.completed,
+    return Choice { custom: cycle(c,column), mode: c.mode, area: area, focus: focus, date: c.date, completed: c.completed,
         weather: select(guided,site.weather,weather), ammo: ammo, seconds: select(guided,site.duration as i32,seconds) };
 }
 fn settings(c: Choice) -> (result: setup.Setup) {
@@ -88,11 +113,11 @@ fn settings(c: Choice) -> (result: setup.Setup) {
     let site: book.Site = book.site(c.area);
     let interval: f64 = select(c.mode == 0,site.interval,p.interval);
     return setup.configure(p.mode,true,c.seconds as f64,site.duration,2.0,c.ammo as f64,
-        p.cap as f64,30.0,interval,p.speed);
+        p.cap as f64,30.0,interval,p.speed * speed(c));
 }
 fn protected(c: Choice) -> (result: bool) {
     if c.mode == 0 { return book.site(c.area).protected; }
-    let enabled: bool = (c.mode == 4) || ((c.mode == 7) || (c.mode == 8));
+    let enabled: bool = (c.mode == 4) || ((c.mode == 7) || enabled(c,8));
     return enabled && ((c.area == 3) || ((c.area == 5) || (c.area == 8)));
 }
 record Species { id: i32, target: bool }

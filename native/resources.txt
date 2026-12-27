@@ -562,3 +562,17 @@
 808 Try again
 809 Aim %
 810 ID %
+811 Aim assist
+812 Identification
+813 Trajectory
+814 Protected birds
+815 Bird speed
+816 Reloads
+817 Off
+818 On
+819 1×
+820 1.25×
+821 1.5×
+822 0.75×
+823 Non-target
+824 Goal   /   1,000 points

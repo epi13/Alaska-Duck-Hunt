@@ -12,6 +12,17 @@ eight hits, five shells per magazine, two reloads and a 60-second timer.
 Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
 column. Enter starts the round.
+
+Custom Hunt adds a second row. Aim assist accepts shots within 30 pixels
+of an eligible bird's center as well as its normal hit area. Identification
+marks the bird under the sight or the closest visible candidate and shows
+its species and target status. Trajectory extends the horizontal sight
+lines. Protected birds enables Spectacled Eider lookalikes in eligible
+areas. All four switches start off. Bird speed cycles through 1×, 1.25×,
+1.5× and 0.75×. Reloads cycles through three, five, unlimited, zero, one
+and two. Immediate retries keep the choices. Selecting a new Custom Hunt
+resets them.
+
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 

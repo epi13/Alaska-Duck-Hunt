@@ -679,3 +679,17 @@ Last updated: 2026-12-26
   native-package and 81 asset comparisons. All 548 extracted replay frames
   matched prior gameplay fields. The sight field grew live state by eight
   bytes. The SDL adapter still requires C.
+
+### Custom Hunt assists and ammunition
+
+- Added switches for 30-pixel aim assistance, identification, trajectory
+  lines and protected lookalikes. Added four speeds and six reload options.
+  Identification uses one marked bird after visual testing showed that
+  individual labels overlapped in dense flocks.
+- Checked the eligibility gate, assist boundary and identification selection.
+  Verified all six reload choices by firing and reloading in the executable.
+  Passed 33 rules and 53 desktop tests, make check and native-package.
+  All 17 extracted replays matched prior gameplay fields with eight extra
+  bytes for Custom settings. All 81 runtime assets matched.
+- Custom flock limits and multi-species selection still need work. The
+  platform's SDL provider still uses C.
