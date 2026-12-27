@@ -328,13 +328,14 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     let area: i32 = s.choice.area;
     let guided: bool = s.choice.mode == 0;
     if slot == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
-    if slot <= 48 {
+    let limit: i32 = 12 *% 24 +| 36;
+    if slot <= limit {
         let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);
         let dog: i32 = scenery.dog_slot(area,guided,pos.x,pos.y);
         let low: i32 = scenery.layer(area,false);
         let high: i32 = scenery.layer(area,true);
-        let near: i32 = low +| select(dog < low,1,0);
-        let far: i32 = high +| select(dog < high,1,0) +| 18;
+        let near: i32 = (low +| select(dog < low,1,0)) *% 24;
+        let far: i32 = (high +| select(dog < high,1,0)) *% 24 +| 18;
         let offset: i32 = slot -| 1;
         let lower: bool = (offset >= near) && (offset < (near +| 18));
         let upper: bool = (offset >= far) && (offset < (far +| 18));
@@ -344,14 +345,19 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
             if above != upper { return ui.skip(); }
             return flight.draw(t,s.clock,mix.motion(s.audio));
         }
-        let index: i32 = offset -| select(offset >= far,36,select(offset >= near,18,0));
+        let raw: i32 = offset -| select(offset >= far,36,select(offset >= near,18,0));
+        let index: i32 = raw / 24;
+        let band: i32 = raw % 24;
         if index != dog {
-            return scenery.draw(area,select(index < dog,index,index -| 1),guided,select(mix.motion(s.audio),0.0,s.clock),s.encounter.pick.site,select(mix.motion(s.audio),0.0,s.encounter.signal));
+            let seed: i64 = select(s.choice.mode == 7,opts.daily(s.choice.date),s.seed);
+            return scenery.draw(area,select(index < dog,index,index -| 1),guided,s.clock,s.encounter.pick.site,s.encounter.signal,
+                weather,seed,mix.motion(s.audio),band);
         }
+        if band != 0 { return ui.skip(); }
         return huntdog.husky(s.encounter,area,s.clock,guided,mix.motion(s.audio));
     }
-    if slot < (49 +| count) { return sky(weather,select(mix.motion(s.audio),0.0,s.clock),slot -| 49); }
-    let i: i32 = slot -| 44 -| count;
+    if slot < (limit +| 1 +| count) { return sky(weather,select(mix.motion(s.audio),0.0,s.clock),slot -| limit -| 1); }
+    let i: i32 = slot -| limit +| 4 -| count;
     if i == 5 { return ui.fill(20.0,18.0,222.0,80.0,338377206); }
     if i == 6 { return ui.text(27,40.0,26.0,0.0,16.0,2831997695); }
     if i == 7 { return ui.number(s.round.score,40.0,46.0,0.0,31.0,4289800703); }

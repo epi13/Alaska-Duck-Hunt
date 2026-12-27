@@ -608,3 +608,14 @@ Last updated: 2026-12-26
   native-package and confirmed no new staging directory remained. All
   16 extracted replays passed and all 81 packaged assets matched the
   source files byte for byte.
+
+### Regional foliage in native hunts
+
+- Restored travelling wind across 12 maps, weather modifiers, four plant
+  responses and localized scent recoil. Reduced motion keeps plants still.
+- Replaced separately rotated strips after visual review exposed horizontal
+  gaps. The second Classic render showed continuous reeds. Native gust
+  timing and band sampling differ from the browser implementation.
+- Passed make check and native-package with 33 rules and 47 desktop tests,
+  all 16 extracted replays, SDL dummy startup and 81 byte-matched assets.
+  The platform's C adapter remains a native dependency.

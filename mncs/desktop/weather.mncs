@@ -1,0 +1,109 @@
+mncs 0.13;
+module desktop.weather;
+use hunt.flock as flock;
+
+record Breeze { direction: f64, exposure: f64, seconds: f64, travel: f64 }
+fn regional(area: i32) -> (result: Breeze) {
+    if area == 0 { return Breeze { direction: 1.0, exposure: 0.88, seconds: 4.1, travel: 0.68 }; } // matsu
+    if area == 1 { return Breeze { direction: 0.0 - 1.0, exposure: 1.25, seconds: 3.6, travel: 0.97 }; } // cook
+    if area == 2 { return Breeze { direction: 1.0, exposure: 1.13, seconds: 4.4, travel: 0.73 }; } // copper
+    if area == 3 { return Breeze { direction: 0.0 - 1.0, exposure: 0.98, seconds: 5.2, travel: 0.84 }; } // yk
+    if area == 4 { return Breeze { direction: 1.0, exposure: 0.68, seconds: 4.9, travel: 0.42 }; } // interior
+    if area == 5 { return Breeze { direction: 0.0 - 1.0, exposure: 1.26, seconds: 4.4, travel: 0.87 }; } // arctic
+    if area == 6 { return Breeze { direction: 1.0, exposure: 1.48, seconds: 3.2, travel: 1.04 }; } // aleutian
+    if area == 7 { return Breeze { direction: 0.0 - 1.0, exposure: 0.77, seconds: 5.7, travel: 0.63 }; } // southeast
+    if area == 8 { return Breeze { direction: 1.0, exposure: 1.01, seconds: 6.0, travel: 0.53 }; } // tundra
+    if area == 9 { return Breeze { direction: 0.0 - 1.0, exposure: 1.37, seconds: 3.8, travel: 1.02 }; } // alpine
+    if area == 10 { return Breeze { direction: 1.0, exposure: 1.14, seconds: 4.9, travel: 0.85 }; } // willow
+    return Breeze { direction: 0.0 - 1.0, exposure: 1.12, seconds: 4.8, travel: 0.91 }; // river
+}
+fn wind(area: i32, condition: i32, seed: i64, x: f64, y: f64, seconds: f64) -> (result: f64) {
+    let b: Breeze = regional(area);
+    let scale: f64 = select(condition == 4,1.18,select(condition == 3,0.7,select(condition == 2,1.03,select(condition == 1,0.91,1.0))));
+    let upwind: f64 = select(b.direction > 0.0,x,1.0 - x);
+    let t: f64 = seconds / b.seconds - upwind * b.travel - y * 0.26;
+    let whole: i64 = t as i64;
+    let index: i64 = select((whole as f64) > t,whole -| 1,whole);
+    let u: f64 = t - (index as f64);
+    // Counter-based visual stream independent of flock and encounter draws.
+    let slow: f64 = flock.draw(seed,index +| 70101);
+    let following: f64 = flock.draw(seed,index +| 70102);
+    let swell: f64 = slow + (following - slow) * u * u * (3.0 - 2.0 * u);
+    let wave: f64 = sin(3.141592653589793 * u);
+    let pulse: f64 = wave * wave * (0.3 + 0.7 * slow);
+    let curl: f64 = sin(t * 7.05 + y * 3.1) * 0.16;
+    return b.direction * b.exposure * scale * (0.65 + y * 0.35) * (0.1 + swell * 0.27 + pulse * 0.81 + curl);
+}
+
+// Approximate exp(-x) for the two-second envelope, 0 <= x <= 30.
+fn decay(x: f64) -> (result: f64) {
+    let t: f64 = x / 256.0;
+    let a: f64 = 1.0 / (1.0 + t * (1.0 + t * (0.5 + t / 6.0)));
+    let b: f64 = a * a;
+    let c: f64 = b * b;
+    let d: f64 = c * c;
+    let e: f64 = d * d;
+    let f: f64 = e * e;
+    let g: f64 = f * f;
+    let h: f64 = g * g;
+    return h * h;
+}
+fn distance(dx: f64, dy: f64) -> (result: f64) {
+    let x: f64 = select(dx < 0.0,0.0 - dx,dx);
+    let y: f64 = select(dy < 0.0,0.0 - dy,dy);
+    let start: f64 = select(x > y,x,y);
+    if start == 0.0 { return 0.0; }
+    let d: f64 = x * x + y * y;
+    let a: f64 = (start + d / start) * 0.5;
+    let b: f64 = (a + d / a) * 0.5;
+    let c: f64 = (b + d / b) * 0.5;
+    return (c + d / c) * 0.5;
+}
+fn recoil(age: f64, focus: bool, dx: f64, dy: f64) -> (result: f64) {
+    if (age <= 0.0) || (age >= 2.0) { return 0.0; }
+    let dist: f64 = select(focus,0.0,distance(dx,dy * 0.66));
+    let t: f64 = age - dist * 2.7;
+    if (dist >= 0.105) || (t <= 0.0) { return 0.0; }
+    let envelope: f64 = (1.0 - decay(t * 15.0)) * decay(t * 2.65);
+    return select(focus,1.17,0.75 * (1.0 - dist / 0.105)) * envelope * sin(t * 18.5);
+}
+record Plant { bend: f64, breath: f64, frequency: f64, stiffness: f64 }
+fn plant(kind: i32) -> (result: Plant) {
+    if kind == 1 { return Plant { bend: 0.94, breath: 0.1, frequency: 5.0, stiffness: 0.73 }; } // blade
+    if kind == 2 { return Plant { bend: 0.56, breath: 0.15, frequency: 9.0, stiffness: 0.84 }; } // leaf
+    if kind == 3 { return Plant { bend: 0.37, breath: 0.085, frequency: 4.0, stiffness: 0.93 }; } // twig
+    return Plant { bend: 0.18, breath: 0.045, frequency: 3.0, stiffness: 0.96 }; // crown
+}
+fn bend(kind: i32, gust: f64, response: f64, phase: f64, seconds: f64, tap: f64) -> (result: f64) {
+    let p: Plant = plant(kind);
+    let flutter: f64 = p.breath * sin(seconds * p.frequency + phase) * (0.28 + 0.5 * select(gust < 0.0,0.0 - gust,gust));
+    let value: f64 = (p.bend * gust + flutter) * response + tap * p.stiffness;
+    return select(value > 1.0,1.0,select(value < (0.0 - 1.0),0.0 - 1.0,value));
+}
+
+// Sample the original flex curve at the midpoint of each of 24 bands.
+// The lower 14.5% stays planted.
+fn flex(band: i32) -> (result: f64) {
+    if band == 0 { return 0.95538942; }
+    if band == 1 { return 0.86898312; }
+    if band == 2 { return 0.78635426; }
+    if band == 3 { return 0.70753360; }
+    if band == 4 { return 0.63255390; }
+    if band == 5 { return 0.56145023; }
+    if band == 6 { return 0.49426029; }
+    if band == 7 { return 0.43102475; }
+    if band == 8 { return 0.37178782; }
+    if band == 9 { return 0.31659776; }
+    if band == 10 { return 0.26550773; }
+    if band == 11 { return 0.21857676; }
+    if band == 12 { return 0.17587110; }
+    if band == 13 { return 0.13746608; }
+    if band == 14 { return 0.10344879; }
+    if band == 15 { return 0.07392201; }
+    if band == 16 { return 0.04901061; }
+    if band == 17 { return 0.02887252; }
+    if band == 18 { return 0.01372056; }
+    if band == 19 { return 0.00387599; }
+    if band == 20 { return 0.00000269; }
+    return 0.0;
+}

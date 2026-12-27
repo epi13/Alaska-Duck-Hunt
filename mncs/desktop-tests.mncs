@@ -1,6 +1,7 @@
 mncs 0.19;
 module desktop.tests;
 use desktop.app as app;
+use desktop.weather as air;
 use desktop.atlas as atlas;
 use desktop.records as history;
 use desktop.campaign as campaign;
@@ -96,12 +97,14 @@ test patrol_bounds() -> (result: TestResult) {
 }
 
 test regional_planting() -> (result: TestResult) {
-    let ordinary: ui.Paint = scenery.draw(0,4,false,1100.0,0,1050.0);
-    let calm: ui.Paint = scenery.draw(0,4,true,1100.0,1,1050.0);
-    let shaken: ui.Paint = scenery.draw(0,4,true,1100.0,0,1050.0);
+    let ordinary: ui.Paint = scenery.draw(0,4,false,1100.0,0,1050.0,0,17,false,23);
+    let calm: ui.Paint = scenery.draw(0,4,true,1100.0,1,1050.0,0,17,false,23);
+    let shaken: ui.Paint = scenery.draw(0,4,true,1100.0,0,1050.0,0,17,false,23);
+    let tip: ui.Paint = scenery.draw(0,4,true,1100.0,1,1050.0,0,17,false,0);
+    let bent: ui.Paint = scenery.draw(0,4,true,1100.0,0,1050.0,0,17,false,0);
     let regional: bool = (ordinary.resource == 0) && (calm.resource == 300);
     let anchored: bool = (calm.x == shaken.x) && (calm.y == shaken.y);
-    return from_assertion(equals_bool(true,regional && (anchored && (calm.value != shaken.value)),309));
+    return from_assertion(equals_bool(true,regional && (anchored && (tip.x != bent.x)),309));
 }
 
 test settings_round_trip() -> (result: TestResult) {
@@ -513,4 +516,19 @@ test campaign_surface() -> (result: TestResult) {
     let wet: bool = pool.water && pool.wet;
     let grass: bool = habitats.pocket(0).grass && habitats.pocket(30).conceal;
     return from_assertion(equals_bool(true,(shore && wet) && grass,359));
+}
+
+test regional_wind() -> (result: TestResult) {
+    let a: f64 = air.wind(0,0,17,0.5,0.7,2.0);
+    let b: f64 = air.wind(1,0,17,0.5,0.7,2.0);
+    let fog: f64 = air.wind(0,3,17,0.5,0.7,2.0);
+    let gust: f64 = air.wind(0,4,17,0.5,0.7,2.0);
+    return from_assertion(equals_bool(true,((a > 0.0) && (b < 0.0)) && ((fog < a) && (gust > a)),410));
+}
+test planted_reduced_motion() -> (result: TestResult) {
+    let still: ui.Paint = scenery.draw(0,4,true,1100.0,0,1050.0,4,17,true,0);
+    let log: ui.Paint = scenery.draw(0,6,true,1100.0,0,1050.0,4,17,false,0);
+    let stable: bool = (still.value == 0) && ((still.sh == 216) && (log.sh == 174));
+    let nearby: bool = (air.recoil(0.1,false,0.01,0.0) > 0.0) && (air.recoil(0.1,false,0.12,0.0) == 0.0);
+    return from_assertion(equals_bool(true,stable && nearby,411));
 }
