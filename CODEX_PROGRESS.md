@@ -292,3 +292,14 @@ Last updated: 2026-12-26
 - Added an MNCS surface contract to mncs-engine and an experimental generic SDL3 C ABI provider to mncs-platform. The bridge and remaining gameplay gaps are documented in docs/native.md.
 - Verified two native application and two surface contract tests. A scripted hit, reload, pause, resume, timeout and restart matched the expected trace in the extracted package. A 3,801-frame software-rendered run retained 136 bytes of live state per tick.
 - The existing npm and Playwright checks cover the web reference. Native verification uses the MNCS runner and the SDL3 replay path.
+
+## Native mode selection and progression (2026-12-26)
+
+- Added nine mode presets, twelve locations, weighted species and protected
+  restrictions, briefing controls, UTC daily selection, guided unlocks,
+  weather drawing and species-specific flight profiles and animation rates.
+- Five desktop tests passed. Both Classic and nine-mode SDL replays passed
+  from the extracted Linux archive. Dummy-driver startup also reached the
+  live loop. Interactive hardware and save-file round trips remain untested.
+- The native build is independent of the browser toolchain. The reference
+  web sources and the C platform bridge remain. See docs/native.md for gaps.

@@ -9,11 +9,17 @@ R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
 
-This is a playable migration checkpoint. The native route has no Node,
-TypeScript, Phaser, browser or WebAssembly dependency. The other modes,
-saved progression, full bird behavior, habitat interactions, control
-settings and audio mix still need migration. The web branch mncs-port
-is the behavior reference. Keep the reference available for comparisons.
+Press M or choose the modes button. Click a card or use 1–9 in reading
+order. The briefing lets you cycle available settings by clicking each
+column. Enter starts the round. Daily uses the UTC date at startup.
+Guided missions record completed areas under the SDL preferences directory
+for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
+
+All nine presets and twelve locations are available in this checkpoint.
+The native route has no Node, TypeScript, Phaser, browser or WebAssembly
+dependency. Full bird behavior, guided cover and dog interactions, profile
+history, control settings and the audio mix still need migration.
+The web branch mncs-port is the behavior reference.
 
 The game module in mncs/desktop/app.mncs imports hunt and engine modules.
 The C11 compiler emits the native application code. The SDL3 platform

@@ -1,12 +1,7 @@
 1280 720 Alaska Duck Hunt
 1 public/assets/ui/start-copper-river.webp
-2 public/assets/scenes/copper.png
 3 public/assets/ui/title-flight-mallard.png
 4 public/assets/characters/alaska-husky/atlas.png
-5 public/assets/birds/mallard/atlas.png
-6 public/assets/birds/pintail/atlas.png
-7 public/assets/birds/wigeon/atlas.png
-8 public/assets/birds/teal/atlas.png
 10 public/assets/audio/weapon-shot.ogg
 11 public/assets/audio/weapon-reload.ogg
 12 public/assets/audio/weapon-empty.ogg
@@ -34,3 +29,165 @@
 40 Press Enter to start
 41 Esc   Quit
 42 RELOAD
+50 public/assets/scenes/matsu.png
+70 Mat-Su Valley Wetlands
+90 Wetland Orientation
+51 public/assets/scenes/cook.png
+71 Cook Inlet Coastal Marsh
+91 Tidal Crossing
+52 public/assets/scenes/copper.png
+72 Copper River Delta
+92 Delta Weather
+53 public/assets/scenes/yk.png
+73 Yukon–Kuskokwim Delta
+93 Identification Line
+54 public/assets/scenes/interior.png
+74 Interior Boreal Forest
+94 Boreal Openings
+55 public/assets/scenes/arctic.png
+75 Arctic Coastal Plain
+95 Coastal Plain
+56 public/assets/scenes/aleutian.png
+76 Aleutian Shoreline
+96 Squall Passage
+57 public/assets/scenes/southeast.png
+77 Southeast Rainforest Estuary
+97 Rainforest Estuary
+58 public/assets/scenes/tundra.png
+78 Tundra Lake Country
+98 Lake Country
+59 public/assets/scenes/alpine.png
+79 Alpine Ptarmigan Country
+99 High Country
+60 public/assets/scenes/willow.png
+80 Snow-Covered Willow Country
+100 Winter Willow
+61 public/assets/scenes/river.png
+81 River Flats During Migration
+101 Migration Finale
+110 public/assets/birds/mallard/atlas.png
+130 Mallard
+111 public/assets/birds/pintail/atlas.png
+131 Northern Pintail
+112 public/assets/birds/wigeon/atlas.png
+132 American Wigeon
+113 public/assets/birds/teal/atlas.png
+133 Green-winged Teal
+114 public/assets/birds/scaup/atlas.png
+134 Greater Scaup
+115 public/assets/birds/eider/atlas.png
+135 Common Eider
+116 public/assets/birds/harlequin/atlas.png
+136 Harlequin Duck
+117 public/assets/birds/goldeneye/atlas.png
+137 Common Goldeneye
+118 public/assets/birds/goose/atlas.png
+138 Greater White-fronted Goose
+119 public/assets/birds/canada-goose/atlas.png
+139 Canada Goose
+120 public/assets/birds/snow-goose/atlas.png
+140 Snow Goose
+121 public/assets/birds/brant/atlas.png
+141 Brant
+122 public/assets/birds/crane/atlas.png
+142 Sandhill Crane
+123 public/assets/birds/grouse/atlas.png
+143 Spruce Grouse
+124 public/assets/birds/ptarmigan/atlas.png
+144 Willow Ptarmigan
+125 public/assets/birds/spectacled/atlas.png
+145 Spectacled Eider
+150 Campaign
+160 Unlock 12 Alaska habitats
+151 Classic Hunt
+161 Eight hits in 60 seconds
+152 Endless Migration
+162 Three mistakes end the run
+153 Species Challenge
+163 Master a single species
+154 Identification
+164 Avoid protected birds
+155 Time Trial
+165 Beat the clock
+156 Practice
+166 Unlimited reloads
+157 Daily Challenge
+167 Same challenge for everyone
+158 Custom Hunt
+168 Set your own hunt rules
+170 Hunt modes
+171 Back
+172 Choose a hunt
+173 Begin hunt
+174 Duration
+175 Shells
+176 Area
+177 Target
+178 Next area
+179 Choose location
+180 All listed targets
+181 Endless
+182 Daily seed (UTC)
+183 Minimum score
+184 Hits
+185 Accuracy %
+186 ID accuracy %
+187 Required
+188 Protected: Spectacled Eider
+189 Next mission
+190 Select species
+191 Mode
+192 Score
+193 Hunt again
+194 Weather
+195 Clear
+196 Rain
+197 Snow
+198 Fog
+199 Wind
+200 Locked
+201 Campaign complete
+202 Choose a mode
+203 Reload
+204 Elapsed
+205 Targets
+206 No protected hits
+207 Mistakes
+208 Unlimited
+209 Change mode
+210 Start
+211 Paused
+212 Results
+213 Begin
+214 High score
+215 Missions cleared
+216 Daily challenge
+217 Change
+218 Mode selection
+219 Continue
+220 Resume
+221 Return to menu
+230 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+250 Mallard   /   American Wigeon   /   Green-winged Teal   /   Northern Pintail
+231 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+251 Northern Pintail   /   American Wigeon   /   Canada Goose   /   Green-winged Teal
+232 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+252 Mallard   /   Green-winged Teal   /   Northern Pintail
+233 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+253 Northern Pintail   /   American Wigeon   /   Greater White-fronted Goose   /   Greater Scaup
+234 Mallard   /   Green-winged Teal   /   Common Goldeneye   /   Canada Goose
+254 Spruce Grouse   /   Mallard   /   Common Goldeneye
+235 Northern Pintail   /   Green-winged Teal   /   Greater Scaup   /   Common Eider
+255 Northern Pintail   /   Greater White-fronted Goose
+236 Greater Scaup   /   Common Eider   /   Harlequin Duck   /   Brant
+256 Harlequin Duck   /   Common Eider
+237 Mallard   /   American Wigeon   /   Greater Scaup   /   Harlequin Duck
+257 Mallard   /   American Wigeon   /   Common Goldeneye
+238 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+258 Green-winged Teal   /   Northern Pintail   /   Greater White-fronted Goose   /   American Wigeon
+239 Willow Ptarmigan
+259 Willow Ptarmigan
+240 Spruce Grouse   /   Willow Ptarmigan
+260 Willow Ptarmigan
+241 Mallard   /   Northern Pintail   /   American Wigeon   /   Green-winged Teal
+261 Canada Goose   /   Mallard   /   Northern Pintail   /   Green-winged Teal

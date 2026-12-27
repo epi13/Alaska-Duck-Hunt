@@ -1,0 +1,126 @@
+mncs 0.13;
+module desktop.options;
+use desktop.catalog as book;
+use hunt.core as core;
+use hunt.flock as flock;
+use hunt.session as session;
+use hunt.setup as setup;
+use hunt.rules as rules;
+
+record Choice {
+    mode: i32, area: i32, focus: i32, seconds: i32, ammo: i32,
+    weather: i32, date: i64, completed: i32
+}
+
+// FNV-1a prefix "daily:" followed by the zero-padded UTC date.
+fn pair(hash: i64, two: i64) -> (result: i64) {
+    return core.hash_step(core.hash_step(hash,48 +% (two / 10)),48 +% (two % 10));
+}
+fn daily(date: i64) -> (result: i64) {
+    let century: i64 = pair(3819257260,date / 1000000);
+    let year: i64 = pair(century,(date / 10000) % 100);
+    let month: i64 = pair(core.hash_step(year,45),(date / 100) % 100);
+    let seed: i64 = pair(core.hash_step(month,45),date % 100);
+    return select(seed == 0,1831565813,seed);
+}
+fn first(completed: i32) -> (result: i32) {
+    let pending: i32 = rules.pending(completed,rules.unlocked(completed,0,4095));
+    if (pending & 1) != 0 { return 0; }
+    if (pending & 2) != 0 { return 1; }
+    if (pending & 4) != 0 { return 2; }
+    if (pending & 8) != 0 { return 3; }
+    if (pending & 16) != 0 { return 4; }
+    if (pending & 32) != 0 { return 5; }
+    if (pending & 64) != 0 { return 6; }
+    if (pending & 128) != 0 { return 7; }
+    if (pending & 256) != 0 { return 8; }
+    if (pending & 512) != 0 { return 9; }
+    if (pending & 1024) != 0 { return 10; }
+    return 11;
+}
+fn select_mode(mode: i32, date: i64, completed: i32) -> (result: Choice) {
+    let preset: book.Preset = book.preset(mode);
+    let seed: i64 = daily(date);
+    let roll: i32 = (flock.draw(seed,1) * 12.0) as i32;
+    let normal: i32 = select(mode == 4,5,2);
+    let area: i32 = select(mode == 0,first(completed),select(mode == 7,roll,normal));
+    let site: book.Site = book.site(area);
+    let pick: i32 = (flock.draw(seed,2) * (site.count as f64)) as i32;
+    let sky: i32 = (flock.draw(seed,3) * 4.0) as i32;
+    let weather: i32 = select(mode == 7,select(sky > 1,sky +| 1,sky),select(mode == 0,site.weather,0));
+    let focus: i32 = select(mode == 7,pick,select(mode == 3,0,0 - 1));
+    return Choice { mode: mode, area: area, focus: focus, weather: weather, date: date,
+        seconds: setup.duration(preset.mode,false,0.0,site.duration) as i32,
+        ammo: preset.ammo, completed: completed };
+}
+fn completed(c: Choice, won: bool) -> (result: Choice) {
+    let mask: i32 = select(won && (c.mode == 0),c.completed | book.flag(c.area),c.completed);
+    return Choice { mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,
+        date: c.date, seconds: c.seconds, ammo: c.ammo, completed: mask };
+}
+// Briefing columns: location, target, duration, magazine and weather.
+fn change(c: Choice, column: i32) -> (result: Choice) {
+    if c.mode == 7 { return c; }
+    let guided: bool = c.mode == 0;
+    let next_area: i32 = (c.area +| 1) % 12;
+    let open: i32 = rules.unlocked(c.completed,0,4095);
+    let unlocked: bool = (open & book.flag(next_area)) != 0;
+    let area: i32 = select(column == 0,select(guided && (!unlocked),0,next_area),c.area);
+    let site: book.Site = book.site(area);
+    let reset: i32 = select(c.mode == 3,0,0 - 1);
+    let next_focus: i32 = select((c.focus +| 1) >= site.count,reset,c.focus +| 1);
+    let focus: i32 = select(column == 0,reset,select((column == 1) && (!guided),next_focus,c.focus));
+    let editable: bool = (c.mode == 5) || ((c.mode == 6) || (c.mode == 8));
+    let limit: i32 = select(c.mode == 5,120,180);
+    let seconds: i32 = select((column == 2) && editable,select(c.seconds >= limit,30,c.seconds +| 15),c.seconds);
+    let ammo: i32 = select((column == 3) && (c.mode == 8),select(c.ammo == 20,1,c.ammo +| 1),c.ammo);
+    let weather: i32 = select(column == 4,(c.weather +| 1) % 5,c.weather);
+    return Choice { mode: c.mode, area: area, focus: focus, date: c.date, completed: c.completed,
+        weather: select(guided,site.weather,weather), ammo: ammo, seconds: select(guided,site.duration as i32,seconds) };
+}
+fn settings(c: Choice) -> (result: setup.Setup) {
+    let p: book.Preset = book.preset(c.mode);
+    let site: book.Site = book.site(c.area);
+    let interval: f64 = select(c.mode == 0,site.interval,p.interval);
+    return setup.configure(p.mode,true,c.seconds as f64,site.duration,2.0,c.ammo as f64,
+        p.cap as f64,30.0,interval,p.speed);
+}
+fn protected(c: Choice) -> (result: bool) {
+    if c.mode == 0 { return book.site(c.area).protected; }
+    let enabled: bool = (c.mode == 4) || ((c.mode == 7) || (c.mode == 8));
+    return enabled && ((c.area == 3) || ((c.area == 5) || (c.area == 8)));
+}
+record Species { id: i32, target: bool }
+fn species(c: Choice, draw: f64) -> (result: Species) {
+    let site: book.Site = book.site(c.area);
+    let config: setup.Setup = settings(c);
+    let guided: bool = c.mode == 0;
+    let all: i32 = select(site.count < 4,site.count,4);
+    let count: i32 = select(guided,site.targets,select(c.focus >= 0,1,all));
+    let spare: i32 = site.count -| count;
+    let others: i32 = select(guided,site.others,select(spare < config.lookalikes,spare,config.lookalikes));
+    let targets: i32 = count *% config.target;
+    let ordinary: i32 = targets +| (others *% config.other);
+    let total: i32 = ordinary +| select(protected(c),config.protected,0);
+    let roll: i32 = (draw * (total as f64)) as i32;
+    if roll >= ordinary { return Species { id: 15, target: false }; }
+    let valid: bool = roll < targets;
+    let index: i32 = select(valid,roll / config.target,(roll -| targets) / config.other);
+    let slot: i32 = select(valid,index,count +| index);
+    if guided { return Species { id: book.guided(c.area,slot), target: valid }; }
+    let skip: i32 = select(index >= c.focus,index +| 1,index);
+    let requested: i32 = select(valid,c.focus,skip);
+    return Species { id: book.eligible(c.area,select(c.focus >= 0,requested,slot)), target: valid };
+}
+fn finish(c: Choice, r: session.Round, clock: f64) -> (result: session.Summary) {
+    let p: book.Preset = book.preset(c.mode);
+    let goal: book.Goal = book.goal(c.mode,c.area);
+    return session.finish(r,goal.accuracy,p.bonus,(c.mode == 1) && (r.hits >= 8),
+        (c.seconds as f64) - clock / 1000.0,p.rate,clock / 1000.0);
+}
+fn passed(c: Choice, r: session.Round, clock: f64) -> (result: bool) {
+    let f: session.Summary = finish(c,r,clock);
+    let g: book.Goal = book.goal(c.mode,c.area);
+    return rules.failures(f.score as f64,g.score,r.hits as f64,g.hits,f.accuracy as f64,g.accuracy,
+        f.identification as f64,g.recognition,r.protected_hits as f64,0.0,r.misses as f64,r.other as f64,c.mode == 2,3.0) == 0;
+}

@@ -1,0 +1,165 @@
+mncs 0.13;
+module desktop.catalog;
+use hunt.setup as setup;
+
+// Authored presets. Species order follows the sprite atlases. Site order
+// is also the campaign bit order. Do not reorder persisted site IDs.
+record Goal { score: f64, hits: f64, accuracy: f64, recognition: f64 }
+fn mission(id: i32) -> (result: Goal) {
+    if id == 0 { return Goal { score: 600.0, hits: 3.0, accuracy: 30.0, recognition: 0.0 }; } // matsu
+    if id == 1 { return Goal { score: 750.0, hits: 4.0, accuracy: 35.0, recognition: 0.0 }; } // cook
+    if id == 2 { return Goal { score: 900.0, hits: 4.0, accuracy: 40.0, recognition: 0.0 }; } // copper
+    if id == 3 { return Goal { score: 1050.0, hits: 5.0, accuracy: 45.0, recognition: 55.0 }; } // yk
+    if id == 4 { return Goal { score: 1100.0, hits: 5.0, accuracy: 45.0, recognition: 55.0 }; } // interior
+    if id == 5 { return Goal { score: 1200.0, hits: 5.0, accuracy: 50.0, recognition: 65.0 }; } // arctic
+    if id == 6 { return Goal { score: 1300.0, hits: 6.0, accuracy: 50.0, recognition: 65.0 }; } // aleutian
+    if id == 7 { return Goal { score: 1350.0, hits: 6.0, accuracy: 55.0, recognition: 65.0 }; } // southeast
+    if id == 8 { return Goal { score: 1450.0, hits: 7.0, accuracy: 55.0, recognition: 70.0 }; } // tundra
+    if id == 9 { return Goal { score: 1500.0, hits: 7.0, accuracy: 60.0, recognition: 70.0 }; } // alpine
+    if id == 10 { return Goal { score: 1600.0, hits: 8.0, accuracy: 60.0, recognition: 75.0 }; } // willow
+    return Goal { score: 1800.0, hits: 8.0, accuracy: 65.0, recognition: 75.0 }; // river
+}
+
+fn goal(id: i32, area: i32) -> (result: Goal) {
+    if id == 0 { return mission(area); } // Campaign
+    if id == 1 { return Goal { score: 0.0, hits: 8.0, accuracy: 40.0, recognition: 0.0 }; } // Classic Hunt
+    if id == 2 { return Goal { score: 0.0, hits: 0.0, accuracy: 0.0, recognition: 0.0 }; } // Endless Migration
+    if id == 3 { return Goal { score: 0.0, hits: 6.0, accuracy: 60.0, recognition: 0.0 }; } // Species Challenge
+    if id == 4 { return Goal { score: 0.0, hits: 4.0, accuracy: 0.0, recognition: 80.0 }; } // Identification
+    if id == 5 { return Goal { score: 1000.0, hits: 0.0, accuracy: 50.0, recognition: 0.0 }; } // Time Trial
+    if id == 6 { return Goal { score: 0.0, hits: 0.0, accuracy: 0.0, recognition: 0.0 }; } // Practice
+    if id == 7 { return Goal { score: 1400.0, hits: 5.0, accuracy: 65.0, recognition: 75.0 }; } // Daily Challenge
+    return Goal { score: 1000.0, hits: 0.0, accuracy: 0.0, recognition: 0.0 }; // Custom Hunt
+}
+
+record Preset { mode: setup.Mode, ammo: i32, reserve: i32, cap: i32, interval: f64, speed: f64, multiplier: f64, bonus: i64, miss: i64, other: i64, protected: i64, rate: f64 }
+fn preset(id: i32) -> (result: Preset) {
+    if id == 0 { return Preset { mode: setup.Mode.Campaign, ammo: 5, reserve: 2, cap: 4, interval: 5800.0, speed: 1.0, multiplier: 1.0, bonus: 300, miss: 20, other: 250, protected: 1500, rate: 0.0 }; } // Campaign
+    if id == 1 { return Preset { mode: setup.Mode.Classic, ammo: 5, reserve: 2, cap: 12, interval: 3700.0, speed: 1.0, multiplier: 1.0, bonus: 300, miss: 20, other: 250, protected: 1500, rate: 0.0 }; } // Classic Hunt
+    if id == 2 { return Preset { mode: setup.Mode.Endless, ammo: 6, reserve: 0 - 1, cap: 18, interval: 2800.0, speed: 1.08, multiplier: 1.0, bonus: 300, miss: 0, other: 250, protected: 1500, rate: 0.0 }; } // Endless Migration
+    if id == 3 { return Preset { mode: setup.Mode.Species, ammo: 5, reserve: 3, cap: 10, interval: 3900.0, speed: 1.02, multiplier: 1.0, bonus: 300, miss: 20, other: 400, protected: 1500, rate: 0.0 }; } // Species Challenge
+    if id == 4 { return Preset { mode: setup.Mode.Identification, ammo: 5, reserve: 2, cap: 12, interval: 4000.0, speed: 0.96, multiplier: 1.0, bonus: 300, miss: 20, other: 500, protected: 2000, rate: 0.0 }; } // Identification
+    if id == 5 { return Preset { mode: setup.Mode.Time, ammo: 6, reserve: 0 - 1, cap: 16, interval: 2600.0, speed: 1.14, multiplier: 1.0, bonus: 600, miss: 20, other: 250, protected: 1500, rate: 12.0 }; } // Time Trial
+    if id == 6 { return Preset { mode: setup.Mode.Practice, ammo: 8, reserve: 0 - 1, cap: 8, interval: 4600.0, speed: 0.85, multiplier: 1.0, bonus: 300, miss: 20, other: 0, protected: 0, rate: 0.0 }; } // Practice
+    if id == 7 { return Preset { mode: setup.Mode.Daily, ammo: 5, reserve: 2, cap: 12, interval: 3600.0, speed: 1.08, multiplier: 1.1, bonus: 500, miss: 35, other: 350, protected: 1800, rate: 0.0 }; } // Daily Challenge
+    return Preset { mode: setup.Mode.Custom, ammo: 5, reserve: 3, cap: 12, interval: 3800.0, speed: 1.0, multiplier: 1.0, bonus: 300, miss: 20, other: 250, protected: 1500, rate: 0.0 }; // Custom Hunt
+}
+
+record Site { duration: f64, interval: f64, weather: i32, count: i32, targets: i32, others: i32, protected: bool }
+fn site(id: i32) -> (result: Site) {
+    if id == 0 { return Site { duration: 75.0, interval: 5800.0, weather: 0, count: 10, targets: 4, others: 1, protected: false }; } // matsu
+    if id == 1 { return Site { duration: 80.0, interval: 5850.0, weather: 4, count: 11, targets: 4, others: 1, protected: false }; } // cook
+    if id == 2 { return Site { duration: 85.0, interval: 5750.0, weather: 1, count: 10, targets: 3, others: 2, protected: false }; } // copper
+    if id == 3 { return Site { duration: 85.0, interval: 5750.0, weather: 3, count: 9, targets: 4, others: 0, protected: true }; } // yk
+    if id == 4 { return Site { duration: 85.0, interval: 5700.0, weather: 4, count: 7, targets: 3, others: 1, protected: false }; } // interior
+    if id == 5 { return Site { duration: 85.0, interval: 5600.0, weather: 4, count: 8, targets: 2, others: 1, protected: true }; } // arctic
+    if id == 6 { return Site { duration: 90.0, interval: 5600.0, weather: 1, count: 4, targets: 2, others: 1, protected: false }; } // aleutian
+    if id == 7 { return Site { duration: 90.0, interval: 5650.0, weather: 1, count: 7, targets: 3, others: 1, protected: false }; } // southeast
+    if id == 8 { return Site { duration: 90.0, interval: 5550.0, weather: 3, count: 10, targets: 4, others: 1, protected: false }; } // tundra
+    if id == 9 { return Site { duration: 95.0, interval: 5450.0, weather: 4, count: 1, targets: 1, others: 0, protected: false }; } // alpine
+    if id == 10 { return Site { duration: 95.0, interval: 5450.0, weather: 2, count: 2, targets: 1, others: 0, protected: false }; } // willow
+    return Site { duration: 95.0, interval: 5400.0, weather: 3, count: 9, targets: 4, others: 1, protected: false }; // river
+}
+
+fn eligible(id: i32, slot: i32) -> (result: i32) {
+    if id == 0 { return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 7, select(slot == 5, 8, select(slot == 6, 9, select(slot == 7, 12, select(slot == 8, 13, 14))))))))); } // matsu
+    if id == 1 { return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 4, select(slot == 5, 5, select(slot == 6, 6, select(slot == 7, 7, select(slot == 8, 8, select(slot == 9, 9, 11)))))))))); } // cook
+    if id == 2 { return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 4, select(slot == 5, 7, select(slot == 6, 8, select(slot == 7, 9, select(slot == 8, 10, 12))))))))); } // copper
+    if id == 3 { return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 4, select(slot == 5, 8, select(slot == 6, 10, select(slot == 7, 11, 12)))))))); } // yk
+    if id == 4 { return select(slot == 0, 0, select(slot == 1, 3, select(slot == 2, 7, select(slot == 3, 9, select(slot == 4, 12, select(slot == 5, 13, 14)))))); } // interior
+    if id == 5 { return select(slot == 0, 1, select(slot == 1, 3, select(slot == 2, 4, select(slot == 3, 5, select(slot == 4, 8, select(slot == 5, 10, select(slot == 6, 11, 14))))))); } // arctic
+    if id == 6 { return select(slot == 0, 4, select(slot == 1, 5, select(slot == 2, 6, 11))); } // aleutian
+    if id == 7 { return select(slot == 0, 0, select(slot == 1, 2, select(slot == 2, 4, select(slot == 3, 6, select(slot == 4, 7, select(slot == 5, 9, 13)))))); } // southeast
+    if id == 8 { return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 4, select(slot == 5, 8, select(slot == 6, 9, select(slot == 7, 10, select(slot == 8, 12, 14))))))))); } // tundra
+    if id == 9 { return 14; } // alpine
+    if id == 10 { return select(slot == 0, 13, 14); } // willow
+    return select(slot == 0, 0, select(slot == 1, 1, select(slot == 2, 2, select(slot == 3, 3, select(slot == 4, 7, select(slot == 5, 8, select(slot == 6, 9, select(slot == 7, 10, 12)))))))); // river
+}
+
+fn guided(id: i32, slot: i32) -> (result: i32) {
+    if id == 0 { return select(slot == 0, 0, select(slot == 1, 2, select(slot == 2, 3, select(slot == 3, 1, 9)))); } // matsu
+    if id == 1 { return select(slot == 0, 1, select(slot == 1, 2, select(slot == 2, 9, select(slot == 3, 3, 11)))); } // cook
+    if id == 2 { return select(slot == 0, 0, select(slot == 1, 3, select(slot == 2, 1, select(slot == 3, 12, 9)))); } // copper
+    if id == 3 { return select(slot == 0, 1, select(slot == 1, 2, select(slot == 2, 8, select(slot == 3, 4, 15)))); } // yk
+    if id == 4 { return select(slot == 0, 13, select(slot == 1, 0, select(slot == 2, 7, 3))); } // interior
+    if id == 5 { return select(slot == 0, 1, select(slot == 1, 8, select(slot == 2, 4, 15))); } // arctic
+    if id == 6 { return select(slot == 0, 6, select(slot == 1, 5, 4)); } // aleutian
+    if id == 7 { return select(slot == 0, 0, select(slot == 1, 2, select(slot == 2, 7, 6))); } // southeast
+    if id == 8 { return select(slot == 0, 3, select(slot == 1, 1, select(slot == 2, 8, select(slot == 3, 2, 4)))); } // tundra
+    if id == 9 { return 14; } // alpine
+    if id == 10 { return 14; } // willow
+    return select(slot == 0, 9, select(slot == 1, 0, select(slot == 2, 1, select(slot == 3, 3, 7)))); // river
+}
+
+fn base(id: i32) -> (result: f64) {
+    if id == 0 { return 120.0; } // mallard
+    if id == 1 { return 145.0; } // pintail
+    if id == 2 { return 135.0; } // wigeon
+    if id == 3 { return 190.0; } // teal
+    if id == 4 { return 150.0; } // scaup
+    if id == 5 { return 165.0; } // eider
+    if id == 6 { return 185.0; } // harlequin
+    if id == 7 { return 180.0; } // goldeneye
+    if id == 8 { return 175.0; } // goose
+    if id == 9 { return 160.0; } // canada-goose
+    if id == 10 { return 155.0; } // snow-goose
+    if id == 11 { return 170.0; } // brant
+    if id == 12 { return 260.0; } // crane
+    if id == 13 { return 185.0; } // grouse
+    if id == 14 { return 175.0; } // ptarmigan
+    return 0.0; // spectacled
+}
+
+fn left(id: i32) -> (result: bool) {
+    if id == 0 { return false; } // mallard
+    if id == 1 { return true; } // pintail
+    if id == 2 { return true; } // wigeon
+    if id == 3 { return true; } // teal
+    if id == 4 { return false; } // scaup
+    if id == 5 { return false; } // eider
+    if id == 6 { return true; } // harlequin
+    if id == 7 { return false; } // goldeneye
+    if id == 8 { return false; } // goose
+    if id == 9 { return true; } // canada-goose
+    if id == 10 { return true; } // snow-goose
+    if id == 11 { return true; } // brant
+    if id == 12 { return false; } // crane
+    if id == 13 { return true; } // grouse
+    if id == 14 { return false; } // ptarmigan
+    return false; // spectacled
+}
+
+fn flag(id: i32) -> (result: i32) {
+    if id == 0 { return 1; }
+    if id == 1 { return 2; }
+    if id == 2 { return 4; }
+    if id == 3 { return 8; }
+    if id == 4 { return 16; }
+    if id == 5 { return 32; }
+    if id == 6 { return 64; }
+    if id == 7 { return 128; }
+    if id == 8 { return 256; }
+    if id == 9 { return 512; }
+    if id == 10 { return 1024; }
+    return 2048;
+}
+
+// Species order matches the atlas keys. Flight codes are hunt.core profiles.
+fn flight(id: i32) -> (result: i64) {
+    if (id >= 1) && (id <= 3) { return 1; }
+    if (id == 6) || (id == 11) { return 2; }
+    if (id == 4) || ((id == 5) || (id == 15)) { return 3; }
+    if (id >= 8) && (id <= 10) { return 4; }
+    if id == 14 { return 5; }
+    if id == 12 { return 6; }
+    if id == 13 { return 8; }
+    return 0;
+}
+fn cadence(id: i32) -> (result: f64) {
+    if id == 3 { return 14.0; }
+    if id == 4 { return 11.0; }
+    if (id == 7) || ((id == 13) || (id == 14)) { return 12.0; }
+    if (id >= 8) && (id <= 11) { return 6.0; }
+    if id == 12 { return 3.0; }
+    return 9.0;
+}

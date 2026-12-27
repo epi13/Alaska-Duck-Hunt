@@ -1,6 +1,7 @@
 mncs 0.19;
 module desktop.tests;
 use desktop.app as app;
+use desktop.options as opts;
 use mncs.test.assertions;
 use mncs.test.suite;
 
@@ -8,7 +9,7 @@ test opening() -> (result: TestResult) {
     let initial: app.App = app.start(12345);
     let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
     let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
-    let scored: app.App = app.update(released,0.0,321.0,230.0,1,0);
+    let scored: app.App = app.update(released,0.0,236.0,354.0,1,0);
     let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
     return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
 }
@@ -20,4 +21,32 @@ test pause_and_resume() -> (result: TestResult) {
     let resumed: app.App = app.update(held,100.0,0.0,0.0,0,41);
     let frozen: bool = (app.inspect(held,0) == 2) && (app.inspect(resumed,4) == 0);
     return from_assertion(equals_bool(true, frozen && (app.inspect(resumed,2) == 5), 302));
+}
+
+test daily_challenge() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(7,20261226,0);
+    let fixed: opts.Choice = opts.change(c,0);
+    let seed: bool = opts.daily(c.date) == 2617738493;
+    let target: bool = (fixed.area == 5) && (fixed.focus == 0);
+    return from_assertion(equals_bool(true,seed && (target && (fixed.weather == 3)),303));
+}
+
+test guided_progress() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(0,20261226,0);
+    let locked: bool = opts.change(c,0).area == 0;
+    let lost: bool = opts.completed(c,false).completed == 0;
+    let won: opts.Choice = opts.completed(c,true);
+    let restored: app.App = app.boot(42,c.date,won.completed as i64);
+    let unlocked: bool = opts.select_mode(0,c.date,app.checkpoint(restored) as i32).area == 1;
+    return from_assertion(equals_bool(true,locked && (lost && unlocked),304));
+}
+
+test endless_mistakes() -> (result: TestResult) {
+    let menu: app.App = app.update(app.start(42),0.0,0.0,0.0,0,16);
+    let brief: app.App = app.update(menu,0.0,0.0,0.0,0,32);
+    let hunt: app.App = app.update(brief,0.0,0.0,0.0,0,40);
+    let one: app.App = app.update(hunt,200000.0,0.0,0.0,1,0);
+    let two: app.App = app.update(one,1000.0,0.0,0.0,1,0);
+    let three: app.App = app.update(two,1000.0,0.0,0.0,1,0);
+    return from_assertion(equals_bool(true,(app.inspect(two,0) == 1) && (app.inspect(three,0) == 3),305));
 }
