@@ -1,0 +1,36 @@
+# Native desktop port
+
+On Linux x86-64, unpack the archive and run ./alaska inside the extracted
+directory. It uses SDL3, SDL3_image, SDL3_ttf, libsndfile and Adwaita Sans.
+Set MNCS_FONT to a TrueType font path to use another installed font.
+
+Press Enter or click Start hunt. Aim with the pointer and click to shoot.
+R or right-click reloads. Escape pauses and resumes. Use Main menu and then
+Escape to quit. Classic currently exercises Copper River, four species,
+eight hits, five shells per magazine, two reloads and a 60-second timer.
+
+This is a playable migration checkpoint. The native route has no Node,
+TypeScript, Phaser, browser or WebAssembly dependency. The other modes,
+saved progression, full bird behavior, habitat interactions, control
+settings and audio mix still need migration. The web branch mncs-port
+is the behavior reference. Keep the reference available for comparisons.
+
+The game module in mncs/desktop/app.mncs imports hunt and engine modules.
+The C11 compiler emits the native application code. The SDL3 platform
+provider currently includes a handwritten C bridge in mncs-platform.
+This is an open runtime dependency, not an all-MNCS implementation yet.
+
+With sibling mncs-platform, mncs-engine and mncs-stdlib checkouts, install
+development headers for the above libraries and use the release MNCS CLI.
+
+```sh
+make native MNCS=mncs-gen10
+make native-check
+make play
+make native-package
+```
+
+Override SDK to point to a prefix containing include/SDL3 and the other
+headers. Replay rows contain delta in milliseconds, logical x and y, mouse
+button and SDL scancode. The expected trace gives the frame, screen, score,
+shells, hits, elapsed time, first bird x and y, reloads and live arena bytes.

@@ -1,0 +1,36 @@
+1280 720 Alaska Duck Hunt
+1 public/assets/ui/start-copper-river.webp
+2 public/assets/scenes/copper.png
+3 public/assets/ui/title-flight-mallard.png
+4 public/assets/characters/alaska-husky/atlas.png
+5 public/assets/birds/mallard/atlas.png
+6 public/assets/birds/pintail/atlas.png
+7 public/assets/birds/wigeon/atlas.png
+8 public/assets/birds/teal/atlas.png
+10 public/assets/audio/weapon-shot.ogg
+11 public/assets/audio/weapon-reload.ogg
+12 public/assets/audio/weapon-empty.ogg
+13 public/assets/audio/ui-mechanical.ogg
+20 ALASKA
+21 DUCK HUNT
+22 CLASSIC HUNT
+23 COPPER RIVER
+24 Start hunt
+25 Eight valid hits   /   60 seconds
+26 Click to fire      R   Reload      Esc   Pause
+27 SCORE
+28 HITS
+29 SHELLS
+30 RELOADS
+31 TIME
+32 HUNT PAUSED
+33 Resume
+34 HUNT COMPLETE
+35 ROUND OVER
+36 Hunt again
+37 Main menu
+38 ACCURACY %
+39 MALLARD    /    PINTAIL    /    WIGEON    /    TEAL
+40 Press Enter to start
+41 Esc   Quit
+42 RELOAD

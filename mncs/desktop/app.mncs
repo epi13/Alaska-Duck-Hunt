@@ -1,0 +1,197 @@
+mncs 0.13;
+module desktop.app;
+use engine.platform.surface as ui;
+use engine.math.picking as picking;
+use hunt.core as core;
+use hunt.session as session;
+use hunt.setup as setup;
+use hunt.rules as rules;
+use hunt.flock as flock;
+
+// One immutable root survives a platform tick. All distances are in logical pixels.
+enum Screen { Title, Hunt, Paused, Results, Quit }
+record App {
+    screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
+    round: session.Round, down: i32, sound: i32
+}
+fn frame(screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
+         round: session.Round, down: i32, sound: i32) -> (result: App) {
+    return App { screen: screen, seed: seed, clock: clock, x: x, y: y,
+                 round: round, down: down, sound: sound };
+}
+fn start(seed: i64) -> (result: App) {
+    return frame(Screen.Title, seed, 0.0, 640.0, 360.0, session.start(5,2), 0, 0);
+}
+fn page(s: Screen) -> (result: i32) {
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, };
+}
+fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
+fn wave(t: f64) -> (result: i32) { return (t / 3700.0) as i32; }
+record Target { x: f64, y: f64, species: i32, bit: i32, shown: bool }
+fn target(s: App, slot: i32) -> (result: Target) {
+    let n: i32 = wave(s.clock);
+    let age: f64 = s.clock - (n as f64) * 3700.0 - (slot as f64) * 240.0;
+    let seed: i64 = s.seed +% ((n as i64) *% 41) +% ((slot as i64) *% 11);
+    let kind: i32 = (flock.draw(seed, 1) * 4.0) as i32;
+    let speed: f64 = 330.0 + flock.draw(seed, 2) * 65.0;
+    let t: f64 = age / 1000.0;
+    let x: f64 = 42.0 + core.horizontal(0, t, 1.0, speed, 0.0) * t;
+    let y: f64 = 192.0 + (slot as f64) * 105.0 + flock.draw(seed, 3) * 52.0
+                  + core.vertical(0, t, age, 0.0, 4.0, 32.0);
+    let bit: i32 = select(slot == 0, 1, select(slot == 1, 2, 4));
+    return Target { x: x, y: y, species: kind, bit: bit, shown: (age >= 0.0) && ((s.down & bit) == 0) };
+}
+fn hit(t: Target, x: f64, y: f64) -> (result: bool) {
+    return t.shown && picking.ellipse(x - t.x, y - t.y, 41.0, 23.0);
+}
+fn pick(s: App, x: f64, y: f64) -> (result: Target) {
+    let a: Target = target(s, 2);
+    if hit(a,x,y) { return a; }
+    let b: Target = target(s, 1);
+    if hit(b,x,y) { return b; }
+    return target(s,0);
+}
+fn fire(s: App) -> (result: App) {
+    let t: Target = pick(s,s.x,s.y);
+    let struck: bool = hit(t,s.x,s.y);
+    let base: f64 = select(t.species == 0, 120.0, select(t.species == 1, 145.0, select(t.species == 2, 135.0, 190.0)));
+    let value: f64 = session.nearest(core.points(base,1.0,0.25,1.0,s.round.combo as f64)) as f64;
+    let shot: session.Shot = session.resolve(s.round,struck,false,false,true,value,1.0,20,1500,250,
+        setup.Mode.Classic,true,8.0,false,false,0.0);
+    let screen: Screen = match shot.stop { Continue => Screen.Hunt, Objective => Screen.Results, Mistakes => Screen.Results, };
+    return frame(screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,s.down | t.bit,s.down),10);
+}
+fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
+    let p: i32 = page(s.screen);
+    let click: bool = button == 1;
+    let accept: bool = (key == 40) || (click && primary(x,y));
+    let back: bool = key == 41;
+    let timer: f64 = s.clock + dt;
+    if p == 0 {
+        if back { return frame(Screen.Quit,s.seed,0.0,x,y,s.round,0,0); }
+        if accept { return frame(Screen.Hunt,s.seed,0.0,x,y,session.start(5,2),0,13); }
+        return frame(Screen.Title,s.seed,timer,x,y,s.round,0,0);
+    }
+    if (p == 2) || (p == 3) {
+        if (click && ui.inside(x,y,452.0,512.0,376.0,54.0)) || (back && (p == 3)) { return start(s.seed +% 1); }
+        if accept || back {
+            if p == 3 { return frame(Screen.Hunt,s.seed +% 1,0.0,x,y,session.start(5,2),0,13); }
+            return frame(Screen.Hunt,s.seed,s.clock,x,y,s.round,s.down,13);
+        }
+        return frame(s.screen,s.seed,s.clock,x,y,s.round,s.down,0);
+    }
+    if back { return frame(Screen.Paused,s.seed,s.clock,x,y,s.round,s.down,13); }
+    if timer >= 60000.0 { return frame(Screen.Results,s.seed,60000.0,x,y,s.round,s.down,0); }
+    let down: i32 = select(wave(timer) == wave(s.clock),s.down,0);
+    let current: App = frame(Screen.Hunt,s.seed,timer,x,y,s.round,down,0);
+    let reload: bool = (key == 21) || (button == 3);
+    if !(reload || (click || (key == 44))) { return current; }
+    let action: rules.Weapon = rules.weapon(false,false,reload,s.round.ammo,5,true,s.round.reserve);
+    let code: i32 = match action { Ignore => 0, Denied => 1, Empty => 1, Exhausted => 2, Fire => 3, Reload => 4, };
+    if code == 3 { return fire(current); }
+    if code == 4 { return frame(Screen.Hunt,s.seed,timer,x,y,session.replenish(s.round,5),down,11); }
+    if code == 0 { return current; }
+    return frame(select(code == 2,Screen.Results,Screen.Hunt),s.seed,timer,x,y,s.round,down,12);
+}
+
+fn primary_button(slot: i32, label: i32, hot: bool) -> (result: ui.Paint) {
+    if slot == 0 { return ui.fill(452.0,434.0,376.0,66.0,select(hot,4294237439,4289800703)); }
+    return ui.text(label,452.0,447.0,376.0,29.0,338377215);
+}
+fn title(s: App, i: i32) -> (result: ui.Paint) {
+    if i == 0 { return ui.image(1,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(360.0,97.0,560.0,515.0,338377197); }
+    if i == 2 { return ui.fill(360.0,97.0,560.0,5.0,4289800703); }
+    if i == 3 { return ui.text(20,0.0,140.0,1280.0,40.0,4289800703); }
+    if i == 4 { return ui.text(21,0.0,180.0,1280.0,86.0,4294237439); }
+    if i == 5 { return ui.text(23,0.0,310.0,1280.0,28.0,2831997695); }
+    if i == 6 { return ui.text(25,0.0,357.0,1280.0,22.0,4294237439); }
+    if i <= 8 { return primary_button(i -| 7,24,primary(s.x,s.y)); }
+    if i == 9 { return ui.text(26,0.0,537.0,1280.0,19.0,2831997695); }
+    if i == 10 { return ui.text(41,22.0,674.0,0.0,18.0,4294237439); }
+    if i == 11 {
+        let x: f64 = (((s.clock / 8.0) as i32) % 1560) as f64;
+        let cell: i32 = ((s.clock / 130.0) as i32) % 4;
+        return ui.sprite(3,x - 135.0,42.0,136.0,136.0,cell *% 152,0,152,152);
+    }
+    return ui.end();
+}
+fn scene(s: App, i: i32) -> (result: ui.Paint) {
+    if i == 0 { return ui.image(2,0.0,0.0,1280.0,720.0); }
+    if i <= 3 {
+        let t: Target = target(s,i -| 1);
+        if !t.shown { return ui.skip(); }
+        let cell: i32 = (((s.clock / 125.0) as i32) +% i) % 4;
+        let sx: i32 = select(cell == 0,0,select(cell == 1,384,select(cell == 2,256,128)));
+        return ui.sprite(5 +| t.species,t.x - 55.0,t.y - 55.0,110.0,110.0,sx,256,select(t.species == 0,128,0 - 128),128);
+    }
+    if i == 4 {
+        let x: f64 = 78.0 + 480.0 * (1.0 - cos(s.clock * 0.00038));
+        let sx: i32 = (((s.clock / 175.0) as i32) % 2) *% 128;
+        return ui.sprite(4,x,505.0,128.0,128.0,sx,128,select(sin(s.clock * 0.00038) < 0.0,0 - 128,128),128);
+    }
+    if i == 5 { return ui.fill(20.0,18.0,222.0,80.0,338377206); }
+    if i == 6 { return ui.text(27,40.0,26.0,0.0,16.0,2831997695); }
+    if i == 7 { return ui.number(s.round.score,40.0,46.0,0.0,31.0,4289800703); }
+    if i == 8 { return ui.text(28,159.0,26.0,0.0,16.0,2831997695); }
+    if i == 9 { return ui.number(s.round.hits as i64,159.0,46.0,0.0,31.0,4294237439); }
+    if i == 10 { return ui.fill(390.0,18.0,500.0,80.0,338377206); }
+    if i == 11 { return ui.text(22,390.0,26.0,500.0,26.0,4289800703); }
+    if i == 12 { return ui.text(39,390.0,64.0,500.0,15.0,4294237439); }
+    if i == 13 { return ui.fill(1132.0,18.0,128.0,80.0,338377206); }
+    if i == 14 { return ui.text(31,1132.0,26.0,128.0,16.0,2831997695); }
+    if i == 15 { return ui.number(60 -| ((s.clock / 1000.0) as i64),1132.0,46.0,128.0,31.0,4289800703); }
+    if i == 16 { return ui.fill(20.0,647.0,353.0,54.0,338377206); }
+    if i == 17 { return ui.text(29,34.0,663.0,0.0,16.0,2831997695); }
+    if i <= 22 {
+        return ui.fill(110.0 + (i -| 18) as f64 * 19.0,665.0,10.0,18.0,select((i -| 18) < s.round.ammo,4289800703,1432511999));
+    }
+    if i == 23 { return ui.text(30,227.0,663.0,0.0,16.0,2831997695); }
+    if i == 24 { return ui.number(s.round.reserve as i64,330.0,659.0,0.0,22.0,4294237439); }
+    if i == 25 { return ui.fill(s.x - 17.0,s.y - 1.0,34.0,2.0,338377215); }
+    if i == 26 { return ui.fill(s.x - 1.0,s.y - 17.0,2.0,34.0,338377215); }
+    if i == 27 { return ui.fill(s.x - 3.0,s.y - 3.0,6.0,6.0,4289800703); }
+    if (i == 28) && (s.round.ammo == 0) { return ui.text(42,0.0,630.0,1280.0,27.0,4289800703); }
+    return ui.end();
+}
+fn overlay(s: App, i: i32) -> (result: ui.Paint) {
+    let paused: bool = page(s.screen) == 2;
+    let summary: session.Summary = session.finish(s.round,40.0,300,false,0.0,0.0,s.clock / 1000.0);
+    let won: bool = (s.round.hits >= 8) && (summary.accuracy >= 40);
+    if i == 0 { return ui.image(2,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(0.0,0.0,1280.0,720.0,338377115); }
+    if i == 2 { return ui.fill(346.0,114.0,588.0,483.0,338377215); }
+    if i == 3 { return ui.text(select(paused,32,select(won,34,35)),0.0,160.0,1280.0,43.0,4289800703); }
+    if i == 4 { return ui.text(27,410.0,271.0,150.0,18.0,2831997695); }
+    if i == 5 { return ui.number(select(paused,s.round.score,summary.score),410.0,307.0,150.0,39.0,4294237439); }
+    if i == 6 { return ui.text(28,565.0,271.0,150.0,18.0,2831997695); }
+    if i == 7 { return ui.number(s.round.hits as i64,565.0,307.0,150.0,39.0,4294237439); }
+    if i == 8 { return ui.text(38,720.0,271.0,150.0,18.0,2831997695); }
+    if i == 9 { return ui.number(summary.accuracy,720.0,307.0,150.0,39.0,4294237439); }
+    if i <= 11 { return primary_button(i -| 10,select(paused,33,36),primary(s.x,s.y)); }
+    if i == 12 { return ui.text(37,0.0,529.0,1280.0,22.0,4294237439); }
+    return ui.end();
+}
+fn draw(s: App, index: i32) -> (result: ui.Paint) {
+    if index == 0 {
+        if s.sound > 0 { return ui.sound(s.sound); }
+        return ui.skip();
+    }
+    let i: i32 = index -| 1;
+    let p: i32 = page(s.screen);
+    if p == 0 { return title(s,i); }
+    if p == 1 { return scene(s,i); }
+    if p == 4 { return ui.exit(); }
+    return overlay(s,i);
+}
+fn inspect(s: App, index: i32) -> (result: i64) {
+    if index == 0 { return page(s.screen) as i64; }
+    if index == 1 { return s.round.score; }
+    if index == 2 { return s.round.ammo as i64; }
+    if index == 3 { return s.round.hits as i64; }
+    if index == 4 { return s.clock as i64; }
+    let t: Target = target(s,0);
+    if index == 5 { return t.x as i64; }
+    if index == 6 { return t.y as i64; }
+    return s.round.reserve as i64;
+}

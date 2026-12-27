@@ -1,0 +1,23 @@
+mncs 0.19;
+module desktop.tests;
+use desktop.app as app;
+use mncs.test.assertions;
+use mncs.test.suite;
+
+test opening() -> (result: TestResult) {
+    let initial: app.App = app.start(12345);
+    let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
+    let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
+    let scored: app.App = app.update(released,0.0,321.0,230.0,1,0);
+    let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
+    return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
+}
+
+test pause_and_resume() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(42),0.0,0.0,0.0,0,40);
+    let pause: app.App = app.update(hunt,10.0,0.0,0.0,0,41);
+    let held: app.App = app.update(pause,8000.0,0.0,0.0,1,0);
+    let resumed: app.App = app.update(held,100.0,0.0,0.0,0,41);
+    let frozen: bool = (app.inspect(held,0) == 2) && (app.inspect(resumed,4) == 0);
+    return from_assertion(equals_bool(true, frozen && (app.inspect(resumed,2) == 5), 302));
+}

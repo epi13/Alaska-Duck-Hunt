@@ -285,3 +285,10 @@ Last updated: 2026-12-26
 - Moved campaign signalling, release, retry, spacing, visibility and targeting thresholds into MNCS. The original random stream advances once per released bird and once for the next wave.
 - Added a replay harness against the original 7a0b0d6 methods. All 47,104 bird frames and 65,536 campaign updates matched, spanning 1,771 waves. Repeated compilation produced identical bindings. All 18 native tests and 163 unit checks passed.
 - Verified 129 unique cached files against the production ZIP and played Classic Hunt offline in Chromium. The 492 tracked files under assets and public remain identical to the original commit.
+
+## Native desktop checkpoint (2026-12-26)
+
+- Started native-mncs from 1300973. Added an MNCS desktop entry and display list, a native C11 build, input replay and Linux packaging. No web artifacts enter the executable.
+- Added an MNCS surface contract to mncs-engine and an experimental generic SDL3 C ABI provider to mncs-platform. The bridge and remaining gameplay gaps are documented in docs/native.md.
+- Verified two native application and two surface contract tests. A scripted hit, reload, pause, resume, timeout and restart matched the expected trace in the extracted package. A 3,801-frame software-rendered run retained 136 bytes of live state per tick.
+- The existing npm and Playwright checks cover the web reference. Native verification uses the MNCS runner and the SDL3 replay path.
