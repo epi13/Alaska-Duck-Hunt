@@ -576,3 +576,13 @@
 822 0.75×
 823 Non-target
 824 Goal   /   1,000 points
+825 Choose targets
+826 Select at least one species. Others may appear as lookalikes.
+827 selected
+828 Select all
+829 Defaults
+830 Done   /   Enter
+831 TARGET
+832 Unselected
+833 Custom targets
+834 Edit targets

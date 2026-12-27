@@ -8,6 +8,7 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 record Choice {
+    pool: i32,
     custom: i32,
     mode: i32, area: i32, focus: i32, seconds: i32, ammo: i32,
     weather: i32, date: i64, completed: i32
@@ -50,18 +51,18 @@ fn select_mode(mode: i32, date: i64, completed: i32) -> (result: Choice) {
     let sky: i32 = (flock.draw(seed,3) * 4.0) as i32;
     let weather: i32 = select(mode == 7,select(sky > 1,sky +| 1,sky),select(mode == 0,site.weather,0));
     let focus: i32 = select(mode == 7,pick,select(mode == 3,0,0 - 1));
-    return Choice { custom: 0, mode: mode, area: area, focus: focus, weather: weather, date: date,
+    return Choice { pool: 0, custom: 0, mode: mode, area: area, focus: focus, weather: weather, date: date,
         seconds: setup.duration(preset.mode,false,0.0,site.duration) as i32,
         ammo: preset.ammo, completed: completed };
 }
 fn redate(c: Choice, date: i64) -> (result: Choice) {
     if c.mode == 7 { return select_mode(7,date,c.completed); }
-    return Choice { custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds,
+    return Choice { pool: c.pool, custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds,
         ammo: c.ammo, weather: c.weather, date: date, completed: c.completed };
 }
 fn completed(c: Choice, won: bool) -> (result: Choice) {
     let mask: i32 = select(won && (c.mode == 0),c.completed | book.flag(c.area),c.completed);
-    return Choice { custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,
+    return Choice { pool: c.pool, custom: c.custom, mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,
         date: c.date, seconds: c.seconds, ammo: c.ammo, completed: mask };
 }
 // Four independent toggles, then two speed bits and a reload index.
@@ -105,7 +106,7 @@ fn change(c: Choice, column: i32) -> (result: Choice) {
     let seconds: i32 = select((column == 2) && editable,select(c.seconds >= limit,30,c.seconds +| 15),c.seconds);
     let ammo: i32 = select((column == 3) && (c.mode == 8),select(c.ammo == 20,1,c.ammo +| 1),c.ammo);
     let weather: i32 = select(column == 4,(c.weather +| 1) % 5,c.weather);
-    return Choice { custom: cycle(c,column), mode: c.mode, area: area, focus: focus, date: c.date, completed: c.completed,
+    return Choice { pool: select(column == 0,0,c.pool), custom: cycle(c,column), mode: c.mode, area: area, focus: focus, date: c.date, completed: c.completed,
         weather: select(guided,site.weather,weather), ammo: ammo, seconds: select(guided,site.duration as i32,seconds) };
 }
 fn settings(c: Choice) -> (result: setup.Setup) {
@@ -120,13 +121,51 @@ fn protected(c: Choice) -> (result: bool) {
     let enabled: bool = (c.mode == 4) || ((c.mode == 7) || enabled(c,8));
     return enabled && ((c.area == 3) || ((c.area == 5) || (c.area == 8)));
 }
+// A pool uses local catalog slots, never global species IDs. Zero
+// inherits the first four eligible birds (or all in a smaller region).
+fn pool_mask(c: Choice) -> (result: i32) {
+    let count: i32 = book.site(c.area).count;
+    if c.pool > 0 { return c.pool; }
+    return book.flag(select(count < 4,count,4)) -| 1;
+}
+fn with_pool(c: Choice, mask: i32) -> (result: Choice) {
+    if c.mode != 8 { return c; }
+    let bounded: i32 = mask & (book.flag(book.site(c.area).count) -| 1);
+    return Choice { pool: bounded, custom: c.custom, mode: c.mode, area: c.area,
+        focus: 0 - 1, date: c.date, completed: c.completed, weather: c.weather,
+        ammo: c.ammo, seconds: c.seconds };
+}
+fn toggle(c: Choice, slot: i32) -> (result: Choice) {
+    if (slot < 0) || (slot >= book.site(c.area).count) { return c; }
+    let mask: i32 = pool_mask(c) ^ book.flag(slot);
+    if mask == 0 { return c; }
+    return with_pool(c,mask);
+}
+fn pool_count(mask: i32) -> (result: i32) {
+    let pairs: i32 = mask -| ((mask / 2) & 1365);
+    let fours: i32 = (pairs & 819) +| ((pairs / 4) & 819);
+    return (fours & 15) +| ((fours / 16) & 15) +| (fours / 256);
+}
+// Select the nth set bit by descending through halves of the mask.
+fn pool_slot(mask: i32, index: i32) -> (result: i32) {
+    let low: i32 = pool_count(mask & 255);
+    let a: i32 = select(index < low,mask & 255,mask / 256);
+    let ai: i32 = select(index < low,index,index -| low);
+    let left: i32 = pool_count(a & 15);
+    let b: i32 = select(ai < left,a & 15,a / 16);
+    let bi: i32 = select(ai < left,ai,ai -| left);
+    let pair: i32 = pool_count(b & 3);
+    let last: i32 = select(bi < pair,b & 3,b / 4);
+    let li: i32 = select(bi < pair,bi,bi -| pair);
+    return select(index < low,0,8) +| select(ai < left,0,4) +| select(bi < pair,0,2) +| select((last & 1) > li,0,1);
+}
 record Species { id: i32, target: bool }
 fn species(c: Choice, draw: f64) -> (result: Species) {
     let site: book.Site = book.site(c.area);
     let config: setup.Setup = settings(c);
     let guided: bool = c.mode == 0;
     let all: i32 = select(site.count < 4,site.count,4);
-    let count: i32 = select(guided,site.targets,select(c.focus >= 0,1,all));
+    let count: i32 = select(c.pool > 0,pool_count(c.pool),select(guided,site.targets,select(c.focus >= 0,1,all)));
     let spare: i32 = site.count -| count;
     let others: i32 = select(guided,site.others,select(spare < config.lookalikes,spare,config.lookalikes));
     let targets: i32 = count *% config.target;
@@ -138,6 +177,10 @@ fn species(c: Choice, draw: f64) -> (result: Species) {
     let index: i32 = select(valid,roll / config.target,(roll -| targets) / config.other);
     let slot: i32 = select(valid,index,count +| index);
     if guided { return Species { id: book.guided(c.area,slot), target: valid }; }
+    if c.pool > 0 {
+        let mask: i32 = select(valid,c.pool,(book.flag(site.count) -| 1) ^ c.pool);
+        return Species { id: book.eligible(c.area,pool_slot(mask,index)), target: valid };
+    }
     let skip: i32 = select(index >= c.focus,index +| 1,index);
     let requested: i32 = select(valid,c.focus,skip);
     return Species { id: book.eligible(c.area,select(c.focus >= 0,requested,slot)), target: valid };

@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.pool as pool;
 use desktop.encounter as huntdog;
 use desktop.habitats as habitat;
 use desktop.campaign as campaign;
@@ -19,7 +20,7 @@ use hunt.setup as setup;
 use hunt.rules as rules;
 
 // One immutable root survives a platform tick. All distances are in logical pixels.
-enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal }
+enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets }
 record App {
     levels: mix.Levels,
     records: history.History,
@@ -56,7 +57,7 @@ fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
     return with_levels(frame(history.restore(s.records,index,value),bits,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
 }
 fn page(s: Screen) -> (result: i32) {
-    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, };
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, Targets => 11, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
 fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
@@ -82,6 +83,12 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
     let p: i32 = page(s.screen);
     let back: bool = (key == 41) || (click && ui.inside(x,y,458.0,615.0,364.0,62.0));
     let c: opts.Choice = s.choice;
+    if p == 11 {
+        if (key == 41) || ((key == 40) || (click && ui.inside(x,y,868.0,598.0,312.0,56.0))) {
+            return navigate(s,Screen.Brief,c,x,y);
+        }
+        return navigate(s,Screen.Targets,pool.choose(c,x,y,key,click),x,y);
+    }
     if back { return navigate(s,select(p == 5,Screen.Title,Screen.Modes),c,x,y); }
     if p == 5 {
         let digit: bool = (key >= 30) && (key <= 38);
@@ -98,6 +105,7 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
         }
         if click && ui.inside(x,y,100.0,324.0,1080.0,84.0) {
             let col: i32 = ((x - 100.0) / 216.0) as i32;
+            if (c.mode == 8) && (col == 1) { return navigate(s,Screen.Targets,c,x,y); }
             return navigate(s,Screen.Brief,opts.change(c,col),x,y);
         }
         if click && ui.inside(x,y,190.0,138.0,900.0,54.0) {
@@ -215,6 +223,10 @@ fn primary_button(slot: i32, label: i32, hot: bool) -> (result: ui.Paint) {
 }
 fn target_title(c: opts.Choice) -> (result: i32) {
     if c.mode == 0 { return 250 +| c.area; }
+    if c.pool > 0 {
+        if opts.pool_count(c.pool) == 1 { return 130 +| book.eligible(c.area,opts.pool_slot(c.pool,0)); }
+        return 833;
+    }
     if c.focus >= 0 { return 130 +| book.eligible(c.area,c.focus); }
     return 230 +| c.area;
 }
@@ -244,7 +256,8 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 1 { return ui.fill(74.0,49.0,1132.0,633.0,338377199); }
     if i == 2 { return ui.text(150 +| c.mode,0.0,74.0,1280.0,43.0,amber); }
     if i == 3 { return ui.text(70 +| c.area,0.0,146.0,1280.0,26.0,white); }
-    if i == 4 { return ui.text(205,0.0,222.0,1280.0,16.0,muted); }
+    if i == 4 { return ui.text(205,0.0,select(c.pool > 0,186.0,222.0),1280.0,16.0,muted); }
+    if (i == 5) && (c.pool > 0) { return ui.skip(); }
     if i == 5 { return ui.text(target_title(c),0.0,247.0,1280.0,24.0,white); }
     if i == 6 {
         if opts.protected(c) { return ui.text(188,0.0,288.0,1280.0,17.0,amber); }
@@ -264,6 +277,7 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
         if part == 1 { return ui.text(label,x,333.0,208.0,16.0,select(editable,amber,muted)); }
         if column == 0 { return ui.number((c.area +| 1) as i64,x,358.0,208.0,23.0,white); }
         if column == 1 {
+            if c.mode == 8 { return ui.text(834,x,362.0,208.0,17.0,white); }
             if c.focus < 0 { return ui.text(180,x,362.0,208.0,17.0,white); }
             return ui.text(target_title(c),x,362.0,208.0,14.0,white);
         }
@@ -288,7 +302,7 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 32 { return ui.text(171,0.0,628.0,1280.0,20.0,white); }
     if c.mode == 8 {
         if i == 33 { return ui.text(824,100.0,89.0,216.0,17.0,white); }
-        if i >= 52 { return ui.end(); }
+        if i >= 52 { return pool.summary(c,i -| 52); }
         let col: i32 = (i -| 34) / 3;
         let part: i32 = (i -| 34) % 3;
         let x: f64 = 100.0 + (col as f64) * 180.0;
@@ -464,7 +478,7 @@ fn overlay(s: App, i: i32) -> (result: ui.Paint) {
 }
 fn soundtrack(s: App, p: i32) -> (result: i32) {
     let final: bool = (s.choice.mode != 2) && (s.clock >= ((s.choice.seconds as f64) - 10.0) * 1000.0);
-    return select(p == 1,select(final,440,439),select(p == 3,441,select(p == 6,438,437)));
+    return select(p == 1,select(final,440,439),select(p == 3,441,select((p == 6) || (p == 11),438,437)));
 }
 fn audio_command(s: App, p: i32, index: i32) -> (result: ui.Paint) {
     if index < 13 { return mix.continuous(s.audio,s.levels,429 +| index,(p != 2) && (p != 4)); }
@@ -520,6 +534,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
     if effects && (index < 71) { return bird_audio(s,index -| 17); }
     let i: i32 = index -| select(effects,71,17);
+    if p == 11 { return pool.panel(s.choice,s.x,s.y,i); }
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }

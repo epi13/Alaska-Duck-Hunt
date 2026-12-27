@@ -693,3 +693,17 @@ Last updated: 2026-12-26
   bytes for Custom settings. All 81 runtime assets matched.
 - Custom flock limits and multi-species selection still need work. The
   platform's SDL provider still uses C.
+
+### Custom target selection
+
+- Added a native species picker with regional atlas previews, keyboard and
+  pointer controls, an explicit nonempty selection and regional defaults.
+  The briefing lists the selected birds. The spawn pool weights only those
+  birds as targets and draws ordinary lookalikes from the remaining slots.
+- Checked all 2,047 nonempty slot masks against ascending catalog order
+  (11,264 rank checks). Visually inspected the picker and full selection
+  briefings, then started a hunt in each of the 12 areas.
+- Passed 33 rules and 55 desktop tests, make check and native-package.
+  All 81 packaged assets matched. All 548 extracted replay frames agreed
+  with prior gameplay fields, with eight extra bytes of live state.
+  Custom flock capacity and the C adapter remain outstanding.

@@ -241,7 +241,7 @@ test spontaneous_departure() -> (result: TestResult) {
 
 // Alpine seed 19 selects a ptarmigan with both landing and return enabled.
 test return_flight() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let run: flight.Actor = flight.pose(a,birds.State.Takeoff,0.0,1130.0,260.0,false);
@@ -427,7 +427,7 @@ test contact_profiles() -> (result: TestResult) {
 }
 
 test grounded_center() -> (result: TestResult) {
-    let c: opts.Choice = opts.Choice { custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
+    let c: opts.Choice = opts.Choice { pool: 0, custom: 0, mode: 8, area: 9, focus: 14, seconds: 60,
         ammo: 5, weather: 0, date: 20261226, completed: 0 };
     let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
     let rest: flight.Actor = flight.pose(a,birds.State.Resting,0.0,640.0,390.0,false);
@@ -608,4 +608,30 @@ test custom_identification() -> (result: TestResult) {
     let none: flight.Actor = flight.identify(flight.empty(),c,800.0,a.x,a.y);
     let exact: bool = (flight.vacant(shot) == 0) && (focus.slot == shot.slot);
     return from_assertion(equals_bool(true,exact && (flight.vacant(none) == 1),417));
+}
+
+test custom_target_pool() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(8,20261226,0);
+    let pair: opts.Choice = opts.with_pool(c,514);
+    let first: opts.Species = opts.species(pair,0.0);
+    let last: opts.Species = opts.species(pair,0.8);
+    let other: opts.Species = opts.species(pair,0.99);
+    let only: opts.Choice = opts.toggle(pair,1);
+    let valid: bool = (first.target && last.target) && ((first.id == 1) && (last.id == 12));
+    let spare: bool = (!other.target) && (other.id == 0);
+    let guard: bool = (opts.toggle(only,9).pool == 512) && (opts.change(pair,0).pool == 0);
+    let all: opts.Choice = opts.with_pool(c,2047);
+    let bounded: bool = (all.pool == 1023) && opts.species(all,0.999).target;
+    return from_assertion(equals_bool(true,(valid && spare) && (guard && bounded),418));
+}
+test custom_picker_navigation() -> (result: TestResult) {
+    let modes: app.App = app.update(app.start(17),0.0,0.0,0.0,0,16);
+    let brief: app.App = app.update(modes,0.0,0.0,0.0,0,38);
+    let panel: app.App = app.update(brief,0.0,390.0,360.0,1,0);
+    let pick: app.App = app.update(panel,0.0,700.0,450.0,1,0);
+    let done: app.App = app.update(pick,0.0,0.0,0.0,0,40);
+    let hunt: app.App = app.update(done,0.0,0.0,0.0,0,40);
+    let route: bool = (app.page(panel.screen) == 11) && (app.page(done.screen) == 6);
+    let selected: bool = (hunt.choice.pool == 527) && (app.page(hunt.screen) == 1);
+    return from_assertion(equals_bool(true,route && selected,419));
 }

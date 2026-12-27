@@ -1,0 +1,67 @@
+mncs 0.13;
+module desktop.pool;
+use desktop.options as opts;
+use desktop.catalog as book;
+use engine.platform.surface as ui;
+
+fn choose(c: opts.Choice, x: f64, y: f64, key: i32, click: bool) -> (result: opts.Choice) {
+    let count: i32 = book.site(c.area).count;
+    if click && ui.inside(x,y,100.0,598.0,210.0,56.0) { return opts.with_pool(c,book.flag(count) -| 1); }
+    if click && ui.inside(x,y,326.0,598.0,210.0,56.0) { return opts.with_pool(c,0); }
+    if (key >= 30) && (key <= 38) { return opts.toggle(c,key -| 30); }
+    if key == 39 { return opts.toggle(c,9); }
+    if key == 45 { return opts.toggle(c,10); }
+    if (!click) || (!ui.inside(x,y,100.0,154.0,1080.0,420.0)) { return c; }
+    let col: i32 = select(x >= 648.0,1,0);
+    let row: i32 = ((y - 154.0) / 70.0) as i32;
+    if !ui.inside(x,y,100.0 + (col as f64) * 548.0,154.0 + (row as f64) * 70.0,532.0,62.0) { return c; }
+    return opts.toggle(c,row *% 2 +| col);
+}
+fn panel(c: opts.Choice, x: f64, y: f64, i: i32) -> (result: ui.Paint) {
+    let gold: i64 = 4289800703;
+    let paper: i64 = 4294237439;
+    let dark: i64 = 338377215;
+    if i == 0 { return ui.image(50 +| c.area,0.0,0.0,1280.0,720.0); }
+    if i == 1 { return ui.fill(72.0,32.0,1136.0,650.0,338377206); }
+    if i == 2 { return ui.text(825,100.0,58.0,0.0,34.0,gold); }
+    if i == 3 { return ui.text(70 +| c.area,100.0,106.0,0.0,22.0,paper); }
+    if i == 4 { return ui.text(826,606.0,68.0,574.0,18.0,paper); }
+    if i == 5 { return ui.number(opts.pool_count(opts.pool_mask(c)) as i64,916.0,104.0,56.0,22.0,gold); }
+    if i == 6 { return ui.text(827,976.0,106.0,0.0,19.0,paper); }
+    if i < 13 {
+        let n: i32 = (i -| 7) / 2;
+        let left: f64 = select(n == 2,868.0,100.0 + (n as f64) * 226.0);
+        let width: f64 = select(n == 2,312.0,210.0);
+        if (i % 2) == 1 { return ui.fill(left,598.0,width,56.0,select(n == 2,gold,1432511999)); }
+        return ui.text(828 +| n,left,613.0,width,20.0,select(n == 2,dark,paper));
+    }
+    let slot: i32 = (i -| 13) / 5;
+    if slot >= book.site(c.area).count { return ui.end(); }
+    let part: i32 = (i -| 13) % 5;
+    let left: f64 = 100.0 + ((slot % 2) as f64) * 548.0;
+    let top: f64 = 154.0 + ((slot / 2) as f64) * 70.0;
+    let id: i32 = book.eligible(c.area,slot);
+    let active: bool = (opts.pool_mask(c) & book.flag(slot)) != 0;
+    let hover: bool = ui.inside(x,y,left,top,532.0,62.0);
+    if part == 0 { return ui.fill(left,top,532.0,62.0,select(hover,1432511999,select(active,692005631,dark))); }
+    if part == 1 { return ui.fill(left,top,5.0,62.0,select(active,gold,1432511999)); }
+    if part == 2 {
+        let side: i32 = book.cell_size(id);
+        return ui.sprite(110 +| id,left + 12.0,top,62.0,62.0,book.wing_cell(id,0) *% side,side *% 2,side,side);
+    }
+    if part == 3 { return ui.text(130 +| id,left + 86.0,top + 18.0,0.0,20.0,paper); }
+    return ui.text(select(active,831,832),left + 409.0,top + 21.0,115.0,15.0,select(active,gold,2831997695));
+}
+
+// Center the last row independently when the selection spans several rows.
+fn summary(c: opts.Choice, index: i32) -> (result: ui.Paint) {
+    let count: i32 = opts.pool_count(c.pool);
+    if index >= count { return ui.end(); }
+    let row: i32 = index / 4;
+    let remaining: i32 = count -| row *% 4;
+    let columns: i32 = select(remaining < 4,remaining,4);
+    let left: f64 = 640.0 - (columns as f64) * 136.0 + ((index % 4) as f64) * 272.0;
+    let top: f64 = select(count <= 4,238.0,select(count <= 8,223.0,210.0)) + (row as f64) * 25.0;
+    let id: i32 = book.eligible(c.area,opts.pool_slot(c.pool,index));
+    return ui.text(130 +| id,left,top,272.0,select(id == 8,16.0,19.0),4294237439);
+}

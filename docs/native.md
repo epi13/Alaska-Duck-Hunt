@@ -13,6 +13,13 @@ Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
 column. Enter starts the round.
 
+In Custom Hunt, click Edit targets to choose one or more eligible species.
+Click a bird to toggle it. The number keys 1 through 9, then 0 and minus,
+follow the rows from left to right. Select all includes every eligible
+species. Defaults selects the first four or all if fewer are available.
+Enter or Escape returns to the briefing. Changing areas resets the pool.
+Unselected birds can appear as lookalikes. Protected birds are never targets.
+
 Custom Hunt adds a second row. Aim assist accepts shots within 30 pixels
 of an eligible bird's center as well as its normal hit area. Identification
 marks the bird under the sight or the closest visible candidate and shows
