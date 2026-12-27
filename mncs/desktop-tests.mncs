@@ -900,7 +900,7 @@ test keyboard_menu() -> (result: TestResult) {
     let idle: app.App = app.update(first,16.0,0.0,0.0,0,0);
     let second: app.App = app.update(idle,0.0,0.0,0.0,0,81);
     let modes: app.App = app.update(second,0.0,0.0,0.0,0,40);
-    let visible: bool = (idle.entry == 1) && (app.draw(idle,42).width == 376.0);
+    let visible: bool = (idle.entry == 1) && (app.draw(idle,21).width == 376.0);
     return from_assertion(equals_bool(true,visible && (app.page(modes.screen) == 5),441));
 }
 
@@ -914,4 +914,17 @@ test keyboard_settings() -> (result: TestResult) {
     let changed: bool = (mix.level(louder.audio,0) > 65) && mix.muted(muted.audio,0);
     let wrapped: bool = (back.entry == 22) && (slider.entry == 1);
     return from_assertion(equals_bool(true,changed && wrapped,442));
+}
+
+test keyboard_hunt_setup() -> (result: TestResult) {
+    let modes: app.App = app.update(app.start(42),0.0,0.0,0.0,0,16);
+    let last: app.App = app.update(modes,0.0,0.0,0.0,0,82);
+    let custom: app.App = app.update(last,0.0,0.0,0.0,0,82);
+    let brief: app.App = app.update(custom,0.0,0.0,0.0,0,40);
+    let plus: app.App = app.update(brief,0.0,0.0,0.0,0,82);
+    let changed: app.App = app.update(plus,0.0,0.0,0.0,0,44);
+    let start: app.App = app.update(changed,0.0,0.0,0.0,0,43);
+    let hunt: app.App = app.update(start,0.0,0.0,0.0,0,40);
+    let setup: bool = (brief.choice.mode == 8) && (changed.entry == 18);
+    return from_assertion(equals_bool(true,setup && (app.page(hunt.screen) == 1),443));
 }

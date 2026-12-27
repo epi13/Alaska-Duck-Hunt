@@ -9,7 +9,8 @@ R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
 
-On the title and settings screens, Tab or Down moves the white underline
+On the title, settings, mode selection, briefing, target selection, pause
+and results screens, Tab or Down moves the white underline
 forward. Up moves it back. Press Enter or Space to activate a button,
 or use Left and Right to adjust a selected slider.
 

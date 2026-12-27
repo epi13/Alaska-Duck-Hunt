@@ -931,3 +931,14 @@ Last updated: 2026-12-26
   comparisons. Exercised all eight title destinations and 22 settings
   controls in the package. After clearing focus the keyboard and pointer
   settings renders matched byte for byte. Inspected the contrast focus.
+
+### Keyboard access through setup and replay
+
+- Extended visible focus to mode cards, editable briefing controls, the
+  regional target list, pause and available result actions. Focus wraps
+  in both directions and stays on a setting after activation.
+- Passed make check, native-package, 22 extracted replays and 81 asset
+  comparisons. All nine keyboard-selected briefing images matched their
+  digit shortcuts. Checked every briefing's wrap and return, the target
+  picker, campaign map link, both pause actions, all Classic result
+  actions, all eight title destinations and 22 settings controls.

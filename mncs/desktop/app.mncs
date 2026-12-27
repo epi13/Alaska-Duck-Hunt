@@ -694,7 +694,10 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     }
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
     if effects && (index < 107) { return bird_audio(s,index -| 17); }
-    let i: i32 = index -| select(effects,107,17);
+    let raw: i32 = index -| select(effects,107,17);
+    let focused: bool = nav.supported(p) && (s.entry > 0);
+    if focused && (raw == 4) { return nav.mark(p,s.entry,s.choice.mode,book.site(s.choice.area).count); }
+    let i: i32 = raw -| select(focused && (raw > 4),1,0);
     if p == 14 { return about.panel(i); }
     if p == 13 { return campaign.map_panel(s.records.journal,s.choice.completed,opts.first(s.choice.completed),s.entry,i); }
     if p == 12 { return pad.panel(s.entry,s.x,s.y,s.clock,s.records.sight,i); }
@@ -702,8 +705,6 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
-    if (p == 0) && (i == 25) { return nav.mark(p,s.entry); }
-    if (p == 7) && (i == 64) { return nav.mark(p,s.entry); }
     if p == 7 { return mix.panel(s.audio,s.records.sight,i); }
     if p == 0 { return title(s,i); }
     if p == 1 { return camera(s,i); }
@@ -830,9 +831,12 @@ fn feedback(old: App, s: App) -> (result: App) {
 }
 fn menu_input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
     let p: i32 = page(s.screen);
-    if ((p != 0) && (p != 7)) || (button != 0) { return advance(s,dt,x,y,button,key); }
-    let n: i32 = nav.move(p,s.entry,key);
-    let b: nav.Control = nav.target(p,n);
+    if !nav.supported(p) || (button != 0) { return advance(s,dt,x,y,button,key); }
+    let species: i32 = book.site(s.choice.area).count;
+    let side: bool = (s.choice.mode == 1) || recap.advance(s.choice,opts.passed(s.choice,s.round,s.clock));
+    let limit: i32 = nav.count(p,s.choice.mode,species,side);
+    let n: i32 = nav.move(limit,s.entry,key);
+    let b: nav.Control = nav.target(p,n,s.choice.mode,species);
     let adjust: bool = b.slider && ((key == 79) || (key == 80));
     let activate: bool = !b.slider && ((key == 40) || (key == 44));
     let click: bool = (n > 0) && (adjust || activate);
