@@ -61,3 +61,13 @@ fn percent(hits: f64, total: f64) -> (result: f64) {
 fn exceeded(missed: f64, other: f64, protected: f64, maximum: f64) -> (result: bool) {
     return (missed + other + protected) >= maximum;
 }
+
+fn remaining(seconds: f64, delta: f64, endless: bool) -> (result: f64) {
+    return select(endless, seconds, seconds - delta / 1000.0);
+}
+
+fn timer(seconds: f64, endless: bool, announced: bool) -> (result: i32) {
+    if endless { return 0; }
+    let warn: i32 = select((!announced) && (seconds <= 10.0), 1, 0);
+    return warn | select(seconds <= 0.0, 2, 0);
+}

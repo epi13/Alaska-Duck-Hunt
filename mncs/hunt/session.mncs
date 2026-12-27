@@ -1,0 +1,54 @@
+mncs 0.13;
+module hunt.session;
+
+// A value snapshot crosses the browser boundary. No pointer survives a turn.
+// Reserve -1 means unlimited. Counters use nonnegative signed 32-bit lanes.
+record Round {
+    ammo: i32, reserve: i32, shots: i32, hits: i32, combo: i32,
+    misses: i32, protected_hits: i32, other: i32, score: i64
+}
+
+fn restore(ammo: i32, reserve: i32, shots: i32, hits: i32, combo: i32,
+           misses: i32, protected_hits: i32, other: i32, score: i64) -> (result: Round) {
+    return Round { ammo: ammo, reserve: reserve, shots: shots, hits: hits, combo: combo,
+        misses: misses, protected_hits: protected_hits, other: other, score: score };
+}
+
+fn start(ammo: i32, reserve: i32) -> (result: Round) {
+    return restore(ammo, reserve, 0, 0, 0, 0, 0, 0, 0);
+}
+
+fn replenish(s: Round, capacity: i32) -> (result: Round) {
+    if (s.reserve == 0) || (s.ammo >= capacity) { return s; }
+    let left: i32 = select(s.reserve > 0, s.reserve -| 1, s.reserve);
+    return restore(capacity, left, s.shots, s.hits, s.combo, s.misses, s.protected_hits, s.other, s.score);
+}
+
+enum Outcome { Miss, Protected, Other, Target }
+
+fn apply(s: Round, outcome: Outcome, value: i64) -> (result: Round) {
+    if s.ammo <= 0 { return s; }
+    let cost: i64 = select(s.score > value, s.score -| value, 0);
+    let ammo: i32 = s.ammo -| 1;
+    let shots: i32 = s.shots +| 1;
+    return match outcome {
+        Miss => restore(ammo, s.reserve, shots, s.hits, 0, s.misses +| 1, s.protected_hits, s.other, cost),
+        Protected => restore(ammo, s.reserve, shots, s.hits, 0, s.misses, s.protected_hits +| 1, s.other, cost),
+        Other => restore(ammo, s.reserve, shots, s.hits, 0, s.misses, s.protected_hits, s.other +| 1, cost),
+        Target => restore(ammo, s.reserve, shots, s.hits +| 1, s.combo +| 1, s.misses, s.protected_hits, s.other, s.score +| value),
+    };
+}
+
+fn total(s: Round, accuracy: f64, minimum: f64, bonus: i64, objective: bool, time_bonus: i64) -> (result: i64) {
+    let extra: i64 = select(objective && (time_bonus > 0), time_bonus, 0);
+    return (s.score +| extra) +| select(accuracy >= minimum, bonus, 0);
+}
+fn ammo(s: Round) -> (result: i32) { return s.ammo; }
+fn reserve(s: Round) -> (result: i32) { return s.reserve; }
+fn shots(s: Round) -> (result: i32) { return s.shots; }
+fn hits(s: Round) -> (result: i32) { return s.hits; }
+fn combo(s: Round) -> (result: i32) { return s.combo; }
+fn misses(s: Round) -> (result: i32) { return s.misses; }
+fn protected_hits(s: Round) -> (result: i32) { return s.protected_hits; }
+fn other(s: Round) -> (result: i32) { return s.other; }
+fn score(s: Round) -> (result: i64) { return s.score; }

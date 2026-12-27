@@ -5,17 +5,32 @@ import { BIRD_EVENTS, BIRD_STATES, transitionBirdState } from './birds/bird-stat
 import transitions from './fixtures/transitions.json';
 import { sources } from './hunt.generated';
 import { SeededRandom, hashSeed } from './rng';
-import { points, penalize, weapon, containsPoint, percentage, boundLift, flushPhase } from './hunt';
+import {
+  tick,
+  aimAxis,
+  points,
+  recordShot,
+  startRound,
+  replenish,
+  finalScore,
+  weapon,
+  containsPoint,
+  percentage,
+  boundLift,
+  flushPhase,
+} from './hunt';
 
 it('ships the current MNCS game sources', () => {
   for (const [path, file] of [
-    ['hunt/core.mncs', 'hunt'],
+    ['hunt/core.mncs', 'core'],
+    ['hunt/session.mncs', 'session'],
+    ['hunt/cover.mncs', 'cover'],
     ['hunt/birds.mncs', 'birds'],
     ['hunt/rules.mncs', 'rules'],
   ] as const) {
     expect(
       createHash('sha256')
-        .update(readFileSync('mncs/' + file + '.mncs'))
+        .update(readFileSync('mncs/hunt/' + file + '.mncs'))
         .digest('hex'),
     ).toBe(sources[path]);
   }
@@ -61,8 +76,10 @@ it('preserves binary64 scoring before rounding and clamps penalties', () => {
           (1 + Math.min(1.25, Math.max(0, combo) * 0.08));
         expect(points(500, 1.2, distance, speed, combo)).toBe(expected);
       }
-  expect(penalize(70, 100)).toBe(0);
-  expect(penalize(170, 100)).toBe(70);
+  const a = recordShot(startRound(2, 0), 'target', 70);
+  const b = recordShot(startRound(2, 0), 'target', 170);
+  expect(recordShot(a, 'miss', 100).score).toBe(0);
+  expect(recordShot(b, 'miss', 100).score).toBe(70);
 });
 
 it('gates firing and reloading in all magazine and reserve states', () => {
@@ -90,4 +107,45 @@ it('handles degenerate sprites, empty rounds and the pre-flush clock', () => {
   expect(percentage(2, 3)).toBe(67);
   expect(boundLift(Infinity, false)).toBe(0);
   expect(flushPhase(Infinity)).toBe(0);
+});
+
+it('keeps independent rounds and releases temporary records during endless play', () => {
+  const original = startRound(4, 1);
+  let state = recordShot(original, 'target', 700);
+  state = recordShot(state, 'target', 300);
+  expect(state.combo).toBe(2);
+  state = recordShot(state, 'other', 50);
+  state = recordShot(state, 'protected', 200);
+  expect(state).toEqual({
+    ammo: 0,
+    reloadsRemaining: 1,
+    shots: 4,
+    hits: 2,
+    combo: 0,
+    misses: 0,
+    protectedHits: 1,
+    nonTargetHits: 1,
+    score: 750,
+  });
+  expect(recordShot(state, 'target', 100)).toEqual(state);
+  expect(replenish(state, 4)).toMatchObject({ ammo: 4, reloadsRemaining: 0 });
+  expect(finalScore(state, 50, 50, 120, true, 30)).toBe(900);
+  expect(finalScore(state, 49, 50, 120, false, 30)).toBe(750);
+  let endless = startRound(1, 'unlimited');
+  for (let i = 0; i < 125000; i++) endless = replenish(recordShot(endless, 'target', 100), 1);
+  expect(endless).toMatchObject({
+    shots: 125000,
+    hits: 125000,
+    score: 12500000,
+    reloadsRemaining: 'unlimited',
+  });
+  expect(original).toEqual(startRound(4, 1));
+});
+
+it('keeps timer thresholds and keyboard limits inclusive', () => {
+  expect(tick(11, 1000, false, false)).toEqual({ left: 10, warn: true, expired: false });
+  expect(tick(10, 10000, false, true)).toEqual({ left: 0, warn: false, expired: true });
+  expect(tick(0, 1000, true, false)).toEqual({ left: 0, warn: false, expired: false });
+  expect(aimAxis(50, 800, true, false, 1, 1000)).toBe(30);
+  expect(aimAxis(750, 800, false, true, 1, 1000)).toBe(770);
 });

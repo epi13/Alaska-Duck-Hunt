@@ -1,4 +1,4 @@
-import { targetable, altitudeCorrection, horizontal, vertical, launchx, launchy } from '../hunt';
+import { flushDelay, cruise, targetable, altitudeCorrection, horizontal, vertical, launchx, launchy } from '../hunt';
 import type { BirdPlan, TakeoffStyle } from './bird-plan';
 import { BIRD_STATES, type BirdState } from './bird-state';
 
@@ -12,9 +12,7 @@ export interface Disturbance {
 
 export function disturbanceDelay(plan: BirdPlan, event: Disturbance): number | undefined {
   const distance = Math.hypot(event.birdX - event.dogX, event.birdY - event.dogY);
-  if (distance > plan.disturbanceRadius) return undefined;
-  const proximity = 1 - distance / plan.disturbanceRadius;
-  return Math.max(0, Math.round(plan.reactionDelayMs * (1 - proximity * 0.45)));
+  return flushDelay(distance, plan.disturbanceRadius, plan.reactionDelayMs, false);
 }
 
 export function isTargetableState(state: BirdState, occlusion: number): boolean {
@@ -74,15 +72,9 @@ export function cruiseMotion(plan: BirdPlan, elapsedMs: number, y: number, heigh
   const beatMs = 930 + (plan.idleDelay ?? 0) * 2 + (plan.flightProfile === 'dartingFlight' ? 460 : 0);
   const phase = (elapsedMs + plan.glideTimingOffsetMs) % (beatMs + plan.glideDurationMs);
   const gliding = phase >= beatMs && correction > -0.85 * plan.climbRate;
-  const vy = velocity.y + correction * 0.78 + (gliding ? 13 : 0);
-  return {
-    x: velocity.x,
-    y: y < height * 0.12 ? Math.max(24, vy) : y > height * 0.84 ? Math.min(-24, vy) : vy,
-    gliding,
-  };
+  return { x: velocity.x, y: cruise(y, height, velocity.y, correction, Number(gliding)), gliding };
 }
 
 export function flockAlarmDelay(plan: BirdPlan, distance: number) {
-  if (distance > plan.disturbanceRadius * 2) return undefined;
-  return Math.round(80 + distance * 0.65 + plan.reactionDelayMs * 0.55);
+  return flushDelay(distance, plan.disturbanceRadius, plan.reactionDelayMs, true);
 }

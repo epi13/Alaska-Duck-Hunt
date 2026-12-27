@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import {
+  clearForNext,
+  coverWeight,
   canReleaseCover,
   canSignalCover,
   coverPhase,
@@ -67,11 +69,7 @@ export class CampaignCoverSystem {
   update(nowMs: number, deltaMs: number) {
     this.nowMs = nowMs;
     const last = this.current;
-    const clearForNext =
-      !last ||
-      (last.visibleAt !== undefined && nowMs - last.visibleAt >= 800) ||
-      (last.releasedAt !== undefined && nowMs - last.releasedAt >= 4_000);
-    if (nowMs >= this.nextAt && clearForNext) this.openEncounter(nowMs);
+    if (nowMs >= this.nextAt && (!last || clearForNext(nowMs, last))) this.openEncounter(nowMs);
     const active = this.current;
     if (!active) {
       this.dog.seekCampaignCover(deltaMs);
@@ -158,9 +156,7 @@ export class CampaignCoverSystem {
     const choice = this.rng.weighted(
       selected.map((entry) => ({
         value: entry,
-        weight:
-          (entry.site.id === this.lastSite ? 1 : 5) *
-          (entry.speciesId === this.lastSpecies ? 1 : 3),
+        weight: coverWeight(entry.site.id === this.lastSite, entry.speciesId === this.lastSpecies),
       })),
     );
     const size = encounterSize(this.index, this.rng.next() < 0.69, remaining);

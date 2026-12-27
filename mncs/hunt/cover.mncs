@@ -1,0 +1,50 @@
+mncs 0.13;
+module hunt.cover;
+
+enum Phase { Searching, Signalling, Flushing, Watching }
+
+// Visibility and signalling use presence flags because zero is a valid timestamp.
+fn phase(now: f64, signalled: bool, visible: bool, since: f64) -> (result: Phase) {
+    if visible { return select((now - since) < 530.0, Phase.Flushing, Phase.Watching); }
+    return select(signalled, Phase.Signalling, Phase.Searching);
+}
+
+fn ready(now: f64, visible: bool, shown: f64, released: bool, release: f64) -> (result: bool) {
+    return (visible && ((now - shown) >= 800.0)) || (released && ((now - release) >= 4000.0));
+}
+
+fn signal(now: f64, start: f64, near: bool, water: bool) -> (result: bool) {
+    let elapsed: f64 = now - start;
+    if water { return elapsed >= 1520.0; }
+    return (near && (elapsed >= 690.0)) || (elapsed >= 3650.0);
+}
+
+fn release(now: f64, signalled: f64, water: bool) -> (result: bool) {
+    return (now - signalled) >= select(water, 590.0, 690.0);
+}
+
+fn schedule(start: f64, released: f64, cadence: f64, jitter: f64) -> (result: f64) {
+    let scheduled: f64 = start + cadence + jitter;
+    let earliest: f64 = released + 1620.0;
+    return select(scheduled > earliest, scheduled, earliest);
+}
+
+fn lookalike(wave: i32) -> (result: bool) {
+    return (wave > 1) && ((wave % 5) == 3);
+}
+
+fn count(wave: i32, paired: bool, remaining: i32, limit: i32) -> (result: i32) {
+    let desired: i32 = select((wave == 0) || (!paired), 1, limit);
+    return select(remaining < desired, remaining, desired);
+}
+
+fn visible(x: f64, y: f64, width: f64, height: f64) -> (result: bool) {
+    let margin: f64 = select((width * 0.09) < 54.0, width * 0.09, 54.0);
+    return ((x >= margin) && (x <= (width - margin))) && ((y >= (height * 0.33)) && (y < (height * 0.94)));
+}
+
+fn weight(same_site: bool, same_species: bool) -> (result: i32) {
+    let site: i32 = select(same_site, 1, 5);
+    let species: i32 = select(same_species, 1, 3);
+    return site *% species;
+}

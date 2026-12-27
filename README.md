@@ -1,5 +1,7 @@
 # ALASKA DUCK HUNT
 
+See [the MNCS port](docs/mncs.md) for the gameplay modules, browser build and native tests.
+
 ![Alaska Duck Hunt bird behavior concept](docs/images/bird-behavior-concept.png)
 
 An original retro-modern browser hunting game set across Alaska’s flyways, coasts, forests, tundra, and alpine country. Track fast procedural flights, identify targets, avoid protected lookalikes, master shifting weather, and progress north through a local-first campaign.

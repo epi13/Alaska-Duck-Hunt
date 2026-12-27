@@ -1,3 +1,4 @@
+import { cover } from '../hunt';
 import type { NormalizedPoint } from '../scenes/scene-map';
 
 export type CoverCue = 'scent' | 'water';
@@ -15,8 +16,25 @@ export const COVER_PAIR_LIMIT = 2;
 export const FIRST_COVER_AT = 350;
 
 export function coverPhase(nowMs: number, time: CoverTiming): CoverPhase {
-  if (time.visibleAt !== undefined) return nowMs - time.visibleAt < 530 ? 'flushing' : 'watching';
-  return time.signalledAt === undefined ? 'searching' : 'signalling';
+  const phase = cover.phase(
+    nowMs,
+    Number(time.signalledAt !== undefined),
+    Number(time.visibleAt !== undefined),
+    time.visibleAt ?? 0,
+  );
+  return (['searching', 'signalling', 'flushing', 'watching'] as const)[phase]!;
+}
+
+export function clearForNext(nowMs: number, time: CoverTiming) {
+  return Boolean(
+    cover.ready(
+      nowMs,
+      Number(time.visibleAt !== undefined),
+      time.visibleAt ?? 0,
+      Number(time.releasedAt !== undefined),
+      time.releasedAt ?? 0,
+    ),
+  );
 }
 
 export function canSignalCover(
@@ -25,40 +43,27 @@ export function canSignalCover(
   isDogNear: boolean,
   cue: CoverCue,
 ) {
-  const elapsed = nowMs - startedAt;
-  // Water encounters surface on their own; the dog can watch from the bank.
-  if (cue === 'water') return elapsed >= 1_520;
-  return (isDogNear && elapsed >= 690) || elapsed >= 3_650;
+  return Boolean(cover.signal(nowMs, startedAt, Number(isDogNear), Number(cue === 'water')));
 }
 
 export function canReleaseCover(nowMs: number, signalledAt: number, cue: CoverCue) {
-  return nowMs - signalledAt >= (cue === 'water' ? 590 : 690);
+  return Boolean(cover.release(nowMs, signalledAt, Number(cue === 'water')));
 }
 
-export function nextCoverAt(
-  startedAt: number,
-  releasedAt: number,
-  cadenceMs: number,
-  jitterMs: number,
-) {
-  // Leave breathing room after a slow approach, rather than stacking new cover groups.
-  return Math.max(startedAt + cadenceMs + jitterMs, releasedAt + 1_620);
-}
+export const nextCoverAt = cover.schedule;
 
 export function isLookalikeWave(index: number) {
-  return index > 1 && index % 5 === 3;
+  return Boolean(cover.lookalike(index));
 }
 
 export function encounterSize(index: number, paired: boolean, remaining: number) {
-  return Math.min(remaining, index === 0 || !paired ? 1 : COVER_PAIR_LIMIT);
+  return cover.count(index, Number(paired), remaining, COVER_PAIR_LIMIT);
 }
 
 export function isCoverOnScreen(point: NormalizedPoint, width: number, height: number) {
-  const horizontal = Math.min(54, width * 0.09);
-  return (
-    point.x >= horizontal &&
-    point.x <= width - horizontal &&
-    point.y >= height * 0.33 &&
-    point.y < height * 0.94
-  );
+  return Boolean(cover.visible(point.x, point.y, width, height));
+}
+
+export function coverWeight(sameSite: boolean, sameSpecies: boolean) {
+  return cover.weight(Number(sameSite), Number(sameSpecies));
 }

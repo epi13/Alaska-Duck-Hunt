@@ -1,5 +1,7 @@
 mncs 0.13;
 module hunt.core;
+use hunt.cover as cover;
+use hunt.session as session;
 use engine.math.picking as pick;
 use hunt.rules as rules;
 use hunt.birds as birds;
@@ -23,9 +25,6 @@ fn points(base: f64, posture: f64, distance: f64, speed: f64, combo: f64) -> (re
     return base * posture * range * difficulty * streak;
 }
 
-fn penalize(score: i64, penalty: i64) -> (result: i64) {
-    return select(score > penalty, score -% penalty, 0);
-}
 
 // Profile codes follow the exhaustive FlightProfile binding in bird-behavior.
 fn horizontal(profile: i64, t: f64, direction: f64, speed: f64, accel: f64) -> (result: f64) {
@@ -64,4 +63,28 @@ fn launchy(rise: f64, lift: f64, run: f64, progress: f64) -> (result: f64) {
 fn correction(y: f64, height: f64, altitude: f64, formation: f64, rise: f64) -> (result: f64) {
     let target: f64 = height * (0.84 - altitude * 0.76 + formation);
     return motion.steering(y, target, 1.2, rise);
+}
+
+fn cruise(y: f64, height: f64, velocity: f64, adjust: f64, gliding: bool) -> (result: f64) {
+    let vy: f64 = velocity + adjust * 0.78 + select(gliding, 13.0, 0.0);
+    if y < (height * 0.12) { return select(vy < 24.0, 24.0, vy); }
+    if y > (height * 0.84) { return select(vy > (0.0 - 24.0), 0.0 - 24.0, vy); }
+    return vy;
+}
+
+fn delay(distance: f64, radius: f64, reaction: f64, flock: bool) -> (result: f64) {
+    if flock {
+        if distance > (radius * 2.0) { return 0.0 - 1.0; }
+        return 80.0 + distance * 0.65 + reaction * 0.55;
+    }
+    if (distance > radius) || (radius <= 0.0) { return 0.0 - 1.0; }
+    let proximity: f64 = 1.0 - distance / radius;
+    let wait: f64 = reaction * (1.0 - proximity * 0.45);
+    return select(wait < 0.0, 0.0, wait);
+}
+
+fn aim(position: f64, extent: f64, negative: bool, positive: bool, sensitivity: f64, delta: f64) -> (result: f64) {
+    let step: f64 = 360.0 * sensitivity * (delta / 1000.0);
+    let first: f64 = select(negative, position - step, position);
+    return clamp(select(positive, first + step, first), 30.0, extent - 30.0);
 }

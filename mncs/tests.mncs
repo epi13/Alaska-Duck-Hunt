@@ -1,0 +1,45 @@
+mncs 0.19;
+module hunt.tests;
+use hunt.core as core;
+use hunt.cover as cover;
+use hunt.session as session;
+use hunt.rules as rules;
+use hunt.birds as birds;
+use mncs.test.assertions;
+use mncs.test.suite;
+
+test replay() -> (result: TestResult) {
+    return from_assertion(equals_bool(true, core.mix(4294967295) == 142530043, 1));
+}
+
+test concealed_bonus() -> (result: TestResult) {
+    let reveal: birds.State = birds.advance(birds.State.Concealed, birds.Event.Disturbed, true);
+    let bonus: birds.State = birds.advance(reveal, birds.Event.RevealDone, true);
+    return from_assertion(equals_bool(true, (birds.index(bonus) == 9) && (!birds.targetable(reveal, 0.0)), 2));
+}
+
+test missed_limit() -> (result: TestResult) {
+    let failures: i32 = rules.failures(100.0, 100.0, 1.0, 1.0, 50.0, 50.0, 100.0, 100.0, 0.0, 0.0, 1.0, 1.0, true, 2.0);
+    return from_assertion(equals_bool(true, failures == 32, 3));
+}
+
+test empty_round() -> (result: TestResult) {
+    return from_assertion(equals_bool(true, rules.percent(0.0, 0.0) == 0.0, 4));
+}
+
+test shot_sequence() -> (result: TestResult) {
+    let initial: session.Round = session.start(2, 1);
+    let first: session.Round = session.apply(initial, session.Outcome.Target, 550);
+    let second: session.Round = session.apply(first, session.Outcome.Protected, 800);
+    let full: session.Round = session.replenish(second, 2);
+    let counts: bool = (full.hits == 1) && ((full.shots == 2) && (full.protected_hits == 1));
+    let reset: bool = (full.combo == 0) && ((full.score == 0) && (full.reserve == 0));
+    return from_assertion(equals_bool(true, (counts && reset) && (full.ammo == 2), 5));
+}
+
+test water_and_scent() -> (result: TestResult) {
+    let scent: bool = cover.signal(690.0, 0.0, true, false);
+    let water: bool = cover.signal(690.0, 0.0, true, true);
+    let clear: bool = cover.ready(800.0, true, 0.0, false, 0.0);
+    return from_assertion(equals_bool(true, (scent && (!water)) && clear, 6));
+}
