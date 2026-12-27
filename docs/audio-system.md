@@ -2,7 +2,7 @@
 
 > Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
 
-The audio system uses decoded, cached `AudioBuffer` samples rather than runtime oscillator effects. Original WAV masters are retained under `assets/generated/audio/masters`; compressed Ogg files under `public/assets/audio` are the only runtime payload. Rights and provenance are recorded in `AUDIO_SOURCES_AND_LICENSES.md` and the generated checksum manifest.
+The audio system uses decoded, cached `AudioBuffer` samples rather than runtime oscillator effects. Original WAV masters are retained under `assets/generated/audio/masters`; compressed Ogg files under `assets/runtime/audio` are the only runtime payload. Rights and provenance are recorded in `AUDIO_SOURCES_AND_LICENSES.md` and the generated checksum manifest.
 
 ## Signal flow
 

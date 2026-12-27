@@ -20,7 +20,7 @@ Development builds publish `data-bird-animation-telemetry` on `#aim-layer`. Each
 
 ## Atlas contract
 
-Each of the 16 species has `public/assets/birds/<species>/atlas.png`, `atlas.json`, and `preview.png`. Normal atlases are 1024×512 with two 4×4 variants and 128-pixel logical frames. The crane atlas is 1536×768 with 192-pixel logical frames. Every JSON file has 32 named frames in `<variant>/<pose>/0` form. Runtime animation maps typed bird states to those names, filters only frames present in that species atlas, and registers Phaser animations once per texture/variant/state.
+Each of the 16 species has `assets/runtime/birds/<species>/atlas.png`, `atlas.json`, and `preview.png`. Normal atlases are 1024×512 with two 4×4 variants and 128-pixel logical frames. The crane atlas is 1536×768 with 192-pixel logical frames. Every JSON file has 32 named frames in `<variant>/<pose>/0` form. Runtime animation maps typed bird states to those names, filters only frames present in that species atlas, and registers Phaser animations once per texture/variant/state.
 
 The Field Guide uses a separate four-frame preview strip derived from the production atlas. It therefore shows an intentional alert/takeoff/flight sequence without exposing a whole sprite sheet. `prefers-reduced-motion` freezes the preview.
 

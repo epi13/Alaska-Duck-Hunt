@@ -14,5 +14,5 @@ Frames in row order: idle; sniff; search-walk contact A/B; search-trot extension
 - Keyed master: `keyed/alaska-husky-master.png` (1254×1254).
 - Processing: split the authored cells, isolate the largest foreground component, remove chroma pixels, nearest-neighbor scale, normalize the paw baseline, quantize the opaque palette, and force binary alpha.
 - Processed master: `processed/alaska-husky-atlas.png` (512×512, 16 named 128×128 frames).
-- Production output: `public/assets/characters/alaska-husky/{atlas.png,atlas.json,preview.png}`.
+- Production output: `assets/runtime/characters/alaska-husky/{atlas.png,atlas.json,preview.png}`.
 - The retrieve/carry pose was intentionally omitted because the current game has no retrieve mechanic.

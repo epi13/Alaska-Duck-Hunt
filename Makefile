@@ -14,12 +14,12 @@ MODULES := $(wildcard mncs/hunt/*.mncs mncs/desktop/*.mncs) $(ENGINE)/engine/pla
 check: verify-inputs test native-check
 verify-inputs:
 	@sha256sum --quiet -c native/assets.sha256
-	@find assets public -type f -print | LC_ALL=C sort | diff -u <(cut -c67- native/assets.sha256 | LC_ALL=C sort) -
-	@awk 'NR == 1 {next} $$1 !~ /^[0-9]+$$/ || $$1 < 1 || $$1 >= 2048 || ids[$$1]++ || NF < 2 {print "invalid resource", NR; bad=1} END {exit bad}' native/resources.txt
-	@awk '$$2 ~ /^public\// {print $$2}' native/resources.txt | while read -r path; do test -s "$$path" || { echo "Missing $$path"; exit 1; }; done
+	@find assets -type f -print | LC_ALL=C sort | diff -u <(cut -c67- native/assets.sha256 | LC_ALL=C sort) -
+	@awk 'NR == 1 {next} $$1 !~ /^[0-9]+$$/ || $$1 < 1 || $$1 >= 2048 || ids[$$1]++ || NF < 2 || ($$2 ~ /^(public|assets)\// && $$2 !~ /^assets\/runtime\//) {print "invalid resource", NR; bad=1} END {exit bad}' native/resources.txt
+	@awk '$$2 ~ /^assets\/runtime\// {print $$2}' native/resources.txt | while read -r path; do test -s "$$path" || { echo "Missing $$path"; exit 1; }; done
 	@jq -e '(.assets | length == 42) and all(.assets[]; .originalProceduralSynthesis and (.externalRecordingUsed == false))' assets/generated/audio/manifest.json >/dev/null
 	@jq -r '.assets[] | (.masterSha256+"  "+.masterPath), (.processedSha256+"  "+.processedPath)' assets/generated/audio/manifest.json | sha256sum --quiet -c -
-	@diff -u <(jq -r '.assets[].processedPath' assets/generated/audio/manifest.json | LC_ALL=C sort) <(awk '$$2 ~ /^public\/assets\/audio\// {print $$2}' native/resources.txt | LC_ALL=C sort)
+	@diff -u <(jq -r '.assets[].processedPath' assets/generated/audio/manifest.json | LC_ALL=C sort) <(awk '$$2 ~ /^assets\/runtime\/audio\// {print $$2}' native/resources.txt | LC_ALL=C sort)
 	@echo "Verified source media, regional resources and audio provenance"
 test:
 	@mkdir -p $(BUILD)
@@ -85,5 +85,5 @@ native-package: verify-inputs native-check
 	cp $(BUILD)/alaska LICENSE AUDIO_SOURCES_AND_LICENSES.md native/resources.txt "$$dir/"; \
 	cp docs/native.md "$$dir/README.md"; \
 	cp docs/regulatory-sources.md "$$dir/"; \
-	awk '$$2 ~ /^public\// {print $$2}' native/resources.txt | xargs cp --parents -t "$$dir/"; \
+	awk '$$2 ~ /^assets\/runtime\// {print $$2}' native/resources.txt | xargs cp --parents -t "$$dir/"; \
 	tar -C "$$stage" -czf $(BUILD)/Alaska-Duck-Hunt-linux-x86_64.tar.gz Alaska-Duck-Hunt

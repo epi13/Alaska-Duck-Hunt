@@ -2,7 +2,7 @@
 
 This directory is the verified pre-atlas production baseline archived before the named-animation migration.
 
-- Archived from: `public/assets/birds/*.png`
+- Archived from: `assets/runtime/birds/*.png`
 - Repository state: `5b509a4a2cd9b048d7f0752b430621479a0d10ad`
 - Archive date: 2026-07-20
 - Original implementation commit: `aac61c51739ffea76ecaae47f2ab1e5ef594094a`

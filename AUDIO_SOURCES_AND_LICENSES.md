@@ -12,7 +12,7 @@ The generated audio is an original project asset and may be redistributed under 
 
 - Original generator at commit 1300973 in the reference branch, `scripts/generate-audio-assets.ts`
 - Original masters: `assets/generated/audio/masters/*.wav`
-- Processed runtime files: `public/assets/audio/*.ogg`
+- Processed runtime files: `assets/runtime/audio/*.ogg`
 - Machine-readable checksums and per-file provenance: `assets/generated/audio/manifest.json`
 - Master format: mono PCM WAV, 32 kHz, 16-bit
 - Runtime format: mono Ogg Vorbis

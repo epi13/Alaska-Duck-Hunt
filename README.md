@@ -28,6 +28,15 @@ adapter written in C. See [architecture](docs/architecture.md),
 Design and art notes describe the original game and include features that
 have yet to reach the desktop build.
 
+## Assets
+
+- `assets/runtime/` contains the art, audio and metadata used by the game.
+- `assets/generated/` keeps production masters, prompts and provenance.
+- `assets/references/` holds reference collections and attribution.
+
+The Linux package copies only runtime files listed in `native/resources.txt`.
+Run `make verify-inputs` to check the asset inventory and audio provenance.
+
 ## Regulatory disclaimer
 
 **ALASKA DUCK HUNT is a fictional arcade game—not hunting instruction or legal advice.** Its round limits, seasons, scores, locations and objectives are invented for play. Real rules change by year, species, region and game-management unit, land manager, residency and subsistence eligibility, permit or registration requirement, emergency order, and hunting method. Before hunting, identify every bird and consult current Alaska Department of Fish and Game regulations, applicable U.S. Fish & Wildlife Service regulations, emergency orders, permit conditions, and land-manager rules. If uncertain, do not shoot.

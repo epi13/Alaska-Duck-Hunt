@@ -6,7 +6,7 @@ The field companion is an original working Alaskan Husky, not a standardized sho
 
 ## Production format
 
-`public/assets/characters/alaska-husky/atlas.png` is a 512×640 transparent sheet containing twenty 128×128 frames. `atlas.json` assigns semantic frame names and records the canonical right-facing direction and normalized paw contact `(0.5, 0.875)`. `preview.png` is a four-pose reference strip. Runtime paths and animation groups are typed in `src/data/husky-sprites.ts`; no numeric-frame contract remains in the Phaser system.
+`assets/runtime/characters/alaska-husky/atlas.png` is a 512×640 transparent sheet containing twenty 128×128 frames. `atlas.json` assigns semantic frame names and records the canonical right-facing direction and normalized paw contact `(0.5, 0.875)`. `preview.png` is a four-pose reference strip. Runtime paths and animation groups are typed in `src/data/husky-sprites.ts`; no numeric-frame contract remains in the Phaser system.
 
 The atlas supplies idle, sniff, search walk, search trot, run, slow cautious approach, alert, look-to-cover, bound, flush reaction, stop/watch, celebration, and a dedicated turn pose. Search walk, trot, and run have two-frame gait cycles. Idle, sniff, watch, and celebration have subtle tail, breath, and head variants derived from the original artwork; the paws stay on the original baseline. Carry/retrieve is absent because the game currently has no retrieval mechanic; add it only together with real gameplay state and validation.
 

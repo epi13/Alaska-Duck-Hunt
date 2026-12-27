@@ -8,7 +8,7 @@ from PIL import Image
 
 BASE = Path(__file__).resolve().parents[1]
 ARCHIVE = BASE / "assets/generated/characters/alaska-husky"
-PUBLIC = BASE / "public/assets/characters/alaska-husky"
+RUNTIME = BASE / "assets/runtime/characters/alaska-husky"
 SIZE = 128
 
 
@@ -62,7 +62,7 @@ def shifted_pose(cell, *, tail, head, breath):
 def main():
     original = Image.open(ARCHIVE / "processed/alaska-husky-atlas.png").convert("RGBA")
     runtime = Image.new("RGBA", (512, 640))
-    manifest = json.loads((PUBLIC / "atlas.json").read_text())
+    manifest = json.loads((RUNTIME / "atlas.json").read_text())
     frames = manifest["frames"]
     cells = {}
     for name, value in tuple(frames.items()):
@@ -89,7 +89,7 @@ def main():
         assert set(cell_data(cell.getchannel("A"))) == {0, 255}
         assert len(set(cell_data(cell))) <= 32, name
     manifest["meta"]["size"]["h"] = runtime.height
-    runtime.save(PUBLIC / "atlas.png", optimize=True)
+    runtime.save(RUNTIME / "atlas.png", optimize=True)
     text = json.dumps(manifest, indent=2)
     text = re.sub(
         r'\{\s*"frame": \{\s*"x": (\d+),\s*"y": (\d+),\s*"w": (\d+),\s*"h": (\d+)\s*\}\s*\}',
@@ -101,16 +101,16 @@ def main():
     text = re.sub(
         r'\{\s*"x": (0\.5),\s*"y": (0\.875)\s*\}', r'{ "x": \1, "y": \2 }', text,
     )
-    (PUBLIC / "atlas.json").write_text(text + "\n")
+    (RUNTIME / "atlas.json").write_text(text + "\n")
 
     preview = Image.new("RGBA", (512, SIZE))
     for i, name in enumerate(("idle/0", "sniff/1", "search-trot/0", "celebrate/1")):
         preview.paste(cells[name], (i * SIZE, 0))
-    preview.save(PUBLIC / "preview.png", optimize=True)
+    preview.save(RUNTIME / "preview.png", optimize=True)
     record_path = ARCHIVE / "validation.json"
     record = json.loads(record_path.read_text())
     record["runtimeFrameGrid"] = dict(columns=4, rows=5, frameWidth=SIZE, frameHeight=SIZE)
-    for path in (PUBLIC / "atlas.png", PUBLIC / "atlas.json", PUBLIC / "preview.png"):
+    for path in (RUNTIME / "atlas.png", RUNTIME / "atlas.json", RUNTIME / "preview.png"):
         record["sha256"][str(path.relative_to(BASE))] = hashlib.sha256(path.read_bytes()).hexdigest()
     record_path.write_text(json.dumps(record, indent=2) + "\n")
 

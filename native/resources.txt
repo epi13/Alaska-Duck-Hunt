@@ -1,7 +1,7 @@
 1280 720 Alaska Duck Hunt
-1 public/assets/ui/start-copper-river.webp
-3 public/assets/ui/title-flight-mallard.png
-4 public/assets/characters/alaska-husky/atlas.png
+1 assets/runtime/ui/start-copper-river.webp
+3 assets/runtime/ui/title-flight-mallard.png
+4 assets/runtime/characters/alaska-husky/atlas.png
 20 ALASKA
 21 DUCK HUNT
 22 CLASSIC HUNT
@@ -25,73 +25,73 @@
 40 Press Enter to start
 41 Esc   Quit
 42 RELOAD
-50 public/assets/scenes/matsu.png
+50 assets/runtime/scenes/matsu.png
 70 Mat-Su Valley Wetlands
 90 Wetland Orientation
-51 public/assets/scenes/cook.png
+51 assets/runtime/scenes/cook.png
 71 Cook Inlet Coastal Marsh
 91 Tidal Crossing
-52 public/assets/scenes/copper.png
+52 assets/runtime/scenes/copper.png
 72 Copper River Delta
 92 Delta Weather
-53 public/assets/scenes/yk.png
+53 assets/runtime/scenes/yk.png
 73 Yukon–Kuskokwim Delta
 93 Identification Line
-54 public/assets/scenes/interior.png
+54 assets/runtime/scenes/interior.png
 74 Interior Boreal Forest
 94 Boreal Openings
-55 public/assets/scenes/arctic.png
+55 assets/runtime/scenes/arctic.png
 75 Arctic Coastal Plain
 95 Coastal Plain
-56 public/assets/scenes/aleutian.png
+56 assets/runtime/scenes/aleutian.png
 76 Aleutian Shoreline
 96 Squall Passage
-57 public/assets/scenes/southeast.png
+57 assets/runtime/scenes/southeast.png
 77 Southeast Rainforest Estuary
 97 Rainforest Estuary
-58 public/assets/scenes/tundra.png
+58 assets/runtime/scenes/tundra.png
 78 Tundra Lake Country
 98 Lake Country
-59 public/assets/scenes/alpine.png
+59 assets/runtime/scenes/alpine.png
 79 Alpine Ptarmigan Country
 99 High Country
-60 public/assets/scenes/willow.png
+60 assets/runtime/scenes/willow.png
 80 Snow-Covered Willow Country
 100 Winter Willow
-61 public/assets/scenes/river.png
+61 assets/runtime/scenes/river.png
 81 River Flats During Migration
 101 Migration Finale
-110 public/assets/birds/mallard/atlas.png
+110 assets/runtime/birds/mallard/atlas.png
 130 Mallard
-111 public/assets/birds/pintail/atlas.png
+111 assets/runtime/birds/pintail/atlas.png
 131 Northern Pintail
-112 public/assets/birds/wigeon/atlas.png
+112 assets/runtime/birds/wigeon/atlas.png
 132 American Wigeon
-113 public/assets/birds/teal/atlas.png
+113 assets/runtime/birds/teal/atlas.png
 133 Green-winged Teal
-114 public/assets/birds/scaup/atlas.png
+114 assets/runtime/birds/scaup/atlas.png
 134 Greater Scaup
-115 public/assets/birds/eider/atlas.png
+115 assets/runtime/birds/eider/atlas.png
 135 Common Eider
-116 public/assets/birds/harlequin/atlas.png
+116 assets/runtime/birds/harlequin/atlas.png
 136 Harlequin Duck
-117 public/assets/birds/goldeneye/atlas.png
+117 assets/runtime/birds/goldeneye/atlas.png
 137 Common Goldeneye
-118 public/assets/birds/goose/atlas.png
+118 assets/runtime/birds/goose/atlas.png
 138 Greater White-fronted Goose
-119 public/assets/birds/canada-goose/atlas.png
+119 assets/runtime/birds/canada-goose/atlas.png
 139 Canada Goose
-120 public/assets/birds/snow-goose/atlas.png
+120 assets/runtime/birds/snow-goose/atlas.png
 140 Snow Goose
-121 public/assets/birds/brant/atlas.png
+121 assets/runtime/birds/brant/atlas.png
 141 Brant
-122 public/assets/birds/crane/atlas.png
+122 assets/runtime/birds/crane/atlas.png
 142 Sandhill Crane
-123 public/assets/birds/grouse/atlas.png
+123 assets/runtime/birds/grouse/atlas.png
 143 Spruce Grouse
-124 public/assets/birds/ptarmigan/atlas.png
+124 assets/runtime/birds/ptarmigan/atlas.png
 144 Willow Ptarmigan
-125 public/assets/birds/spectacled/atlas.png
+125 assets/runtime/birds/spectacled/atlas.png
 145 Spectacled Eider
 150 Campaign
 160 Unlock 12 Alaska habitats
@@ -191,56 +191,56 @@
 223 Watch the water
 224 Scent picked up
 225 Birds away
-300 public/assets/habitat/regions/southcentral-wetland.png
-301 public/assets/habitat/regions/coastal-delta.png
-302 public/assets/habitat/regions/western-tundra.png
-303 public/assets/habitat/regions/boreal-interior.png
-304 public/assets/habitat/regions/southeast-rainforest.png
-305 public/assets/habitat/regions/arctic-alpine.png
-306 public/assets/habitat/regions/aleutian-coast.png
-307 public/assets/habitat/regions/winter-willow.png
-400 public/assets/audio/ui-nav.ogg
-401 public/assets/audio/ui-mechanical.ogg
-402 public/assets/audio/weapon-shot.ogg
-403 public/assets/audio/weapon-reload.ogg
-404 public/assets/audio/weapon-empty.ogg
-405 public/assets/audio/feedback-hit.ogg
-406 public/assets/audio/feedback-miss.ogg
-407 public/assets/audio/feedback-protected.ogg
-408 public/assets/audio/wing-small.ogg
-409 public/assets/audio/wing-medium.ogg
-410 public/assets/audio/wing-large.ogg
-411 public/assets/audio/water-takeoff.ogg
-412 public/assets/audio/water-land.ogg
-413 public/assets/audio/ground-flush.ogg
-414 public/assets/audio/ground-land.ogg
-415 public/assets/audio/vegetation-rustle.ogg
-416 public/assets/audio/rain-detail.ogg
-417 public/assets/audio/call-duck-dabbler.ogg
-418 public/assets/audio/call-duck-diver.ogg
-419 public/assets/audio/call-sea-duck.ogg
-420 public/assets/audio/call-goose-group.ogg
-421 public/assets/audio/call-crane.ogg
-422 public/assets/audio/call-grouse.ogg
-423 public/assets/audio/call-ptarmigan.ogg
-424 public/assets/audio/dog-sniff.ogg
-425 public/assets/audio/dog-bark.ogg
-426 public/assets/audio/dog-pant.ogg
-427 public/assets/audio/dog-movement.ogg
-428 public/assets/audio/dog-celebrate.ogg
-429 public/assets/audio/ambience-wind.ogg
-430 public/assets/audio/ambience-rain.ogg
-431 public/assets/audio/ambience-surf.ogg
-432 public/assets/audio/ambience-river.ogg
-433 public/assets/audio/ambience-tundra.ogg
-434 public/assets/audio/ambience-forest.ogg
-435 public/assets/audio/ambience-marsh.ogg
-436 public/assets/audio/ambience-snow.ogg
-437 public/assets/audio/music-menu.ogg
-438 public/assets/audio/music-briefing.ogg
-439 public/assets/audio/music-hunt.ogg
-440 public/assets/audio/music-final.ogg
-441 public/assets/audio/music-results.ogg
+300 assets/runtime/habitat/regions/southcentral-wetland.png
+301 assets/runtime/habitat/regions/coastal-delta.png
+302 assets/runtime/habitat/regions/western-tundra.png
+303 assets/runtime/habitat/regions/boreal-interior.png
+304 assets/runtime/habitat/regions/southeast-rainforest.png
+305 assets/runtime/habitat/regions/arctic-alpine.png
+306 assets/runtime/habitat/regions/aleutian-coast.png
+307 assets/runtime/habitat/regions/winter-willow.png
+400 assets/runtime/audio/ui-nav.ogg
+401 assets/runtime/audio/ui-mechanical.ogg
+402 assets/runtime/audio/weapon-shot.ogg
+403 assets/runtime/audio/weapon-reload.ogg
+404 assets/runtime/audio/weapon-empty.ogg
+405 assets/runtime/audio/feedback-hit.ogg
+406 assets/runtime/audio/feedback-miss.ogg
+407 assets/runtime/audio/feedback-protected.ogg
+408 assets/runtime/audio/wing-small.ogg
+409 assets/runtime/audio/wing-medium.ogg
+410 assets/runtime/audio/wing-large.ogg
+411 assets/runtime/audio/water-takeoff.ogg
+412 assets/runtime/audio/water-land.ogg
+413 assets/runtime/audio/ground-flush.ogg
+414 assets/runtime/audio/ground-land.ogg
+415 assets/runtime/audio/vegetation-rustle.ogg
+416 assets/runtime/audio/rain-detail.ogg
+417 assets/runtime/audio/call-duck-dabbler.ogg
+418 assets/runtime/audio/call-duck-diver.ogg
+419 assets/runtime/audio/call-sea-duck.ogg
+420 assets/runtime/audio/call-goose-group.ogg
+421 assets/runtime/audio/call-crane.ogg
+422 assets/runtime/audio/call-grouse.ogg
+423 assets/runtime/audio/call-ptarmigan.ogg
+424 assets/runtime/audio/dog-sniff.ogg
+425 assets/runtime/audio/dog-bark.ogg
+426 assets/runtime/audio/dog-pant.ogg
+427 assets/runtime/audio/dog-movement.ogg
+428 assets/runtime/audio/dog-celebrate.ogg
+429 assets/runtime/audio/ambience-wind.ogg
+430 assets/runtime/audio/ambience-rain.ogg
+431 assets/runtime/audio/ambience-surf.ogg
+432 assets/runtime/audio/ambience-river.ogg
+433 assets/runtime/audio/ambience-tundra.ogg
+434 assets/runtime/audio/ambience-forest.ogg
+435 assets/runtime/audio/ambience-marsh.ogg
+436 assets/runtime/audio/ambience-snow.ogg
+437 assets/runtime/audio/music-menu.ogg
+438 assets/runtime/audio/music-briefing.ogg
+439 assets/runtime/audio/music-hunt.ogg
+440 assets/runtime/audio/music-final.ogg
+441 assets/runtime/audio/music-results.ogg
 450 AUDIO & MOTION
 451 Master volume
 452 Music

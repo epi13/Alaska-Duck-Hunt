@@ -21,9 +21,9 @@
   "sha256": {
     "keyed/alaska-husky-master.png": "96eaf4ed8b1d0907f48b4cf5e5636f19fea169359224cbc959b847eec745d3a6",
     "processed/alaska-husky-atlas.png": "e90a94884440f2394264c9fad48e43a87f899e1ae0b6bced1d237bc6a1dacd82",
-    "public/assets/characters/alaska-husky/atlas.png": "a31b15110a149c156599975ab597c3d03b1d7b9bfebd5138230a991e766b7938",
-    "public/assets/characters/alaska-husky/atlas.json": "f40ecfcbeaf509961243bae06c5d3168e6072d11e684683d6594270f2ea36b28",
-    "public/assets/characters/alaska-husky/preview.png": "56044371b9ae14035f066f4c3a06e47d6645d8a9bcef0fa74c7556b127c44805"
+    "assets/runtime/characters/alaska-husky/atlas.png": "a31b15110a149c156599975ab597c3d03b1d7b9bfebd5138230a991e766b7938",
+    "assets/runtime/characters/alaska-husky/atlas.json": "f40ecfcbeaf509961243bae06c5d3168e6072d11e684683d6594270f2ea36b28",
+    "assets/runtime/characters/alaska-husky/preview.png": "56044371b9ae14035f066f4c3a06e47d6645d8a9bcef0fa74c7556b127c44805"
   },
   "runtimeFrameGrid": {
     "columns": 4,

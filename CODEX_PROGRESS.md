@@ -133,7 +133,7 @@ Last updated: 2026-12-26
 - Accepted concept/final fidelity ledger: both retain the Copper River braided-water middle depth, distant snowy mountains, broad sky flight lane, dense foreground reeds/logs, dog search corridor, water birds, and upright crane reveal. The final intentionally adds the playable HUD/reticle, packs more birds into deterministic flocks, and uses the existing three-layer scene plate rather than baking birds or dog into the background.
 - Production Workbox precaches 73 entries (about 25.97 MB), including all 16 atlases, metadata, previews, and location art. The known non-failing Phaser chunk-size warning remains.
 
-- Scene-art phase files: `src/data/scene-art.ts`, `src/data/scene-art.test.ts`, `src/game/HuntScene.ts`, `src/main.ts`, `scripts/validate-assets.ts`, `tests/e2e/game.spec.ts`, `assets/generated/`, `assets/references/Alaska_Duck_Hunt_Reference_Pack/`, `public/assets/{scenes,characters,habitat}/`, `docs/art-pipeline.md`, `README.md`, and this progress log.
+- Scene-art phase files: `src/data/scene-art.ts`, `src/data/scene-art.test.ts`, `src/game/HuntScene.ts`, `src/main.ts`, `scripts/validate-assets.ts`, `tests/e2e/game.spec.ts`, `assets/generated/`, `assets/references/Alaska_Duck_Hunt_Reference_Pack/`, `assets/runtime/{scenes,characters,habitat}/`, `docs/art-pipeline.md`, `README.md`, and this progress log.
 - `npm run validate:assets`: passed for 10 bird sheets, 12 scene plates, one dog sheet, and three habitat atlases.
 - Scene-art validation: `npm run typecheck` and `npm run lint` passed; Vitest passed 10/10 across three files; development Playwright passed 5/5; `npm run check` and the production PWA build passed; production Playwright passed 4/4 applicable tests with one expected development-only MIME test skipped.
 - Browser visual QA: Chromium at 1440×900 and 390×844 loaded the Copper River hunt with the correct plate, three declared scene layers, animated dog, four illustrated birds, near/far flight telemetry, and no console or page errors. The original concept/final fidelity ledger retained the open sky lane, distant snowy mountain band, braided-water middle depth, foreground dog corridor, and irregular cover silhouettes while intentionally omitting HUD and characters from the opaque art plate.
@@ -223,7 +223,7 @@ Last updated: 2026-12-26
 - Replaced the docs-only splash illustration and CSS/glyph menu wildlife with a layered Copper River production scene, animated Mallard preview sprites, and the packaged Alaskan Husky preview.
 - Added first-launch versus returning-campaign actions, direct Hunt Modes/Field Guide/Settings access, actual local progress summaries, offline/legal status, and six clearly separated menu destinations.
 - Added responsive compositions for widescreen, 4:3, tablet, portrait phone, and landscape phone plus static reduced-motion wildlife placement.
-- Preserved the generated design concept, prompt/brief, palette, lossless scene master, and licensing notes under `assets/generated/ui/start-screen`; the runtime WebP is under `public/assets/ui` and included in PWA precaching.
+- Preserved the generated design concept, prompt/brief, palette, lossless scene master, and licensing notes under `assets/generated/ui/start-screen`; the runtime WebP is under `assets/runtime/ui` and included in PWA precaching.
 - Added live persistence for best score, best accuracy, completed hunts, total valid hits, species identification, and the next campaign location.
 - Browser plugin availability was checked; it was not installed, so visual QA used the repository's Playwright/Chromium setup as the documented fallback.
 - Validation: `npm run validate:assets`, `npm run check` (60/60 Vitest tests plus production build), and the full 26/26 development Playwright suite passed. Production front-door coverage passed for first/returning launch, keyboard, touch, reduced motion, all required viewport shapes, Field Guide navigation, and packaged WebP delivery.
@@ -466,3 +466,13 @@ Last updated: 2026-12-26
 - 33 rules and 25 desktop tests passed. All nine packaged SDL replays
   passed, including identical player records across process restarts.
   Dated challenge history and detailed campaign ratings remain open.
+
+## Consolidated asset tree (2026-12-26)
+
+- Moved 124 runtime files into assets/runtime alongside assets/generated
+  and assets/references. All 124 retained identical content. Updated
+  resource and audio paths, the husky tooling, documentation and hashes.
+- All 492 inventory entries, 58 native tests and nine packaged SDL
+  replays passed. The archive contained exactly the 81 referenced media
+  files, each byte-identical to the working tree. No reference collections
+  or production masters were packaged.

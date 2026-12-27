@@ -5,11 +5,11 @@ These are original ImageGen production assets created on 2026-07-20 from the lic
 ## Output contract
 
 - `source/*.png`: full-resolution opaque generation outputs for the 12 location plates.
-- `public/assets/scenes/*.png`: centered 1280×720 nearest-neighbor production plates.
+- `assets/runtime/scenes/*.png`: centered 1280×720 nearest-neighbor production plates.
 - `assets/generated/characters/alaska-husky/keyed/alaska-husky-master.png`: keyed 4×4 source master.
-- `public/assets/characters/alaska-husky/`: named 512×512 alpha atlas, JSON metadata, and preview strip.
+- `assets/runtime/characters/alaska-husky/`: named 512×640 alpha atlas, JSON metadata, and preview strip.
 - `assets/generated/habitat/keyed/*.png`: keyed 4×2 source atlases.
-- `public/assets/habitat/*.png`: 1024×512 alpha atlases, 256×256 frames.
+- `assets/runtime/habitat/*.png`: 1024×512 alpha atlases, 256×256 frames.
 
 Chroma-key sources use `#FF00FF`. Alpha outputs were made with the repository image-generation skill's `remove_chroma_key.py` helper using a 48–118 soft matte, one-pixel edge contraction, and spill cleanup.
 

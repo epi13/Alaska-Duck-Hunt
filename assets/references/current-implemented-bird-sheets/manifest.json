@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repositoryCommit": "5b509a4a2cd9b048d7f0752b430621479a0d10ad",
-  "sourceDirectory": "public/assets/birds",
+  "sourceDirectory": "assets/runtime/birds",
   "frameWidth": 128,
   "frameHeight": 128,
   "columns": ["wing-up", "wing-neutral", "wing-down", "wing-neutral-2"],

@@ -23,4 +23,4 @@ Each species used the following production prompt, augmented with its identifica
 - Brant: dark adult, smaller adult, warm-season adult, cold-season adult; no invented sex markings.
 - Sandhill Crane: gray adult, rust-stained adult, smaller adult, winter-gray adult.
 
-The keyed generation sources are in `keyed/`. Production assets in `public/assets/birds/` were padded to a divisible grid, converted to alpha with the image-generation skill's chroma-removal helper, and nearest-neighbor reduced to 512×512. Phaser slices every sheet into sixteen 128×128 frames.
+The keyed generation sources are in `keyed/`. Production assets in `assets/runtime/birds/` were padded to a divisible grid, converted to alpha with the image-generation skill's chroma-removal helper, and nearest-neighbor reduced to 512×512. Phaser slices every sheet into sixteen 128×128 frames.

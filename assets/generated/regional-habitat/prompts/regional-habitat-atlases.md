@@ -10,4 +10,4 @@ Shared production brief:
 
 Regional briefs supplied the representative plant and terrain vocabulary documented in `docs/regional-habitat-art.md` for Southcentral wetland, coastal delta, western tundra, boreal Interior, Southeast rainforest, Arctic/alpine, Aleutian coast, and winter willow.
 
-Keyed sources are retained in `assets/generated/regional-habitat/keyed`. Production images were point-resized to 1024×1024 and processed with the ImageGen skill's `remove_chroma_key.py` helper using a soft magenta matte, despill, and one-pixel edge contraction. Final alpha sheets are in `public/assets/habitat/regions`.
+Keyed sources are retained in `assets/generated/regional-habitat/keyed`. Production images were point-resized to 1024×1024 and processed with the ImageGen skill's `remove_chroma_key.py` helper using a soft magenta matte, despill, and one-pixel edge contraction. Final alpha sheets are in `assets/runtime/habitat/regions`.
