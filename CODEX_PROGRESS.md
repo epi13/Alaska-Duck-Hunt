@@ -278,3 +278,10 @@ Last updated: 2026-12-26
 - Replaced the scene's depth sort with a stable scan using the compiled contact comparator. MNCS now proposes alternating flock slots and evaluates the spacing thresholds after habitat projection.
 - Executed the original 7a0b0d6 methods against the port with identical inputs. All 1,024 shot transitions, 36,864 summaries, 2,048 target selections and 2,048 packing scenarios matched, including 28,306 attempted positions. The committed tests cover the shot digest and boundary cases.
 - Verified 14 native game tests and 156 unit tests. Recompilation produced the identical generated module. Original art and audio files are unchanged.
+
+## Bird movement and campaign waves (2026-12-26)
+
+- MNCS now integrates surface, launch, flight, approach and falling motion. It decides landing, flight animation cues, idle shifts, repeat departures, flock alarms and retirement. The Phaser adapter applies the resulting coordinates and visual changes.
+- Moved campaign signalling, release, retry, spacing, visibility and targeting thresholds into MNCS. The original random stream advances once per released bird and once for the next wave.
+- Added a replay harness against the original 7a0b0d6 methods. All 47,104 bird frames and 65,536 campaign updates matched, spanning 1,771 waves. Repeated compilation produced identical bindings. All 18 native tests and 163 unit checks passed.
+- Verified 129 unique cached files against the production ZIP and played Classic Hunt offline in Chromium. The 492 tracked files under assets and public remain identical to the original commit.

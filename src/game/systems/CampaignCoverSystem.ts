@@ -1,17 +1,17 @@
 import type Phaser from 'phaser';
 import {
-  clearForNext,
+  shouldOpenCover,
+  observeCover,
+  coverResponse,
   coverWeight,
-  canReleaseCover,
-  canSignalCover,
   coverPhase,
-  encounterSize,
+  sampleGroup,
   FIRST_COVER_AT,
   isCoverOnScreen,
   isLookalikeWave,
-  nextCoverAt,
   type CoverTiming,
 } from '../../core/campaign/cover-encounter';
+import { cover } from '../../core/hunt';
 import type { SeededRandom } from '../../core/rng';
 import {
   campaignPropId,
@@ -56,29 +56,30 @@ export class CampaignCoverSystem {
   get disturbance() {
     const active = this.current;
     if (!active || active.signalledAt === undefined) return undefined;
-    const elapsed = this.nowMs - active.signalledAt;
-    if (elapsed > 2_000) return undefined;
+    const intensity = cover.intensity(this.nowMs - active.signalledAt);
+    if (intensity < 0) return undefined;
     return {
       id: campaignPropId(this.map.map.locationId, active.site.id),
       point: active.site.point,
       cue: active.site.cue,
-      intensity: Math.max(0, 1 - elapsed / 2_000),
+      intensity,
     };
   }
 
   update(nowMs: number, deltaMs: number) {
     this.nowMs = nowMs;
     const last = this.current;
-    if (nowMs >= this.nextAt && (!last || clearForNext(nowMs, last))) this.openEncounter(nowMs);
+    if (shouldOpenCover(nowMs, this.nextAt, last)) this.openEncounter(nowMs);
     const active = this.current;
     if (!active) {
       this.dog.seekCampaignCover(deltaMs);
       return;
     }
     if (
-      active.releasedAt !== undefined &&
-      active.visibleAt === undefined &&
-      active.birds.some((bird) => bird.active && bird.campaignExposed)
+      observeCover(
+        active,
+        active.birds.some((bird) => bird.active && bird.campaignExposed),
+      )
     )
       active.visibleAt = nowMs;
     const phase = coverPhase(nowMs, active);
@@ -87,24 +88,21 @@ export class CampaignCoverSystem {
       phase,
       nowMs,
     });
-    if (phase === 'searching' && canSignalCover(nowMs, active.startedAt, close, active.site.cue)) {
+    const response = coverResponse(phase, nowMs, active, close, active.site.cue);
+    if (response === cover.responses.Signal) {
       active.signalledAt = nowMs;
-    } else if (
-      phase === 'signalling' &&
-      active.releasedAt === undefined &&
-      canReleaseCover(nowMs, active.signalledAt!, active.site.cue)
-    ) {
+    } else if (response === cover.responses.FlushScent || response === cover.responses.FlushWater) {
       active.releasedAt = nowMs;
       active.birds.forEach((bird, index) =>
-        bird.releaseFromCampaignCover(nowMs + index * this.rng.int(210, 380)),
+        bird.releaseFromCampaignCover(cover.stagger(nowMs, index, this.rng.next())),
       );
-      if (active.site.cue === 'scent')
+      if (response === cover.responses.FlushScent)
         this.scene.events.emit('dog-flush', {
           speciesId: active.birds[0]!.plan.speciesId,
           surface: active.birds[0]!.plan.surface,
           initialState: active.birds[0]!.state,
         });
-      this.nextAt = nextCoverAt(active.startedAt, nowMs, this.cadenceMs, this.rng.int(-430, 470));
+      this.nextAt = cover.following(active.startedAt, nowMs, this.cadenceMs, this.rng.next());
     }
     const nextPhase = coverPhase(nowMs, active);
     const key = active.wave + ':' + nextPhase;
@@ -123,10 +121,14 @@ export class CampaignCoverSystem {
 
   resize() {
     const active = this.current;
-    if (!active || active.releasedAt !== undefined || this.visible(active.site)) return;
+    if (
+      !active ||
+      !cover.cancel(Number(active.releasedAt !== undefined), Number(this.visible(active.site)))
+    )
+      return;
     for (const bird of active.birds) bird.destroy();
     this.current = undefined;
-    this.nextAt = this.nowMs + 300;
+    this.nextAt = cover.retry(this.nowMs, cover.retries.Cropped);
   }
 
   private visible(site: CampaignCover) {
@@ -148,7 +150,7 @@ export class CampaignCoverSystem {
     let selected = pool(!isLookalikeWave(this.index));
     if (!selected.length) selected = pool(true);
     if (!selected.length) {
-      this.nextAt = nowMs + 600;
+      this.nextAt = cover.retry(nowMs, cover.retries.NoSite);
       return;
     }
 
@@ -159,10 +161,10 @@ export class CampaignCoverSystem {
         weight: coverWeight(entry.site.id === this.lastSite, entry.speciesId === this.lastSpecies),
       })),
     );
-    const size = encounterSize(this.index, this.rng.next() < 0.69, remaining);
+    const size = sampleGroup(this.index, this.rng.next(), remaining);
     const staged = this.birds.stageCover(choice.site, choice.speciesId, size, nowMs, this.rng);
     if (!staged.length) {
-      this.nextAt = nowMs + 350;
+      this.nextAt = cover.retry(nowMs, cover.retries.EmptyGroup);
       return;
     }
     this.index++;

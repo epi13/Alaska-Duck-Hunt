@@ -2,7 +2,13 @@ import type { GameMode, RoundConfig, RoundPlayerOptions } from './modes/round-co
 import type { Weather } from './round-generator';
 import type { BirdPlanProfile, BirdPlan, Formation } from './birds/bird-plan';
 import type { PassRequirements, RoundResultStats } from './modes/round-config';
-import { wasm, tags, type HuntExports, type RoundHandle } from './hunt.generated';
+import {
+  wasm,
+  tags,
+  type HuntExports,
+  type MotionStepHandle,
+  type RoundHandle,
+} from './hunt.generated';
 
 // Inline the compiler output so offline play needs no additional fetch.
 const bytes = Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0));
@@ -178,6 +184,22 @@ export function finalScore(
 }
 
 export const cover = {
+  separated: core.mncs_hunt_cover__separated,
+  partnerY: core.mncs_hunt_cover__partner__y,
+  partnerX: core.mncs_hunt_cover__partner__x,
+  speedScale: core.mncs_hunt_cover__speed__scale,
+  responses: tags.Response,
+  retries: tags.Retry,
+  phases: tags.Phase,
+  open: core.mncs_hunt_cover__open,
+  observe: core.mncs_hunt_cover__observe,
+  respond: core.mncs_hunt_cover__respond,
+  stagger: core.mncs_hunt_cover__stagger,
+  following: core.mncs_hunt_cover__following,
+  retry: core.mncs_hunt_cover__retry,
+  cancel: core.mncs_hunt_cover__cancel,
+  intensity: core.mncs_hunt_cover__intensity,
+  group: core.mncs_hunt_cover__group,
   phase: core.mncs_hunt_cover__phase,
   ready: core.mncs_hunt_cover__ready,
   signal: core.mncs_hunt_cover__signal,
@@ -317,6 +339,12 @@ export const heading = core.mncs_hunt_core__heading;
 export const pitchAngle = core.mncs_hunt_core__pitch;
 
 export const birds = {
+  landingX: core.mncs_hunt_birds__landing__x,
+  hiddenState: core.mncs_hunt_birds__hidden__state,
+  alarm: core.mncs_hunt_birds__alarm,
+  eligible: core.mncs_hunt_birds__eligible,
+  exposed: core.mncs_hunt_birds__exposed,
+  screened: core.mncs_hunt_birds__screened,
   actions: tags.Action,
   action: core.mncs_hunt_birds__action,
   orient: core.mncs_hunt_birds__orient,
@@ -662,3 +690,34 @@ export function finishStats(
     };
   });
 }
+function motionResult<Args extends number[]>(calculate: (...args: Args) => MotionStepHandle) {
+  return (...args: Args) =>
+    transact(() => {
+      const step = calculate(...args);
+      return {
+        x: core.mncs_hunt_birds__step__x(step),
+        y: core.mncs_hunt_birds__step__y(step),
+        vx: core.mncs_hunt_birds__step__vx(step),
+        vy: core.mncs_hunt_birds__step__vy(step),
+        moving: Boolean(core.mncs_hunt_birds__moving(step)),
+        cue: core.mncs_hunt_birds__cue(step),
+      };
+    });
+}
+export const motion = {
+  kinds: tags.Movement,
+  cues: tags.Cue,
+  kind: core.mncs_hunt_birds__movement,
+  surface: motionResult(core.mncs_hunt_birds__surface__step),
+  landing: motionResult(core.mncs_hunt_birds__landing),
+  drop: motionResult(core.mncs_hunt_birds__drop),
+  airborne: motionResult(core.mncs_hunt_birds__airborne),
+  integrate: motionResult(core.mncs_hunt_birds__integrate),
+  surfaceBound: core.mncs_hunt_birds__surface__bound,
+  retire: core.mncs_hunt_birds__retire,
+  idle: core.mncs_hunt_birds__idle__state,
+  repeat: core.mncs_hunt_birds__repeat__flight,
+  departAt: core.mncs_hunt_birds__depart__at,
+  beat: core.mncs_hunt_birds__beat,
+  glide: core.mncs_hunt_birds__glide,
+};

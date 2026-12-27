@@ -1,8 +1,8 @@
-import { birds as birdRules, packing, pickBird } from '../../core/hunt';
+import { birds as birdRules, cover as coverRules, packing, pickBird } from '../../core/hunt';
 import type Phaser from 'phaser';
 import { createFlockPlans, type BirdSurface } from '../../core/birds/bird-plan';
 import { assertBirdPlacement } from '../../core/birds/bird-placement';
-import type { BirdState } from '../../core/birds/bird-state';
+import { BIRD_STATES, type BirdState } from '../../core/birds/bird-state';
 import type { CampaignCover } from '../../data/campaign-habitats';
 import type { SeededRandom } from '../../core/rng';
 import { birdBehaviors, type BirdBehaviorProfile } from '../../data/bird-behaviors';
@@ -82,7 +82,7 @@ export class BirdSpawnSystem {
       if (!bird.active) continue;
       if (bird.needsLandingAnchor) {
         const current = this.sceneMap.fromWorld({
-          x: Math.max(32, Math.min(this.scene.scale.width - 32, bird.x + bird.landingDirection * 110)),
+          x: birdRules.landingX(bird.x, bird.landingDirection, this.scene.scale.width),
           y: bird.y,
         });
         const query = { speciesId: bird.plan.speciesId, birdFamily: bird.definition.family };
@@ -133,9 +133,8 @@ export class BirdSpawnSystem {
           const center = bird.hitCenter;
           const point = this.sceneMap.fromWorld(center);
           const cover = this.sceneProps.resolveActor(point, bird.depth, 'bird');
-          const outside = center.x < 5 || center.x > this.viewport.width - 5 ||
-            center.y < 0 || center.y > this.viewport.height - 10;
-          bird.applyCampaignFlightCover(outside || cover.occlusion >= .7);
+          bird.applyCampaignFlightCover(Boolean(birdRules.screened(center.x, center.y,
+            this.viewport.width, this.viewport.height, cover.occlusion)));
         }
       }
     }
@@ -223,9 +222,9 @@ export class BirdSpawnSystem {
     const definition = birdSpriteBySpecies.get(speciesId);
     if (!region || !profile || !definition || count <= 0) return [];
     const water = ['openWater', 'shallowWater'].includes(region.surface);
-    const hiddenState = water ? 'swimming' :
-      site.cue === 'scent' && assertCompatible(profile, 'concealed', region.surface) ? 'concealed' : 'resting';
-    const speedScale = Math.max(.69, Math.min(1, this.scene.scale.width / 960));
+    const hiddenState = BIRD_STATES[birdRules.hiddenState(Number(water), Number(site.cue === 'scent'),
+      Number(assertCompatible(profile, 'concealed', region.surface)))]!;
+    const speedScale = coverRules.speedScale(this.scene.scale.width);
     const plans = createFlockPlans({
       ...profile,
       surfaces: [region.surface],
@@ -239,13 +238,13 @@ export class BirdSpawnSystem {
     const query = { regionId: site.regionId, speciesId, birdFamily: profile.family };
     const placed = plans.map((plan, index) => {
       const point = index === 0 ? site.point : {
-        x: site.point.x + (plan.direction > 0 ? -.034 : .034),
-        y: site.point.y - .018,
+        x: coverRules.partnerX(site.point.x, plan.direction),
+        y: coverRules.partnerY(site.point.y),
       };
       return this.sceneMap.projectNear(region.surface, point, query, .055);
     });
     if (!placed[0]) return [];
-    if (placed[1] && Math.hypot(placed[0].worldX - placed[1].worldX, placed[0].worldY - placed[1].worldY) < 17)
+    if (placed[1] && !coverRules.separated(Math.hypot(placed[0].worldX - placed[1].worldX, placed[0].worldY - placed[1].worldY)))
       placed[1] = undefined;
     return this.instantiateFlock(plans, placed, definition, true);
   }

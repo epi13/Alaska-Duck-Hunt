@@ -48,3 +48,65 @@ fn weight(same_site: bool, same_species: bool) -> (result: i32) {
     let species: i32 = select(same_species, 1, 3);
     return site *% species;
 }
+
+// The dog sees the phase before its movement. The HUD sees the phase
+// after that movement. Signal and release never occur on the same tick.
+enum Response { Wait, Signal, FlushScent, FlushWater }
+enum Retry { Cropped, NoSite, EmptyGroup }
+
+fn open(now: f64, next_at: f64, active: bool, visible: bool, shown: f64,
+        released: bool, release_at: f64) -> (result: bool) {
+    return (now >= next_at) && ((!active) || ready(now, visible, shown, released, release_at));
+}
+
+fn observe(released: bool, visible: bool, exposed: bool) -> (result: bool) {
+    return released && ((!visible) && exposed);
+}
+
+fn respond(stage: Phase, now: f64, start: f64, near: bool, water: bool,
+           released: bool, signalled: f64) -> (result: Response) {
+    let alert: bool = signal(now, start, near, water);
+    let flush: bool = (!released) && release(now, signalled, water);
+    let event: Response = select(water, Response.FlushWater, Response.FlushScent);
+    return match stage {
+        Searching => select(alert, Response.Signal, Response.Wait),
+        Signalling => select(flush, event, Response.Wait),
+        Flushing => Response.Wait, Watching => Response.Wait,
+    };
+}
+
+fn stagger(now: f64, index: i32, draw: f64) -> (result: f64) {
+    let wait_ms: i32 = 210 +| ((draw * 171.0) as i32);
+    return now + (index as f64) * (wait_ms as f64);
+}
+
+fn following(start: f64, now: f64, cadence: f64, draw: f64) -> (result: f64) {
+    let offset: i32 = ((draw * 901.0) as i32) -| 430;
+    return schedule(start, now, cadence, offset as f64);
+}
+
+fn retry(now: f64, reason: Retry) -> (result: f64) {
+    let delay: f64 = match reason { Cropped => 300.0, NoSite => 600.0, EmptyGroup => 350.0, };
+    return now + delay;
+}
+
+fn cancel(released: bool, on_screen: bool) -> (result: bool) { return (!released) && (!on_screen); }
+
+fn intensity(elapsed: f64) -> (result: f64) {
+    if elapsed > 2000.0 { return 0.0 - 1.0; }
+    return 1.0 - elapsed / 2000.0;
+}
+
+fn group(wave: i32, draw: f64, remaining: i32, limit: i32) -> (result: i32) {
+    return count(wave, draw < 0.69, remaining, limit);
+}
+
+fn speed_scale(width: f64) -> (result: f64) {
+    let ratio: f64 = width / 960.0;
+    return select(ratio < 0.69, 0.69, select(ratio > 1.0, 1.0, ratio));
+}
+fn partner_x(x: f64, direction: i32) -> (result: f64) {
+    return x + select(direction > 0, 0.0 - 0.034, 0.034);
+}
+fn partner_y(y: f64) -> (result: f64) { return y - 0.018; }
+fn separated(distance: f64) -> (result: bool) { return distance >= 17.0; }

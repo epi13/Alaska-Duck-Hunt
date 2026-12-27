@@ -103,3 +103,27 @@ test finished_round() -> (result: TestResult) {
     let scores: bool = (report.accuracy == 67) && (report.identification == 100);
     return from_assertion(equals_bool(true, scores && (report.score == 613), 14));
 }
+
+test step_across_shore() -> (result: TestResult) {
+    let step: birds.MotionStep = birds.surface_step(birds.State.Swimming, 29.0, 44.0, 640.0, 0 - 1, 0.5);
+    let turn: bool = (step.vx == 8.0) && (step.x == 33.0);
+    let clear: bool = !birds.retire(birds.State.Descending, 700.0, 50.0, 640.0, 50.0);
+    return from_assertion(equals_bool(true, turn && clear, 15));
+}
+
+test arrival_zero_distance() -> (result: TestResult) {
+    let s: birds.MotionStep = birds.landing(2.0, 4.0, 2.0, 20.0, 0.0, 0.0, 0.0, 170.0, 0.02);
+    return from_assertion(equals_bool(true, (!s.moving) && (s.y == 20.0), 16));
+}
+
+test takeoff_exposure() -> (result: TestResult) {
+    let early: bool = birds.exposed(birds.State.Takeoff, true, true, false, 219.0);
+    let clear: bool = birds.exposed(birds.State.Takeoff, true, true, false, 220.0);
+    return from_assertion(equals_bool(true, (!early) && clear, 17));
+}
+
+test wave_draws() -> (result: TestResult) {
+    let first: f64 = cover.following(0.0, 1200.0, 5000.0, 0.0);
+    let second: f64 = cover.stagger(1200.0, 1, 0.9999);
+    return from_assertion(equals_bool(true, (first == 4570.0) && (second == 1580.0), 18));
+}

@@ -1,4 +1,4 @@
-import { flushDelay, cruise, targetable, altitudeCorrection, horizontal, vertical, launchx, launchy } from '../hunt';
+import { motion, flushDelay, cruise, targetable, altitudeCorrection, horizontal, vertical, launchx, launchy } from '../hunt';
 import type { BirdPlan, TakeoffStyle } from './bird-plan';
 import { BIRD_STATES, type BirdState } from './bird-state';
 
@@ -69,9 +69,9 @@ export function cruiseMotion(plan: BirdPlan, elapsedMs: number, y: number, heigh
   const velocity = flightVector(plan, elapsedMs);
   // Altitude is measured up from the ground, not down from the canvas top.
   const correction = altitudeCorrection(y, height, plan.preferredAltitude, plan.formationOffsetY, plan.climbRate);
-  const beatMs = 930 + (plan.idleDelay ?? 0) * 2 + (plan.flightProfile === 'dartingFlight' ? 460 : 0);
+  const beatMs = motion.beat(plan.idleDelay ?? 0, Number(plan.flightProfile === 'dartingFlight'));
   const phase = (elapsedMs + plan.glideTimingOffsetMs) % (beatMs + plan.glideDurationMs);
-  const gliding = phase >= beatMs && correction > -0.85 * plan.climbRate;
+  const gliding = Boolean(motion.glide(phase, beatMs, correction, plan.climbRate));
   return { x: velocity.x, y: cruise(y, height, velocity.y, correction, Number(gliding)), gliding };
 }
 

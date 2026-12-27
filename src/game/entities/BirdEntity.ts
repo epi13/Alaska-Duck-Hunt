@@ -1,12 +1,12 @@
-import { birds, containsPoint } from '../../core/hunt';
+import { birds, containsPoint, motion } from '../../core/hunt';
 import Phaser from 'phaser';
-import { cruiseMotion, disturbanceDelay, flockAlarmDelay, isTargetableState, launches, launchVector } from '../../core/birds/bird-behavior';
+import { cruiseMotion, disturbanceDelay, flockAlarmDelay, launches, launchVector } from '../../core/birds/bird-behavior';
 import { animationStartFrame, isLoopingBirdAnimation, shouldStartAnimation } from '../../core/birds/bird-animation';
 import { motionPose, shouldFlipSprite, type FacingDirection } from '../../core/birds/bird-facing';
 import type { BirdPlan } from '../../core/birds/bird-plan';
 import { assertBirdPlacement, birdPlacementCompatibility, type SpriteContactType } from '../../core/birds/bird-placement';
 import { poseFacing, type BirdClip } from '../../data/bird-clips';
-import { BIRD_STATES, canFlush, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
+import { BIRD_STATES, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
 import { contactAnchorFor, frameFor, type BirdSpriteDefinition } from '../../data/bird-sprites';
 import { birdAnimationKey } from '../systems/BirdAnimationSystem';
 
@@ -86,8 +86,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   get campaignExposed() {
-    return this.campaignEncounter && this.visible && !this.campaignScreened &&
-      (this.state !== 'takeoff' || this.nowMs - this.stateSince >= 220);
+    return Boolean(birds.exposed(BIRD_STATES.indexOf(this.state), Number(this.campaignEncounter),
+      Number(this.visible), Number(this.campaignScreened), this.nowMs - this.stateSince));
   }
 
   applyCampaignFlightCover(covered: boolean) {
@@ -99,9 +99,10 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   get targetable() {
-    if (this.campaignEncounter && !this.campaignExposed) return false;
     const visual = this.definition.visuals[this.state];
-    return this.definition.targetableStates.includes(this.state) && isTargetableState(this.state, Math.max(visual?.occlusion ?? 0, this.environmentalOcclusion));
+    return Boolean(birds.eligible(BIRD_STATES.indexOf(this.state), Number(this.campaignEncounter),
+      Number(this.campaignExposed), Number(this.definition.targetableStates.includes(this.state)),
+      visual?.occlusion ?? 0, this.environmentalOcclusion));
   }
 
   get hitbox() {
@@ -113,7 +114,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   get normalizedAnchor() { return { x: this.placement.normalizedX, y: this.placement.normalizedY }; }
   get authoredSceneScale() { return this.placement.authoredScale; }
   get mappedDisplayDepth() { return this.placement.displayDepth; }
-  get isSurfaceBound() { return !['takeoff', 'flying', 'distant', 'banking', 'climbing', 'descending', 'landing', 'returning', 'hit', 'falling', 'escaped'].includes(this.state); }
+  get isSurfaceBound() { return Boolean(motion.surfaceBound(BIRD_STATES.indexOf(this.state))); }
   get landingDirection() { return this.heading; }
   get needsLandingAnchor() { return this.state === 'descending' && !this.landingTarget; }
   get pendingLandingAnchor() {
@@ -235,7 +236,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   disturb(dogX: number, dogY: number, nowMs: number): boolean {
-    if (this.campaignEncounter || this.pendingDisturbance !== undefined || !canFlush(this.state)) return false;
+    if (!birds.alarm(BIRD_STATES.indexOf(this.state), Number(this.campaignEncounter),
+      Number(this.pendingDisturbance !== undefined), 0, 0, 0)) return false;
     const delay = disturbanceDelay(this.plan, { dogX, dogY, birdX: this.x, birdY: this.y, nowMs });
     if (delay === undefined) return false;
     this.pendingDisturbance = nowMs + delay;
@@ -243,7 +245,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
   }
 
   hearFlockAlarm(source: BirdEntity, nowMs: number) {
-    if (this.campaignEncounter || this === source || this.plan.flockId !== source.plan.flockId || !canFlush(this.state)) return;
+    if (!birds.alarm(BIRD_STATES.indexOf(this.state), Number(this.campaignEncounter),
+      Number(this.pendingDisturbance !== undefined), 1, Number(this === source), Number(this.plan.flockId === source.plan.flockId))) return;
     const delay = flockAlarmDelay(this.plan, Math.hypot(source.x - this.x, source.y - this.y));
     if (delay !== undefined) this.pendingDisturbance = Math.min(this.pendingDisturbance ?? Infinity, nowMs + delay);
   }
@@ -288,53 +291,43 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       if (this.returning) this.advanceTo('returning');
       else this.advance('takeoff-complete');
     } else if (action === birds.actions.Settle) {
-      this.returning = this.departures === 1 && this.plan.willReturn;
-      this.nextDeparture = nowMs + (this.returning ? 1_600 : 6_000) + this.plan.reactionDelayMs;
+      this.returning = Boolean(motion.repeat(this.departures, Number(this.plan.willReturn)));
+      this.nextDeparture = motion.departAt(nowMs, Number(this.returning), this.plan.reactionDelayMs);
       this.advance('settle');
       this.landingTarget = undefined;
     } else if (action === birds.actions.Idle) {
       this.updateIdle();
     }
 
-    if (this.state === 'descending' && this.landingTarget) {
+    const state = BIRD_STATES.indexOf(this.state);
+    const kind = motion.kind(state, Number(this.landingTarget !== undefined));
+    let step: ReturnType<typeof motion.surface> | undefined;
+    if (kind === motion.kinds.Approach && this.landingTarget) {
       const target = this.landingTarget;
       const dx = target.worldX - this.x;
       const contact = assertBirdPlacement(this.plan.speciesId, this.definition.family, 'settled',
         this.plan.surface, this.plan.surface === 'lowBranch' ? target.regionId : undefined).contact;
       const contactY = contactAnchorFor(this.definition, 'landing', contact).y;
       const dy = target.worldY - (contactY - 0.5) * this.displayHeight - this.y;
-      const distance = Math.hypot(dx, dy);
-      const speed = birds.approach(this.plan.speed, distance);
-      if (distance <= Math.max(1, speed * dt)) {
-        this.placement = target;
-        this.setPosition(target.worldX, target.worldY).setRotation(0);
-        this.advance('land');
-      } else {
-        this.move(dx * speed / distance, dy * speed / distance, dt);
-      }
-    } else if (['flying', 'banking', 'climbing', 'returning'].includes(this.state)) {
-      const flightElapsed = nowMs - this.flightSince;
-      const vector = cruiseMotion(this.course, flightElapsed, this.y, height);
-      this.move(vector.x, vector.y, dt);
-      if (birds.descend(this.x, width, vector.x, flightElapsed, this.plan.flightDurationMs,
-        Number(this.plan.willLand), this.departures, Number(this.returning))) {
-        this.advance('descend');
-      } else if (this.state !== 'returning' && flightElapsed > 320) {
-        const banking = this.plan.flightProfile === 'dartingFlight' && vector.y > 42;
-        this.playState(vector.gliding ? 'glide' : banking ? 'banking' : 'flying');
-      }
-    } else if (this.state === 'takeoff') {
-      const launchVelocity = launchVector(this.course, nowMs - this.stateSince);
-      this.move(launchVelocity.x, launchVelocity.y, dt);
-    } else if (this.state === 'falling') {
-      this.y += 230 * dt;
-      if (this.y > height + 90) this.advance('fall-complete');
-    } else if (this.state === 'walking' || this.state === 'swimming') {
-      const speed = this.state === 'walking' ? 12 : 8;
-      if (this.x < 30) this.heading = 1;
-      if (this.x > width - 30) this.heading = -1;
-      this.move(this.heading * speed, 0, dt);
+      step = motion.landing(this.x, this.y, target.worldX, target.worldY, dx, dy,
+        Math.hypot(dx, dy), this.plan.speed, dt);
+    } else if (kind === motion.kinds.Cruise) {
+      const elapsed = nowMs - this.flightSince;
+      const vector = cruiseMotion(this.course, elapsed, this.y, height);
+      step = motion.airborne(state, this.x, this.y, width, vector.x, vector.y, dt, elapsed,
+        this.plan.flightDurationMs, Number(this.plan.willLand), this.departures,
+        Number(this.returning), Number(vector.gliding), Number(this.plan.flightProfile === 'dartingFlight'));
+    } else if (kind === motion.kinds.Launching) {
+      const vector = launchVector(this.course, nowMs - this.stateSince);
+      step = motion.integrate(this.x, this.y, vector.x, vector.y, dt, motion.cues.None);
+    } else if (kind === motion.kinds.Drop) {
+      step = motion.drop(this.x, this.y, height, dt);
+    } else if (kind === motion.kinds.Surface) {
+      step = motion.surface(state, this.x, this.y, width, this.heading, dt);
+      // Surface turns change facing before computing sprite pitch.
+      this.heading = Math.sign(step.vx) as FacingDirection;
     }
+    if (step) this.applyMotion(step, dt);
 
     if (this.campaignEncounter) {
       // Stay concealed through the ground reaction. Blend into view as the bird rises
@@ -344,31 +337,41 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     }
 
     // Only retire departing birds once their whole silhouette has cleared the sky.
-    const margin = this.displayWidth / 2;
-    if (this.state === 'escaped' || (!this.isSurfaceBound && this.state !== 'descending'
-      && (this.x < -margin || this.x > width + margin || this.y < -margin))) this.destroy();
+    if (motion.retire(BIRD_STATES.indexOf(this.state), this.x, this.y, width, this.displayWidth)) this.destroy();
   }
 
   private updateIdle() {
     const water = this.plan.surface === 'openWater' || this.plan.surface === 'shallowWater';
     const dive = ['diver', 'seaDuck'].includes(this.definition.family);
-    const proposed = water
-      ? this.state === 'swimming' ? dive ? 'diving' : 'resting' : 'swimming'
-      : transitionBirdState(this.state, 'idle-shift', this.plan);
+    const proposed = BIRD_STATES[motion.idle(BIRD_STATES.indexOf(this.state), Number(water), Number(dive))]!;
     if (birdPlacementCompatibility(this.plan.speciesId, this.definition.family, proposed, this.plan.surface).compatible) {
       this.advanceTo(proposed);
     }
   }
 
-  private move(vx: number, vy: number, dt: number) {
-    this.vx = vx;
-    this.vy = vy;
-    this.x += vx * dt;
-    this.y += vy * dt;
-    const { direction, pitch } = motionPose(this.heading, this.rotation, vx, vy, this.plan.maximumTurnRate, dt);
-    this.heading = direction;
-    this.rotation = this.reducedMotion ? 0 : pitch;
-    this.applyFacing();
+  private applyMotion(step: ReturnType<typeof motion.surface>, dt: number) {
+    this.x = step.x;
+    this.y = step.y;
+    this.vx = step.vx;
+    this.vy = step.vy;
+    if (step.moving) {
+      const { direction, pitch } = motionPose(this.heading, this.rotation, step.vx, step.vy, this.plan.maximumTurnRate, dt);
+      this.heading = direction;
+      this.rotation = this.reducedMotion ? 0 : pitch;
+      this.applyFacing();
+    }
+    switch (step.cue) {
+      case motion.cues.Land:
+        this.placement = this.landingTarget!;
+        this.setRotation(0);
+        this.advance('land');
+        break;
+      case motion.cues.Descend: this.advance('descend'); break;
+      case motion.cues.Fallen: this.advance('fall-complete'); break;
+      case motion.cues.Glide: this.playState('glide'); break;
+      case motion.cues.Bank: this.playState('banking'); break;
+      case motion.cues.Fly: this.playState('flying'); break;
+    }
   }
 
   resizeAirborne(xRatio: number, yRatio: number, scale: number) {

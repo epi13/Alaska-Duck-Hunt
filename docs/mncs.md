@@ -60,13 +60,19 @@ review the generated diff together with the MNCS source changes.
   at most 256 binary64 values per view and carries the running sum or
   remainder across chunks. Reordering additions can change a seeded replay.
 - `hunt.birds` owns state transitions, placement, flush eligibility, targeting,
-  spawn cadence, landing decisions and behavior deadlines. It compares
+  spawn cadence, movement and behavior deadlines. A motion step returns
+  position, velocity and a cue for landing, falling or changing animation.
+  The scene supplies anchor geometry and applies the returned pose.
+  Exposure and foreground screening gate guided shots. The game compares
   direct and assisted hits by depth, keeping the first bird on ties.
   State and event order are part of the browser ABI. The fixture from
   7a0b0d6 exercises both reveal policies for every state and event pair.
 - `hunt.rules` evaluates round requirements, campaign grades and unlocks, weapon
   actions, shot percentages and the husky's flush motion.
-- `hunt.cover` owns encounter timing, readiness, visibility, group size and site weights.
+- `hunt.cover` determines encounter timing, readiness, visibility, group size,
+  site weights, retries and release times. The dog sees the phase before its
+  movement. The HUD sees the updated phase. Each released bird consumes one
+  draw, including the first bird whose release delay is always zero.
 - `hunt.session` resolves a shot into a new round, the outcome, the award
   or penalty and any reason to end the hunt. It also handles reloads and
   computes final statistics and bonuses. The browser supplies observed
@@ -78,8 +84,9 @@ review the generated diff together with the MNCS source changes.
   runtime guards for finite arithmetic. The adapter handles the dog
   system's uninitialized timestamp before calling MNCS.
 - Phaser draws the game and dispatches input, animation and audio.
-  TypeScript still coordinates spawning, habitat and campaign sequences,
-  scene updates, menus, persistence, and content.
+  TypeScript coordinates entity lifetimes and scene updates, projects
+  authored habitat geometry, supplies browser input and stores saves.
+  Species data, atlas definitions and mode presets stay in the content layer.
 
 ## Offline regression
 
@@ -105,6 +112,19 @@ every bird transition, placement outcome and campaign completion mask.
 A change to persisted location order or bird tag order requires checking the
 affected fixtures and save compatibility. The round stress test alternates
 125,000 shots with unlimited reloads to catch WebAssembly arena leaks.
+
+With the original commit available locally, run the following extra check.
+
+```sh
+node --import tsx scripts/replay-mncs.js
+```
+
+This reads the original update methods from Git. Both versions receive
+identical flight plans, contact anchors and simulated scene events. It
+compares 47,104 bird frames across all 23 states, then 65,536 campaign
+updates across 128 seeds. It checks event order, release times, wave
+scheduling and the next random draw. The scene doubles do not render
+sprites or perform real habitat projection. Playwright covers those paths.
 
 Use two Playwright workers on hosts with software rendering. A busy browser
 can spend several seconds rendering the opening frames before the first

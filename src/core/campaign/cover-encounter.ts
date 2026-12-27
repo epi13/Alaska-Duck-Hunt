@@ -15,6 +15,16 @@ export const COVER_CAP = 4;
 export const COVER_PAIR_LIMIT = 2;
 export const FIRST_COVER_AT = 350;
 
+const phaseTags = {
+  searching: cover.phases.Searching,
+  signalling: cover.phases.Signalling,
+  flushing: cover.phases.Flushing,
+  watching: cover.phases.Watching,
+} as const;
+const phaseNames = Object.fromEntries(
+  Object.entries(phaseTags).map(([name, tag]) => [tag, name]),
+) as Record<number, CoverPhase>;
+
 export function coverPhase(nowMs: number, time: CoverTiming): CoverPhase {
   const phase = cover.phase(
     nowMs,
@@ -22,7 +32,7 @@ export function coverPhase(nowMs: number, time: CoverTiming): CoverPhase {
     Number(time.visibleAt !== undefined),
     time.visibleAt ?? 0,
   );
-  return (['searching', 'signalling', 'flushing', 'watching'] as const)[phase]!;
+  return phaseNames[phase]!;
 }
 
 export function clearForNext(nowMs: number, time: CoverTiming) {
@@ -66,4 +76,50 @@ export function isCoverOnScreen(point: NormalizedPoint, width: number, height: n
 
 export function coverWeight(sameSite: boolean, sameSpecies: boolean) {
   return cover.weight(Number(sameSite), Number(sameSpecies));
+}
+
+export function shouldOpenCover(nowMs: number, nextAt: number, time?: CoverTiming) {
+  return Boolean(
+    cover.open(
+      nowMs,
+      nextAt,
+      Number(time !== undefined),
+      Number(time?.visibleAt !== undefined),
+      time?.visibleAt ?? 0,
+      Number(time?.releasedAt !== undefined),
+      time?.releasedAt ?? 0,
+    ),
+  );
+}
+
+export function observeCover(time: CoverTiming, exposed: boolean) {
+  return Boolean(
+    cover.observe(
+      Number(time.releasedAt !== undefined),
+      Number(time.visibleAt !== undefined),
+      Number(exposed),
+    ),
+  );
+}
+
+export function coverResponse(
+  phase: CoverPhase,
+  nowMs: number,
+  time: CoverTiming,
+  near: boolean,
+  cue: CoverCue,
+) {
+  return cover.respond(
+    phaseTags[phase],
+    nowMs,
+    time.startedAt,
+    Number(near),
+    Number(cue === 'water'),
+    Number(time.releasedAt !== undefined),
+    time.signalledAt ?? 0,
+  );
+}
+
+export function sampleGroup(wave: number, draw: number, remaining: number) {
+  return cover.group(wave, draw, remaining, COVER_PAIR_LIMIT);
 }

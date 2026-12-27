@@ -168,3 +168,124 @@ fn prefer(depth: f64, occupied: bool, front: f64,
     if occupied && (depth <= front) { return false; }
     return direct || ((assist > 0.0) && (distance <= assist));
 }
+
+// Sprite coordinates and anchor offsets are supplied by the scene. The
+// simulation owns the resulting position, velocity and next movement event.
+enum Movement { Still, Surface, Launching, Cruise, Approach, Drop }
+enum Cue { None, Land, Descend, Fallen, Glide, Bank, Fly }
+record MotionStep { x: f64, y: f64, vx: f64, vy: f64, moving: bool, cue: Cue }
+
+fn movement(state: State, anchored: bool) -> (result: Movement) {
+    let n: i64 = index(state);
+    if (n == 16) && anchored { return Movement.Approach; }
+    if ((n == 12) || (n == 14)) || ((n == 15) || (n == 19)) { return Movement.Cruise; }
+    if n == 11 { return Movement.Launching; }
+    if n == 21 { return Movement.Drop; }
+    if (n == 3) || (n == 4) { return Movement.Surface; }
+    return Movement.Still;
+}
+
+fn stationary(x: f64, y: f64, cue: Cue) -> (result: MotionStep) {
+    return MotionStep { x: x, y: y, vx: 0.0, vy: 0.0, moving: false, cue: cue };
+}
+
+fn integrate(x: f64, y: f64, vx: f64, vy: f64, dt: f64, cue: Cue) -> (result: MotionStep) {
+    return MotionStep { x: x + vx * dt, y: y + vy * dt, vx: vx, vy: vy, moving: true, cue: cue };
+}
+
+fn surface_step(state: State, x: f64, y: f64, width: f64, direction: i32, dt: f64) -> (result: MotionStep) {
+    let speed: f64 = select(index(state) == 3, 12.0, 8.0);
+    let left: i32 = select(x < 30.0, 1, direction);
+    let facing: i32 = select(x > (width - 30.0), 0 - 1, left);
+    return integrate(x, y, (facing as f64) * speed, 0.0, dt, Cue.None);
+}
+
+fn drop(x: f64, y: f64, height: f64, dt: f64) -> (result: MotionStep) {
+    let next_y: f64 = y + 230.0 * dt;
+    return stationary(x, next_y, select(next_y > (height + 90.0), Cue.Fallen, Cue.None));
+}
+
+fn landing(x: f64, y: f64, tx: f64, ty: f64, dx: f64, dy: f64, distance: f64, speed: f64, dt: f64) -> (result: MotionStep) {
+    let velocity: f64 = approach(speed, distance);
+    if (distance <= 1.0) || (distance <= (velocity * dt)) { return stationary(tx, ty, Cue.Land); }
+    return integrate(x, y, dx * velocity / distance, dy * velocity / distance, dt, Cue.None);
+}
+
+fn airborne(state: State, x: f64, y: f64, width: f64, vx: f64, vy: f64, dt: f64,
+            elapsed: f64, duration: f64, land: bool, departures: i32, returning: bool,
+            glide: bool, dart: bool) -> (result: MotionStep) {
+    let next_x: f64 = x + vx * dt;
+    let landing_now: bool = descend(next_x, width, vx, elapsed, duration, land, departures, returning);
+    let clip: Cue = select(glide, Cue.Glide, select(dart && (vy > 42.0), Cue.Bank, Cue.Fly));
+    let animate: bool = (index(state) != 19) && (elapsed > 320.0);
+    let cue: Cue = select(landing_now, Cue.Descend, select(animate, clip, Cue.None));
+    return integrate(x, y, vx, vy, dt, cue);
+}
+
+fn surface_bound(state: State) -> (result: bool) {
+    let n: i64 = index(state);
+    return (n < 11) || (n == 18);
+}
+
+fn retire(state: State, x: f64, y: f64, width: f64, span: f64) -> (result: bool) {
+    if index(state) == 22 { return true; }
+    if surface_bound(state) || (index(state) == 16) { return false; }
+    let margin: f64 = span / 2.0;
+    return ((x < (0.0 - margin)) || (x > (width + margin))) || (y < (0.0 - margin));
+}
+
+fn idle_state(state: State, water: bool, diver: bool) -> (result: State) {
+    if !water { return idle(state, index(state)); }
+    if index(state) != 4 { return State.Swimming; }
+    return select(diver, State.Diving, State.Resting);
+}
+
+fn repeat_flight(departures: i32, planned: bool) -> (result: bool) { return (departures == 1) && planned; }
+fn depart_at(now: f64, returning: bool, reaction: f64) -> (result: f64) {
+    return (now + select(returning, 1600.0, 6000.0)) + reaction;
+}
+fn beat(idle_ms: f64, dart: bool) -> (result: f64) {
+    return (930.0 + idle_ms * 2.0) + select(dart, 460.0, 0.0);
+}
+fn glide(phase: f64, beat_ms: f64, correction: f64, rise: f64) -> (result: bool) {
+    return (phase >= beat_ms) && (correction > ((0.0 - 0.85) * rise));
+}
+fn step_x(s: MotionStep) -> (result: f64) { return s.x; }
+fn step_y(s: MotionStep) -> (result: f64) { return s.y; }
+fn step_vx(s: MotionStep) -> (result: f64) { return s.vx; }
+fn step_vy(s: MotionStep) -> (result: f64) { return s.vy; }
+fn moving(s: MotionStep) -> (result: bool) { return s.moving; }
+fn cue(s: MotionStep) -> (result: Cue) { return s.cue; }
+
+// Hide guided birds until they rise clear of the foreground. Exposure
+// drives both the campaign clock and permission to hit the bird.
+fn screened(x: f64, y: f64, width: f64, height: f64, cover: f64) -> (result: bool) {
+    let outside: bool = ((x < 5.0) || (x > (width - 5.0))) || ((y < 0.0) || (y > (height - 10.0)));
+    return outside || (cover >= 0.7);
+}
+
+fn exposed(state: State, guided: bool, visible: bool, hidden: bool, elapsed: f64) -> (result: bool) {
+    let clear: bool = (index(state) != 11) || (elapsed >= 220.0);
+    return (guided && visible) && ((!hidden) && clear);
+}
+
+fn eligible(state: State, guided: bool, shown: bool, allowed: bool, visual: f64, environment: f64) -> (result: bool) {
+    let occlusion: f64 = select(visual > environment, visual, environment);
+    return (allowed && ((!guided) || shown)) && targetable(state, occlusion);
+}
+
+fn alarm(state: State, guided: bool, pending: bool, flock: bool, source: bool, related: bool) -> (result: bool) {
+    if guided || (!flushable(state)) { return false; }
+    return select(flock, (!source) && related, !pending);
+}
+
+fn hidden_state(water: bool, scent: bool, concealed: bool) -> (result: State) {
+    if water { return State.Swimming; }
+    return select(scent && concealed, State.Concealed, State.Resting);
+}
+
+fn landing_x(x: f64, direction: i32, width: f64) -> (result: f64) {
+    let ahead: f64 = x + (direction as f64) * 110.0;
+    let right: f64 = select(ahead < (width - 32.0), ahead, width - 32.0);
+    return select(right > 32.0, right, 32.0);
+}
