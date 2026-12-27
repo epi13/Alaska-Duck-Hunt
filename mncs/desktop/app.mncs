@@ -473,10 +473,14 @@ fn bird_audio(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let p: i32 = page(s.screen);
-    if index < 16 { return audio_command(s,p,index); }
+    if index == 0 { return ui.transport(p == 2,p == 0); }
+    if index < 17 {
+        if p == 2 { return ui.skip(); }
+        return audio_command(s,p,index -| 1);
+    }
     let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
-    if effects && (index < 70) { return bird_audio(s,index -| 16); }
-    let i: i32 = index -| select(effects,70,16);
+    if effects && (index < 71) { return bird_audio(s,index -| 17); }
+    let i: i32 = index -| select(effects,71,17);
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
@@ -558,5 +562,8 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let state: App = advance(s,dt,x,y,button,key);
     let p: i32 = page(state.screen);
     if p == 2 { return with_levels(state,s.levels); }
+    if (page(s.screen) == 2) && (p == 0) {
+        return with_levels(state,mix.transition(mix.silent(),dt,437,state.choice.area,false));
+    }
     return with_levels(state,mix.transition(s.levels,dt,soundtrack(state,p),state.choice.area,p == 1));
 }

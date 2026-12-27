@@ -643,3 +643,15 @@ Last updated: 2026-12-26
   Verified all 81 packaged assets and SDL startup with dummy audio.
 - Gains update per frame. Paused streams restart on resume. Physical
   listening and replacement of the C platform adapter remain outstanding.
+
+### Pause and resume audio
+
+- The MNCS game now suspends loops and effects before issuing audio
+  commands, preserves mixer levels and discards held queues on return
+  to the title. Uses engine a4c02b7 and SDL provider 2178b47.
+- Observed the SDL dummy driver during Classic. All ten paused streams
+  resumed with the same identities and queued byte counts. A separate
+  exit from pause destroyed all ten queues without resuming them.
+- Passed 12 engine surface, 33 rules and 48 desktop tests, make check,
+  native-package, 17 extracted replays and 81 asset comparisons.
+  Physical listening and removal of the C adapter remain outstanding.

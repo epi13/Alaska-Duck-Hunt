@@ -127,9 +127,9 @@ test soundtrack_changes() -> (result: TestResult) {
     let hunt: app.App = app.update(title,300.0,0.0,0.0,0,40);
     let final: app.App = app.update(hunt,51000.0,0.0,0.0,0,0);
     let muted: app.App = app.update(final,0.0,0.0,0.0,0,16);
-    let menu: bool = (hunt.levels.menu == 0.5) && ((app.draw(hunt,8).value > 1) && (app.draw(hunt,10).value > 1));
-    let track: bool = (app.draw(final,11).value > 1) && ((app.draw(final,3).value > 1) && (app.draw(final,10).value == 1));
-    let silent: bool = (app.draw(muted,11).value == 1) && (app.draw(muted,3).value == 1);
+    let menu: bool = (hunt.levels.menu == 0.5) && ((app.draw(hunt,9).value > 1) && (app.draw(hunt,11).value > 1));
+    let track: bool = (app.draw(final,12).value > 1) && ((app.draw(final,4).value > 1) && (app.draw(final,11).value == 1));
+    let silent: bool = (app.draw(muted,12).value == 1) && (app.draw(muted,4).value == 1);
     return from_assertion(equals_bool(true,menu && (track && silent),311));
 }
 
@@ -314,11 +314,11 @@ test spatial_mix() -> (result: TestResult) {
 test surface_audio() -> (result: TestResult) {
     let start: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let alert: app.App = app.update(start,16000.0,0.0,0.0,0,0);
-    let wing: ui.Paint = app.draw(alert,16);
-    let splash: ui.Paint = app.draw(alert,17);
+    let wing: ui.Paint = app.draw(alert,17);
+    let splash: ui.Paint = app.draw(alert,18);
     let idle: app.App = app.update(alert,0.0,0.0,0.0,0,0);
     let bird: bool = (wing.resource == 408) && ((splash.resource == 411) && (splash.x > splash.y));
-    let quiet: bool = (app.bird_audio(idle,0).resource == 0) && (app.draw(alert,0).sy == 0);
+    let quiet: bool = (app.bird_audio(idle,0).resource == 0) && (app.draw(alert,1).sy == 0);
     return from_assertion(equals_bool(true,bird && quiet,327));
 }
 
@@ -531,4 +531,16 @@ test planted_reduced_motion() -> (result: TestResult) {
     let stable: bool = (still.value == 0) && ((still.sh == 216) && (log.sh == 174));
     let nearby: bool = (air.recoil(0.1,false,0.01,0.0) > 0.0) && (air.recoil(0.1,false,0.12,0.0) == 0.0);
     return from_assertion(equals_bool(true,stable && nearby,411));
+}
+
+test pause_transport() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(42),900.0,0.0,0.0,0,40);
+    let pause: app.App = app.update(hunt,16.0,0.0,0.0,0,41);
+    let wait: app.App = app.update(pause,500.0,0.0,0.0,0,0);
+    let resume: app.App = app.update(wait,16.0,0.0,0.0,0,41);
+    let leave: app.App = app.update(wait,16.0,600.0,532.0,1,0);
+    let held: bool = (app.draw(wait,0).value == 1) && (app.draw(wait,11).resource == 0);
+    let kept: bool = (app.draw(resume,0).value == 0) && (app.draw(resume,11).value == app.draw(hunt,11).value);
+    let cleared: bool = (app.draw(leave,0).value == 2) && (leave.levels.hunt == 0.0);
+    return from_assertion(equals_bool(true,held && (kept && cleared),412));
 }
