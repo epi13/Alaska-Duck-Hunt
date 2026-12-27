@@ -164,10 +164,12 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let room: i32 = (opts.settings(s.choice).cap as i32) -| flight.active(s.group);
     let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible,room,s.group.flush);
     let group: flight.Group = flight.update(s.group,s.choice,encounter,s.seed,timer,dt);
-    let same: bool = group.wave == s.group.wave;
+
     let alert: bool = encounter.signal > s.encounter.signal;
     let release: bool = encounter.release > s.encounter.release;
-    let cue: i32 = select(alert,424,select(release,425,select(group.flush > s.group.flush,425,select((!guided) && (!same),417,0))));
+    // Only positive simulation ticks can emit state-entry audio. Idle
+    // input, pause and resume may revisit the same simulation timestamp.
+    let cue: i32 = select(dt > 0.0,select(alert,424,select(release || (group.flush > s.group.flush),425,500)),0);
     let current: App = frame(s.records,s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,cue);
     let reload: bool = (key == 21) || (button == 3);
     if !(reload || (click || (key == 44))) { return current; }
@@ -396,25 +398,46 @@ fn audio_command(s: App, p: i32, slot: i32) -> (result: ui.Paint) {
         if s.sound == 13 { return mix.play(s.audio,401,0,true); }
     }
     if (slot == 4) && ((s.sound >= 405) && (s.sound <= 407)) { return mix.play(s.audio,s.sound,0,true); }
-    if (slot == 5) && (s.sound == 405) { return mix.play(s.audio,428,0,true); }
     if (slot == 4) && (s.sound == 11) { return mix.play(s.audio,401,0,true); }
-    if (slot == 5) && (s.sound == 425) { return mix.play(s.audio,mix.wing(s.encounter.pick.species),0,true); }
-    if (slot == 5) && (s.sound == 417) { return mix.play(s.audio,mix.call_id(s.group.species),0,true); }
-    if (slot == 7) && (s.sound == 425) {
-        if habitat.pocket(s.encounter.pick.site).water { return mix.play(s.audio,mix.call_id(s.encounter.pick.species),0,true); }
-        return mix.play(s.audio,415,0,true);
+    if slot == 5 {
+        let dog: habitat.Point = habitat.path(s.choice.area,s.encounter.step.progress);
+        if s.sound == 405 { return mix.located(s.audio,428,dog.x,dog.y / 720.0,0.0,false); }
+        if (s.sound == 424) || (s.sound == 425) {
+            return mix.located(s.audio,s.sound,dog.x,dog.y / 720.0,0.0,false);
+        }
     }
-    if (slot == 6) && (s.sound == 425) {
-        let water: bool = habitat.pocket(s.encounter.pick.site).water;
-        return mix.play(s.audio,select(water,411,425),0,true);
+    return ui.skip();
+}
+fn bird_audio(s: App, index: i32) -> (result: ui.Paint) {
+    if (s.sound != 500) && ((s.sound != 424) && (s.sound != 425)) { return ui.skip(); }
+    let a: flight.Actor = flight.get(s.group,index / 3);
+    if (a.since != s.clock) || (flight.vacant(a) == 1) { return ui.skip(); }
+    let n: i64 = birds.index(a.state);
+    let channel: i32 = index % 3;
+    let flush: bool = (n == 7) || (n == 8);
+    let takeoff: bool = n == 11;
+    let land: bool = n == 17;
+    let call: bool = (!a.guided) && ((a.member == 0) && (a.since == s.group.last)) && (a.wave == s.group.wave);
+    let cover: f64 = select(scenery.screened(s.choice.area,a.x,a.y),1.0,0.0);
+    let depth: f64 = a.y / 720.0;
+    if (channel == 0) && (flush || takeoff) {
+        return mix.located(s.audio,mix.wing(a.species),a.x,depth,cover,false);
     }
-    if (slot == 6) && (s.sound == 424) { return mix.play(s.audio,424,0,true); }
+    if (channel == 1) && (land || (flush || takeoff)) {
+        let up: i32 = select(a.water,411,select(flush,415,413));
+        return mix.located(s.audio,select(land,select(a.water,412,414),up),a.x,depth,cover,false);
+    }
+    if (channel == 2) && (call || (flush && ((a.species == 13) || (a.species == 14)))) {
+        return mix.located(s.audio,mix.call_id(a.species),a.x,depth,cover,false);
+    }
     return ui.skip();
 }
 fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let p: i32 = page(s.screen);
     if index < 8 { return audio_command(s,p,index); }
-    let i: i32 = index -| 8;
+    let effects: bool = (p == 1) && ((s.sound == 500) || ((s.sound == 424) || (s.sound == 425)));
+    if effects && (index < 62) { return bird_audio(s,index -| 8); }
+    let i: i32 = index -| select(effects,62,8);
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
     if p == 7 { return mix.panel(s.audio,i); }

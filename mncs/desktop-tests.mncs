@@ -292,3 +292,24 @@ test record_limits() -> (result: TestResult) {
     let log: history.History = history.identify(history.identify(history.identify(h,0),15),15);
     return from_assertion(equals_bool(true,clean && ((history.count(log.logged) == 2) && (history.count(65535) == 16)),325));
 }
+
+test spatial_mix() -> (result: TestResult) {
+    let west: ui.Paint = mix.located(0,408,0.0,1.0,0.0,false);
+    let east: ui.Paint = mix.located(0,408,1280.0,1.0,0.0,false);
+    let rear: ui.Paint = mix.located(0,408,1280.0,0.0,1.0,true);
+    let mute: ui.Paint = mix.located(64,408,640.0,1.0,0.0,false);
+    let pan: bool = (west.x > west.y) && ((east.y > east.x) && (east.sy == 32000));
+    let cover: bool = (rear.y < east.y) && ((rear.width < east.width) && (mute.value == 1));
+    return from_assertion(equals_bool(true,pan && cover,326));
+}
+
+test surface_audio() -> (result: TestResult) {
+    let start: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
+    let alert: app.App = app.update(start,16000.0,0.0,0.0,0,0);
+    let wing: ui.Paint = app.draw(alert,8);
+    let splash: ui.Paint = app.draw(alert,9);
+    let idle: app.App = app.update(alert,0.0,0.0,0.0,0,0);
+    let bird: bool = (wing.resource == 408) && ((splash.resource == 411) && (splash.x > splash.y));
+    let quiet: bool = (app.bird_audio(idle,0).resource == 0) && (app.draw(alert,0).sy == 0);
+    return from_assertion(equals_bool(true,bird && quiet,327));
+}

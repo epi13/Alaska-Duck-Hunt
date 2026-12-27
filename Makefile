@@ -46,7 +46,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -DMNCS_CHECKPOINT_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native

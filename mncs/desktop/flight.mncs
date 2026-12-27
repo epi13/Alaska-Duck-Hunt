@@ -261,7 +261,7 @@ fn spawn(batch: Batch, slot: i32, index: i32) -> (result: Actor) {
     if (!guided) && (width <= 0.0) { return absent(); }
     let hidden: birds.State = birds.hidden_state(site.water,!site.water,id == 12);
     let facing: i32 = select(guided,direction,birds.orient(px,1280.0,speed,direction));
-    return Actor { course: outbound(c.area,facing), guided: guided, water: span.water, departure: start + 9000.0 + flock.draw(base,21) * 5000.0, pending: 0.0, species: id, valid: batch.kind.target, slot: index, member: slot, wave: wave,
+    return Actor { course: outbound(c.area,facing), guided: guided, water: select(guided,site.water,span.water), departure: start + 9000.0 + flock.draw(base,21) * 5000.0, pending: 0.0, species: id, valid: batch.kind.target, slot: index, member: slot, wave: wave,
         direction: facing, seed: seed, state: select(guided,hidden,rest),
         since: start, x: select(guided,sx,px),
         y: select(guided,sy,py - p.scale * 14.0), speed: speed + m.speed, scale: p.scale * m.scale,

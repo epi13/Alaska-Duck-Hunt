@@ -1,6 +1,7 @@
 mncs 0.13;
 module desktop.mixer;
 use engine.platform.surface as ui;
+use hunt.core as core;
 
 // Seven base-128 digits. Zero inherits the original bus default, 1..51
 // encode 0..100 percent in two-point steps, bit 6 independently mutes.
@@ -145,4 +146,16 @@ fn call_id(id: i32) -> (result: i32) {
     if id == 13 { return 422; }
     if id == 14 { return 423; }
     return 417;
+}
+
+// Position and depth follow the logical playfield. Cover and rear cues
+// attenuate both the direct signal and the high-frequency response.
+fn located(bits: i64, id: i32, x: f64, depth: f64, occlusion: f64, rear: bool) -> (result: ui.Paint) {
+    let u: f64 = core.clamp(x / 1280.0,0.0,1.0);
+    let d: f64 = core.clamp(depth,0.0,1.0);
+    let cover: f64 = core.clamp(occlusion,0.0,1.0);
+    let pan: f64 = (2.0 * u - 1.0) * 0.88;
+    let level: f64 = (0.3 + d * 0.7) * (1.0 - cover * 0.46) * select(rear,0.78,1.0);
+    let hz: f64 = 3200.0 + d * 12800.0 - cover * 2200.0 - select(rear,1400.0,0.0);
+    return ui.spatial(play(bits,id,0,true),pan,core.clamp(level,0.16,1.0),core.clamp(hz,1600.0,16000.0),32000);
 }

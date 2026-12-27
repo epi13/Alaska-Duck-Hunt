@@ -26,6 +26,10 @@ Press G on the title screen for the field guide. Use the left and right
 arrow keys or the Previous and Next buttons to browse all 16 species.
 Escape returns to the title. Regulatory source notes travel with the game.
 
+Bird calls, wingbeats, takeoffs, landings and dog cues follow their
+source across stereo channels. Distance and cover affect level and
+filtering. Music and background loops retain their mixer settings.
+
 Press S on the title screen to open Audio & Motion. Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
 while silencing the channel. M during a hunt toggles master mute. Reduced
@@ -53,7 +57,7 @@ Birds can descend to their original surface, settle, and depart again.
 Some make a circling return before their final departure.
 
 Surface placement uses spans sampled from each region. Full polygon
-projection, dated Daily results, some controls, spatial audio, contact shadows
+projection, dated Daily results, some controls, overlapping audio voices, contact shadows
 and distant scenery remain incomplete.
 The browser references are commit 1300973 and the newer artwork and
 motion revision c6ff4d7. Native flight uses the revised species rhythms

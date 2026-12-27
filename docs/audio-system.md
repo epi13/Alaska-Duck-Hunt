@@ -1,5 +1,22 @@
 # Offline Spatial Audio
 
+## Native playback
+
+The desktop mixer uses 32 kHz mono clips. Bird state changes trigger
+wing, water, ground, vegetation and call sounds at the individual bird's
+position. Dog cues follow the mapped patrol. The mixer estimates depth
+from vertical position and uses the foreground mask for cover. A fully
+covered sound loses 46% of its gain before the minimum level is applied.
+Pan is limited to 0.88 in either direction.
+
+The engine maps pan to equal-power stereo weights and computes a
+second-order low-pass response. The SDL3 bridge keeps sample history
+across decode blocks. A repeated cue currently replaces the last voice
+for that resource. The browser's per-cue voice caps, continuous depth
+metadata and moving rear cues are still outstanding.
+
+## Browser reference
+
 > Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
 
 The audio system uses decoded, cached `AudioBuffer` samples rather than runtime oscillator effects. Original WAV masters are retained under `assets/generated/audio/masters`; compressed Ogg files under `assets/runtime/audio` are the only runtime payload. Rights and provenance are recorded in `AUDIO_SOURCES_AND_LICENSES.md` and the generated checksum manifest.

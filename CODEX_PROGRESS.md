@@ -476,3 +476,17 @@ Last updated: 2026-12-26
   replays passed. The archive contained exactly the 81 referenced media
   files, each byte-identical to the working tree. No reference collections
   or production masters were packaged.
+
+## Spatial bird and dog audio (2026-12-26)
+
+- Route bird event sounds from the actual actor and surface, including
+  free-hunt takeoffs and both kinds of landing. Dog cues follow the
+  mapped dog position. Zero-time input cannot repeat state-entry cues.
+- Engine 7cc5a80 supplies stereo weights and low-pass filtering.
+  Platform 3d50323 connects the filter to SDL buffers. The handwritten
+  C adapter is still required. Depth is estimated from screen height.
+  Overlapping instances of the same resource still replace each other.
+- 33 rules, 27 desktop and 12 engine tests passed. All nine extracted
+  replays passed and all 81 packaged media files matched. An instrumented
+  Classic replay checked 1,747 non-silent audio blocks before SDL queueing
+  with 756 left- and 991 right-biased blocks. Physical sound is untested.
