@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.air as skyair;
 use desktop.focus as nav;
 use desktop.about as about;
 use desktop.feathers as feathers;
@@ -510,7 +511,7 @@ fn camera(s: App, layer: i32) -> (result: ui.Paint) {
     let cmd: ui.Paint = scene(s,layer);
     if !recoil(s) { return cmd; }
     let wake: bool = (s.choice.mode == 0) && ((s.encounter.signal > 0.0) && ((s.clock - s.encounter.signal) < 2000.0));
-    if layer > select(wake,544,416) { return cmd; }
+    if layer > select(wake,884,756) { return cmd; }
     let tick: i64 = s.clock as i64;
     let dx: f64 = 5.12 * (flock.draw(s.seed,tick) - 0.5);
     let dy: f64 = 2.88 * (flock.draw(s.seed,tick +% 1) - 0.5);
@@ -518,7 +519,14 @@ fn camera(s: App, layer: i32) -> (result: ui.Paint) {
     return ui.command(cmd.kind,cmd.resource,cmd.x + dx,cmd.y + dy,cmd.width,cmd.height,
         cmd.sx,cmd.sy,cmd.sw,cmd.sh,cmd.color,cmd.value);
 }
-fn scene(s: App, layer: i32) -> (result: ui.Paint) {
+fn scene(s: App, depth: i32) -> (result: ui.Paint) {
+    let seconds: f64 = select(mix.motion(s.audio),0.0,s.clock / 1000.0);
+    if (depth > 0) && (depth <= 300) { return skyair.haze(s.choice.area,seconds,depth -| 1); }
+    if (depth > 368) && (depth <= 408) {
+        let source: i64 = select(s.choice.mode == 7,opts.daily(s.choice.date),s.seed);
+        return skyair.mote(s.choice.area,s.choice.weather,source,seconds,depth -| 369);
+    }
+    let layer: i32 = select(depth == 0,0,depth -| select(depth > 408,340,300));
     let weather: i32 = s.choice.weather;
     let count: i32 = select(weather == 0,0,select(weather == 3,1,select(weather == 4,22,116)));
     let area: i32 = s.choice.area;

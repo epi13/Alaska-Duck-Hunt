@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.air as skyair;
 use desktop.feathers as feathers;
 use desktop.notice as notice;
 use desktop.results as recap;
@@ -927,4 +928,15 @@ test keyboard_hunt_setup() -> (result: TestResult) {
     let hunt: app.App = app.update(start,0.0,0.0,0.0,0,40);
     let setup: bool = (brief.choice.mode == 8) && (changed.entry == 18);
     return from_assertion(equals_bool(true,setup && (app.page(hunt.screen) == 1),443));
+}
+
+test regional_air() -> (result: TestResult) {
+    let east: ui.Paint = skyair.haze(2,0.0,64);
+    let later: ui.Paint = skyair.haze(2,1.0,64);
+    let west: ui.Paint = skyair.haze(3,1.0,64);
+    let drift: bool = (east.x < later.x) && (west.x < east.x);
+    let wrap: bool = (skyair.cycle(0.0 - 1.25) == 0.75) && (skyair.cycle(2.25) == 0.25);
+    let coast: bool = skyair.mote(6,0,1,0.0,0).width == 0.0;
+    let snow: bool = skyair.mote(10,0,1,0.0,39).width > 0.0;
+    return from_assertion(equals_bool(true,(drift && wrap) && (coast && snow),444));
 }

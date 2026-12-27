@@ -942,3 +942,15 @@ Last updated: 2026-12-26
   digit shortcuts. Checked every briefing's wrap and return, the target
   picker, campaign map link, both pause actions, all Classic result
   actions, all eight title destinations and 22 settings controls.
+
+### Regional mist and drifting particles
+
+- Restored five haze patches per habitat and regional wind particles from
+  c6ff4d7. Six nested translucent ellipses approximate the gradient.
+  Background look lag is still absent. Motion freezes with reduced motion.
+- Passed make check, native-package, all 22 packaged replays and 81 asset
+  comparisons. Compared twelve regions against de3c30a with identical
+  gameplay traces. Inspected the Yukon-Kuskokwim scene and its difference
+  image. Between 800 and 3800 ms the effect mask changed at 15,638 pixels
+  normally and zero with reduced motion. One 601-frame software replay
+  took 3.27 seconds versus 3.13 seconds previously.

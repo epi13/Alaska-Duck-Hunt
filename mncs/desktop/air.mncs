@@ -1,0 +1,68 @@
+mncs 0.13;
+module desktop.air;
+use desktop.weather as weather;
+use engine.platform.surface as ui;
+use hunt.flock as flock;
+use hunt.core as core;
+
+// Habitat motion, landscape horizons and weather tints from c6ff4d7.
+record Profile { horizon: f64, gust: f64, mist: f64, tint: i64, count: i32, leaf: bool, snow: bool }
+fn profile(area: i32) -> (result: Profile) {
+    if area == 0 { return Profile { horizon: 474.0, gust: 0.85, mist: 0.12, tint: 16769707, count: 4, leaf: false, snow: false }; }
+    if area == 1 { return Profile { horizon: 379.0, gust: 1.35, mist: 0.08, tint: 16771011, count: 7, leaf: false, snow: false }; }
+    if area == 2 { return Profile { horizon: 399.0, gust: 1.28, mist: 0.31, tint: 14086638, count: 4, leaf: false, snow: false }; }
+    if area == 3 { return Profile { horizon: 397.0, gust: 0.95, mist: 0.68, tint: 15069140, count: 6, leaf: false, snow: false }; }
+    if area == 4 { return Profile { horizon: 365.0, gust: 0.73, mist: 0.24, tint: 15520164, count: 15, leaf: true, snow: false }; }
+    if area == 5 { return Profile { horizon: 385.0, gust: 1.27, mist: 0.24, tint: 14806008, count: 9, leaf: false, snow: false }; }
+    if area == 6 { return Profile { horizon: 413.0, gust: 1.55, mist: 0.54, tint: 14477813, count: 0, leaf: false, snow: false }; }
+    if area == 7 { return Profile { horizon: 406.0, gust: 0.97, mist: 0.61, tint: 13164010, count: 6, leaf: true, snow: false }; }
+    if area == 8 { return Profile { horizon: 395.0, gust: 1.1, mist: 0.65, tint: 14215930, count: 9, leaf: false, snow: false }; }
+    if area == 9 { return Profile { horizon: 422.0, gust: 1.43, mist: 0.22, tint: 16773330, count: 20, leaf: false, snow: false }; }
+    if area == 10 { return Profile { horizon: 454.0, gust: 1.14, mist: 0.32, tint: 14216703, count: 20, leaf: false, snow: true }; }
+    return Profile { horizon: 372.0, gust: 1.2, mist: 0.47, tint: 16760199, count: 9, leaf: true, snow: false };
+}
+fn cycle(x: f64) -> (result: f64) {
+    let fraction: f64 = x - ((x as i64) as f64);
+    return select(fraction < 0.0,fraction + 1.0,fraction);
+}
+// Six translucent ellipses approximate the original radial gradient.
+// Each ellipse has ten horizontal strips sampled at their midpoints.
+fn haze(area: i32, time: f64, slot: i32) -> (result: ui.Paint) {
+    let p: Profile = profile(area);
+    let i: f64 = (slot / 60) as f64;
+    let size: f64 = ((slot / 60) % 3) as f64;
+    let phase: f64 = cycle(i * 0.211 + 0.13 + time * weather.regional(area).direction * (0.014 + i * 0.002));
+    let x: f64 = (phase * 1.7 - 0.35) * 1280.0;
+    let y: f64 = p.horizon + 720.0 * (i * 0.021 - 0.043 + sin(time * 0.27 + i * 0.85) * 0.005);
+    let band: i32 = (slot % 60) / 10;
+    let radius: f64 = (5.5 - (band as f64)) / 6.0;
+    let dy: f64 = ((slot % 10) as f64) - 4.5;
+    let d: f64 = select(dy < 0.0,0.0 - dy,dy);
+    let span: f64 = select(d < 1.0,0.995,select(d < 2.0,0.954,select(d < 3.0,0.866,select(d < 4.0,0.714,0.436))));
+    let w: f64 = radius * (412.0 + size * 115.0) * span;
+    let h: f64 = radius * (32.0 + size * 12.0) / 10.0;
+    let opacity: f64 = p.mist * (0.13 + size * 0.04) * select(band < 4,0.155,0.195);
+    let alpha: i64 = (255.0 * opacity + 0.5) as i64;
+    if (alpha == 0) || ((x + w * 0.5 < 0.0) || (x - w * 0.5 > 1280.0)) { return ui.skip(); }
+    return ui.fill(x - w * 0.5,y + (dy - 0.5) * h,w,h,p.tint *% 256 +% alpha);
+}
+fn mote(area: i32, condition: i32, seed: i64, time: f64, slot: i32) -> (result: ui.Paint) {
+    let p: Profile = profile(area);
+    if (slot / 2) >= p.count { return ui.skip(); }
+    let id: i64 = 5400 +% (((slot / 2) as i64) *% 3);
+    let start: f64 = flock.draw(seed,id);
+    let base: f64 = 0.65 + flock.draw(seed,id +% 1) * 0.3;
+    let rate: f64 = 0.42 + flock.draw(seed,id +% 2) * 0.74;
+    let pace: f64 = select(p.snow,0.114,select(p.leaf,0.05,0.081));
+    let sign: f64 = weather.regional(area).direction;
+    let breeze: f64 = weather.wind(area,condition,seed,start,base,time);
+    let x: f64 = cycle(start + time * pace * sign * rate * p.gust + breeze * 0.019);
+    let y: f64 = base + sin(time * rate * 2.1 + start * 39.0) * 0.011;
+    let fade: f64 = core.clamp(select(x < 0.5,x,1.0 - x) * 13.0,0.0,1.0);
+    let alpha: i64 = (255.0 * fade * select(p.snow,0.46,0.28) * rate) as i64;
+    let rgb: i64 = select(p.snow,14938618,select(p.leaf,14986596,14666394));
+    let w: f64 = rate * select(p.snow,8.0,select(p.leaf,3.5,4.5)) * 0.5;
+    let half: f64 = (slot % 2) as f64;
+    return ui.fill(x * 1280.0 + sign * half * w - select(sign < 0.0,w,0.0),
+        y * 720.0 + half * select(p.leaf,1.0,0.0 - 1.0),w,1.0,rgb *% 256 +% alpha);
+}
