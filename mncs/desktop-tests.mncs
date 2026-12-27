@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.feathers as feathers;
 use desktop.notice as notice;
 use desktop.results as recap;
 use desktop.controller as pad;
@@ -847,5 +848,16 @@ test notice_during_pause() -> (result: TestResult) {
     let resumed: app.App = app.update(waited,0.0,406.0,530.0,0,41);
     let hit: bool = (shot.message.label == 905) && ((shot.message.species == 0) && (shot.message.amount == 105));
     let same: bool = (resumed.message.amount == 105) && notice.visible(resumed.message,resumed.clock);
-    return from_assertion(equals_bool(true,hit && same,436));
+    return from_assertion(equals_bool(true,hit && (same && (feathers.total(resumed.particles,resumed.clock) == 9)),436));
+}
+
+test feather_capacity() -> (result: TestResult) {
+    let a: feathers.Pool = feathers.add(feathers.empty(),0.0,10.0,20.0,1,905,false);
+    let b: feathers.Pool = feathers.add(a,50.0,10.0,20.0,2,908,false);
+    let c: feathers.Pool = feathers.add(b,90.0,10.0,20.0,3,909,false);
+    let d: feathers.Pool = feathers.add(c,650.0,10.0,20.0,4,905,false);
+    let off: feathers.Pool = feathers.add(d,660.0,10.0,20.0,5,905,true);
+    let full: bool = (feathers.total(c,90.0) == 24) && (feathers.total(c,650.0) == 15);
+    let reuse: bool = (feathers.total(d,650.0) == 24) && (feathers.total(off,660.0) == 0);
+    return from_assertion(equals_bool(true,full && reuse,437));
 }

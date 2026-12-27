@@ -1,0 +1,55 @@
+mncs 0.13;
+module desktop.feathers;
+use hunt.flock as flock;
+use engine.platform.surface as ui;
+
+// Three concurrent strikes exhaust the original 24 feathers (9 + 9 + 6).
+record Burst { x: f64, y: f64, since: f64, ink: i64, seed: i64, count: i32 }
+record Pool { a: Burst, b: Burst, c: Burst }
+fn empty() -> (result: Pool) {
+    let z: Burst = Burst { x: 0.0, y: 0.0, since: 0.0, ink: 0, seed: 0, count: 0 };
+    return Pool { a: z, b: z, c: z };
+}
+fn live(b: Burst, now: f64) -> (result: i32) {
+    return select((now >= b.since) && (now < b.since + 650.0),b.count,0);
+}
+fn total(p: Pool, now: f64) -> (result: i32) {
+    return live(p.a,now) +| live(p.b,now) +| live(p.c,now);
+}
+fn add(p: Pool, now: f64, x: f64, y: f64, seed: i64, label: i32, reduced: bool) -> (result: Pool) {
+    if reduced { return empty(); }
+    let room: i32 = 24 -| total(p,now);
+    if (room <= 0) || (label == 907) { return p; }
+    let rgb: i64 = select(label == 908,15232091,select(label == 909,14070890,15979674));
+    let burst: Burst = Burst { x: x, y: y, since: now, ink: rgb, seed: seed, count: select(room < 9,room,9) };
+    if live(p.a,now) == 0 { return Pool { a: burst, b: p.b, c: p.c }; }
+    if live(p.b,now) == 0 { return Pool { a: p.a, b: burst, c: p.c }; }
+    return Pool { a: p.a, b: p.b, c: burst };
+}
+// Clip a horizontal scanline against each axis of a rotated 4 by 8 rectangle.
+fn lower(k: f64, offset: f64, half: f64) -> (result: f64) {
+    if k > 0.000001 { return (0.0 - half - offset) / k; }
+    if k < (0.0 - 0.000001) { return (half - offset) / k; }
+    return select((offset < (0.0 - half)) || (offset > half),6.0,0.0 - 5.0);
+}
+fn draw(p: Pool, now: f64, index: i32) -> (result: ui.Paint) {
+    let b: Burst = select(index < 90,p.a,select(index < 180,p.b,p.c));
+    let particle: i32 = (index % 90) / 10;
+    if particle >= live(b,now) { return ui.skip(); }
+    let t: f64 = (now - b.since) / 650.0;
+    let slot: i64 = (particle as i64) *% 3;
+    let x: f64 = b.x + t * (((flock.draw(b.seed,slot) * 111.0) as i32) as f64 - 55.0);
+    let y: f64 = b.y + t * (((flock.draw(b.seed,slot +% 1) * 101.0) as i32) as f64 - 20.0);
+    let angle: f64 = t * (((flock.draw(b.seed,slot +% 2) * 241.0) as i32) as f64 - 120.0) * 0.01745329252;
+    let c: f64 = cos(angle);
+    let s: f64 = sin(angle);
+    let dy: f64 = ((index % 10) as f64) - 4.5;
+    let a1: f64 = lower(c,s * dy,2.0);
+    let a2: f64 = lower(0.0 - s,c * dy,4.0);
+    let b1: f64 = lower(0.0 - c,s * dy,2.0);
+    let b2: f64 = lower(s,c * dy,4.0);
+    let left: f64 = select(a1 > a2,a1,a2);
+    let right: f64 = 0.0 - select(b1 > b2,b1,b2);
+    if right <= left { return ui.skip(); }
+    return ui.fill(x + left,y + dy - 0.5,right - left,1.0,b.ink *% 256 +% ((255.0 * (1.0 - t)) as i64));
+}

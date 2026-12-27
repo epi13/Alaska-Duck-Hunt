@@ -886,3 +886,14 @@ Last updated: 2026-12-26
 - Passed 33 rules and 72 desktop tests, make check, native-package, 22
   extracted replays, dummy startup and 81 asset comparisons. Inspected
   the hit notice and matched its local and packaged renders byte for byte.
+
+### Native feather feedback
+
+- Restored nine rotating feathers per strike with a shared 24-particle cap,
+  outcome colors and a 650 ms fade on the simulation clock. Reduced motion
+  suppresses spawning. Seeded draws leave the flight sequence unchanged.
+- Passed make check and native-package, all 22 extracted replays and 81
+  byte comparisons. Replay changes contain only the 176 additional bytes
+  of retained state. Tested pause, capacity, expiry and slot reuse.
+- Compared the Classic mallard hit at 315 ms with reduced motion on and
+  off. Both award 105 points. The packaged render matches the local one.
