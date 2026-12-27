@@ -1,3 +1,4 @@
+import { projection, rayCrosses, interpolateAxis } from '../hunt';
 import type { BirdSurface } from '../birds/bird-plan';
 import type { SeededRandom } from '../rng';
 
@@ -168,9 +169,7 @@ export function pointInPolygon(point: NormalizedPoint, polygon: readonly Normali
     const a = polygon[index]!;
     const b = polygon[previous]!;
     if (distanceToSegment(point, a, b).distance <= EPSILON) return true;
-    const crosses = (a.y > point.y) !== (b.y > point.y)
-      && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
-    if (crosses) inside = !inside;
+    if (rayCrosses(point.x, point.y, a.x, a.y, b.x, b.y)) inside = !inside;
   }
   return inside;
 }
@@ -193,7 +192,7 @@ export function samplePathAt(path: readonly NormalizedPoint[], progress: number)
       const ratio = length <= EPSILON ? 0 : remaining / length;
       const start = path[index]!;
       const end = path[index + 1]!;
-      return { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio };
+      return { x: interpolateAxis(start.x, end.x, ratio), y: interpolateAxis(start.y, end.y, ratio) };
     }
     remaining -= length;
   }
@@ -285,11 +284,8 @@ function nearestPointOnSegments(point: NormalizedPoint, points: readonly Normali
 }
 
 function distanceToSegment(point: NormalizedPoint, start: NormalizedPoint, end: NormalizedPoint) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const squared = dx * dx + dy * dy;
-  const ratio = squared <= EPSILON ? 0 : Math.min(1, Math.max(0, ((point.x - start.x) * dx + (point.y - start.y) * dy) / squared));
-  const projected = { x: start.x + ratio * dx, y: start.y + ratio * dy };
+  const ratio = projection(point.x, point.y, start.x, start.y, end.x, end.y, EPSILON);
+  const projected = { x: interpolateAxis(start.x, end.x, ratio), y: interpolateAxis(start.y, end.y, ratio) };
   return { point: projected, distance: distance(point, projected) };
 }
 
@@ -299,5 +295,5 @@ function distance(a: NormalizedPoint, b: NormalizedPoint) {
 
 function interpolate(range: readonly [number, number], factor: number) {
   const value = Math.min(1, Math.max(0, factor));
-  return range[0] + (range[1] - range[0]) * value;
+  return interpolateAxis(range[0], range[1], value);
 }

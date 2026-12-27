@@ -69,3 +69,45 @@ fn advance(s: State, event: Event, reveal: bool) -> (result: State) {
         Escape => State.Escaped,
     };
 }
+
+// The browser maps species content to family and surface tags. Each
+// placement captures both the physical contact and any rejection reason.
+enum Placement {
+    Air, BlockedAir, Water, NeedsWater, DryFamily, Perch, NeedsPerch, BranchFamily,
+    Hidden, Exposed, Feet, Belly, NeedsFeet, NeedsBelly, DiverFeet, DiverBelly
+}
+
+fn ground(diver: bool, feet: bool) -> (result: Placement) {
+    if diver { return select(feet, Placement.DiverFeet, Placement.DiverBelly); }
+    return select(feet, Placement.Feet, Placement.Belly);
+}
+
+fn placement(s: State, family: i32, surface: i32, crane: bool, airborne: bool) -> (result: Placement) {
+    let n: i64 = index(s);
+    if ((n >= 11) && (n <= 17)) || (n >= 19) {
+        return select(airborne, Placement.Air, Placement.BlockedAir);
+    }
+    let wet: bool = surface <= 1;
+    let branch: bool = surface == 9;
+    let upland: bool = family == 5;
+    let diver: bool = family == 1;
+    let water: Placement = select(family <= 3, Placement.Water, Placement.DryFamily);
+    if (n == 4) || (n == 5) {
+        return select(wet, water, Placement.NeedsWater);
+    }
+    if n == 6 {
+        return select(branch && upland, Placement.Perch, Placement.NeedsPerch);
+    }
+    if (n == 0) || (n == 8) {
+        let grass: bool = (surface == 4) || (surface == 5);
+        let inland: bool = (surface >= 6) && (surface <= 8);
+        return select(grass || (inland && (!crane)), Placement.Hidden, Placement.Exposed);
+    }
+    if ((n == 2) || (n == 3)) || (n == 9) {
+        if wet || branch { return select(n == 2, Placement.NeedsBelly, Placement.NeedsFeet); }
+        return ground(diver, n != 2);
+    }
+    if branch { return select(upland, Placement.Perch, Placement.BranchFamily); }
+    if wet { return water; }
+    return ground(diver, (n == 7) || (n == 10));
+}

@@ -1,5 +1,5 @@
 import type { PassRequirements, RoundResultStats } from './modes/round-config';
-import { wasm, type HuntExports, type RoundHandle } from './hunt.generated';
+import { wasm, tags, type HuntExports, type RoundHandle } from './hunt.generated';
 
 // Inline the compiler output so offline play needs no additional fetch.
 const bytes = Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0));
@@ -141,7 +141,12 @@ export function replenish(state: RoundState, capacity: number) {
   return transact(() => snapshot(core.mncs_hunt_session__replenish(restore(state), capacity)));
 }
 
-const outcomes = { miss: 0, protected: 1, other: 2, target: 3 } as const;
+const outcomes = {
+  miss: tags.Outcome.Miss,
+  protected: tags.Outcome.Protected,
+  other: tags.Outcome.Other,
+  target: tags.Outcome.Target,
+} as const;
 export function recordShot(state: RoundState, outcome: keyof typeof outcomes, value: number) {
   return transact(() =>
     snapshot(core.mncs_hunt_session__apply(restore(state), outcomes[outcome], BigInt(value))),
@@ -210,3 +215,24 @@ export function tick(seconds: number, delta: number, endless: boolean, announced
   const flags = core.mncs_hunt_rules__timer(left, Number(endless), Number(announced));
   return { left, warn: Boolean(flags & 1), expired: Boolean(flags & 2) };
 }
+
+export const projection = core.mncs_engine_math_picking__projection;
+export const rayCrosses = core.mncs_engine_math_picking__crosses;
+export const interpolateAxis = core.mncs_engine_math_picking__interpolate;
+export const placement = core.mncs_hunt_birds__placement;
+
+export const campaignRules = {
+  unlocked: core.mncs_hunt_rules__unlocked,
+  complete: core.mncs_hunt_rules__complete,
+  pending: core.mncs_hunt_rules__pending,
+  better: core.mncs_hunt_rules__better,
+  ranks: tags.Rating,
+};
+export const flock = {
+  shapes: tags.Formation,
+  offsetX: core.mncs_hunt_core__offsetx,
+  offsetY: core.mncs_hunt_core__offsety,
+  stratified: core.mncs_hunt_core__stratified,
+};
+export const heading = core.mncs_hunt_core__heading;
+export const pitchAngle = core.mncs_hunt_core__pitch;

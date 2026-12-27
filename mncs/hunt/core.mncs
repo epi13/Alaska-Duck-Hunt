@@ -88,3 +88,40 @@ fn aim(position: f64, extent: f64, negative: bool, positive: bool, sensitivity: 
     let first: f64 = select(negative, position - step, position);
     return clamp(select(positive, first + step, first), 30.0, extent - 30.0);
 }
+
+enum Formation { Single, Pair, Cluster, Line, Vee, Wave }
+
+fn offsetx(shape: Formation, centered: f64, spacing: f64) -> (result: f64) {
+    let width: f64 = match shape {
+        Single => 0.0, Pair => 0.045, Cluster => 0.028, Line => 0.046, Vee => 0.04, Wave => 0.038,
+    };
+    return centered * width * (spacing / 64.0);
+}
+
+fn offsety(shape: Formation, centered: f64, rank: f64, member: i32, spacing: f64) -> (result: f64) {
+    let dy: f64 = match shape {
+        Single => 0.0,
+        Pair => centered * 0.012,
+        Cluster => sin((member as f64) * 1.7) * 0.022,
+        Line => centered * 0.006,
+        Vee => rank * 0.028,
+        Wave => select((member % 2) == 0, 0.0 - 0.018, 0.018),
+    };
+    return dy * (spacing / 64.0);
+}
+
+fn stratified(low: f64, high: f64, member: i32, draw: f64) -> (result: f64) {
+    return low + ((high - low) / 4.0) * (((member % 4) as f64) + draw);
+}
+
+fn heading(previous: i32, vx: f64) -> (result: i32) {
+    if (vx > (0.0 - 4.0)) && (vx < 4.0) { return previous; }
+    return select(vx < 0.0, 0 - 1, 1);
+}
+
+fn pitch(previous: i32, direction: i32, angle: f64, slope: f64, rate: f64, dt: f64) -> (result: f64) {
+    let desired: f64 = (direction as f64) * clamp(slope * 0.44, 0.0 - 0.27, 0.27);
+    let step: f64 = rate * select(dt > 0.0, dt, 0.0);
+    let start: f64 = select(direction == previous, angle, 0.0 - angle);
+    return start + clamp(desired - start, 0.0 - step, step);
+}

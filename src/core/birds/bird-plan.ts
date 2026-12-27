@@ -1,3 +1,4 @@
+import { flock } from '../hunt';
 import { SeededRandom } from '../rng';
 import type { BirdState } from './bird-state';
 import { birdPlacementCompatibility, type BirdFamily } from './bird-placement';
@@ -255,20 +256,15 @@ function stratifiedValue(
   range: readonly [number, number],
   index: number,
 ): number {
-  const bins = 4;
-  const width = (range[1] - range[0]) / bins;
-  const bin = index % bins;
-  return range[0] + width * (bin + next());
+  return flock.stratified(range[0], range[1], index, next());
 }
 
+const shapes: Record<Formation, number> = {
+  single: flock.shapes.Single, pair: flock.shapes.Pair, cluster: flock.shapes.Cluster,
+  line: flock.shapes.Line, vee: flock.shapes.Vee, wave: flock.shapes.Wave,
+};
+
 function formationOffset(formation: Formation, centered: number, rank: number, index: number, spacing: number): [number, number] {
-  const spacingScale = spacing / 64;
-  switch (formation) {
-    case 'vee': return [centered * 0.04 * spacingScale, rank * 0.028 * spacingScale];
-    case 'wave': return [centered * 0.038 * spacingScale, (index % 2 === 0 ? -1 : 1) * 0.018 * spacingScale];
-    case 'cluster': return [centered * 0.028 * spacingScale, Math.sin(index * 1.7) * 0.022 * spacingScale];
-    case 'pair': return [centered * 0.045 * spacingScale, centered * 0.012 * spacingScale];
-    case 'line': return [centered * 0.046 * spacingScale, centered * 0.006 * spacingScale];
-    default: return [0, 0];
-  }
+  const shape = shapes[formation];
+  return [flock.offsetX(shape, centered, spacing), flock.offsetY(shape, centered, rank, index, spacing)];
 }

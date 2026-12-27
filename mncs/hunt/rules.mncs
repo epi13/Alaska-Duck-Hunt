@@ -71,3 +71,21 @@ fn timer(seconds: f64, endless: bool, announced: bool) -> (result: i32) {
     let warn: i32 = select((!announced) && (seconds <= 10.0), 1, 0);
     return warn | select(seconds <= 0.0, 2, 0);
 }
+
+// Campaign locations are ordered bits, least significant first. Older
+// saves may contain explicit unlocks beyond the completed locations.
+fn unlocked(completed: i32, explicit: i32, available: i32) -> (result: i32) {
+    return (1 | explicit | completed | (completed << 1)) & available;
+}
+
+fn complete(completed: i32, available: i32) -> (result: bool) {
+    return (completed & available) == available;
+}
+
+fn pending(completed: i32, open: i32) -> (result: i32) {
+    return open ^ (open & completed);
+}
+
+fn better(rank: i32, score: f64, previous: i32, best: f64) -> (result: bool) {
+    return (rank > previous) || ((rank == previous) && (score > best));
+}

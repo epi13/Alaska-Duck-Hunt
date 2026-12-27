@@ -1,3 +1,4 @@
+import { heading, pitchAngle } from '../hunt';
 export type AuthoredFacing = 'left' | 'right';
 export type FacingDirection = -1 | 1;
 
@@ -17,10 +18,7 @@ export function motionPose(
   turnRate: number,
   dt: number,
 ) {
-  const direction: FacingDirection = Math.abs(vx) < 4 ? previous : vx < 0 ? -1 : 1;
+  const direction = heading(previous, vx) as FacingDirection;
   const slope = Math.atan2(vy, Math.abs(vx));
-  const desired = direction * Math.max(-0.27, Math.min(0.27, slope * 0.44));
-  const step = turnRate * Math.max(0, dt);
-  const start = direction === previous ? pitch : -pitch;
-  return { direction, pitch: start + Math.max(-step, Math.min(step, desired - start)) };
+  return { direction, pitch: pitchAngle(previous, direction, pitch, slope, turnRate, dt) };
 }

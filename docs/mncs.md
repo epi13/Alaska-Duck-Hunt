@@ -15,7 +15,7 @@ The latter checks development-only bird fixtures in addition to normal play.
 
 Use the mncs-language executable that provides the compile and test commands.
 The family validator with the same executable name is a different tool.
-The sibling source revisions used for this port are mncs-engine e08fd8a
+The sibling source revisions used for this port are mncs-engine 4fa63c9
 and mncs-stdlib 177e138. Override their directories with MNCS_ENGINE and
 MNCS_STDLIB when the repositories are elsewhere.
 
@@ -38,11 +38,12 @@ review the generated diff together with the MNCS source changes.
 
 - `hunt.core` handles seeded generation primitives, launch, flight,
   altitude correction and score multipliers.
-- `hunt.birds` owns state transitions, flush eligibility and targeting.
+- `hunt.birds` owns state transitions, placement, flush eligibility and targeting.
   State and event order are part of the browser ABI. The fixture from
   7a0b0d6 exercises both reveal policies for every state and event pair.
-- `hunt.rules` evaluates round requirements, campaign grades, weapon
+- `hunt.rules` evaluates round requirements, campaign grades and unlocks, weapon
   actions, shot percentages and the husky's flush motion.
+- `hunt.cover` owns encounter timing, readiness, visibility, group size and site weights.
 - `hunt.session` applies shots, reloads and end bonuses to immutable
   round records. The adapter copies values through compiled accessors
   before resetting the WebAssembly arena. Never retain a record address

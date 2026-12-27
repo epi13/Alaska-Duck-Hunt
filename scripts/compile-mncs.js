@@ -69,6 +69,7 @@ try {
   const exports = WebAssembly.Module.exports(new WebAssembly.Module(bytes));
   if (!exports.some((entry) => entry.name === 'mncs_host_buffer_reset'))
     throw new Error('Missing arena reset');
+  const tags = {};
   const signatures = ['  mncs_host_buffer_reset(): void;'];
   for (const binding of artifact.callable_bindings) {
     const { module, function: fn } = binding;
@@ -78,6 +79,18 @@ try {
     const contract =
       artifact.function_value_contracts[module + '::' + fn] ??
       artifact.function_value_contracts[fn];
+    for (const { finite } of [...contract.inputs, ...contract.outputs]) {
+      if (!finite) continue;
+      const variants = Object.fromEntries(
+        Object.entries(finite.variants).map(([tag, identity]) => [
+          identity.split('::').at(-1),
+          Number(tag),
+        ]),
+      );
+      if (tags[finite.name] && JSON.stringify(tags[finite.name]) !== JSON.stringify(variants))
+        throw new Error('Ambiguous enum ' + finite.name);
+      tags[finite.name] = variants;
+    }
     const params = contract.inputs.map(
       (input, i) => '_' + contract.input_names[i] + ': ' + type(input),
     );
@@ -93,6 +106,9 @@ try {
       'export type RoundHandle = number & { readonly __round: unique symbol };\nexport interface HuntExports {\n' +
       signatures.sort().join('\n') +
       '\n}\n' +
+      'export const tags = ' +
+      JSON.stringify(tags, null, 2) +
+      ' as const;\n' +
       'export const sources = ' +
       JSON.stringify(hashes) +
       ';\n' +

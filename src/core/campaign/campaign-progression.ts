@@ -1,4 +1,4 @@
-import { rating, unmet } from '../hunt';
+import { campaignRules, rating, unmet } from '../hunt';
 import type { PassRequirements, RoundResultStats } from '../modes/round-config';
 
 export const CAMPAIGN_LOCATION_IDS = [
@@ -88,6 +88,15 @@ export function createDefaultCampaignProgress(): CampaignProgress {
   };
 }
 
+// Bit i is the location at index i in the persisted campaign order.
+const available = (1 << CAMPAIGN_LOCATION_IDS.length) - 1;
+function mask(ids: readonly CampaignLocationId[]) {
+  return ids.reduce((bits, id) => bits | (1 << CAMPAIGN_LOCATION_IDS.indexOf(id)), 0);
+}
+function locations(bits: number) {
+  return CAMPAIGN_LOCATION_IDS.filter((_, index) => bits & (1 << index));
+}
+
 function canonicalList(value: unknown): CampaignLocationId[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map(canonicalCampaignLocationId).filter(isCampaignLocationId))].sort(
@@ -135,18 +144,14 @@ export function recoverCampaignProgress(raw: unknown): CampaignProgress {
     if (id && recovered) bestResults[id] = recovered;
   }
 
-  const derivedUnlocked = new Set<CampaignLocationId>(['matsu', ...unlocked]);
-  for (const id of completed) {
-    derivedUnlocked.add(id);
-    const next = CAMPAIGN_LOCATION_IDS[CAMPAIGN_LOCATION_IDS.indexOf(id) + 1];
-    if (next) derivedUnlocked.add(next);
-  }
-  const campaignComplete = completed.length === CAMPAIGN_LOCATION_IDS.length;
+  const finished = mask(completed);
+  const derivedUnlocked = locations(campaignRules.unlocked(finished, mask(unlocked), available));
+  const campaignComplete = Boolean(campaignRules.complete(finished, available));
   return {
     started:
-      input.started === true || completed.length > 0 || derivedUnlocked.size > 1 || campaignComplete,
+      input.started === true || completed.length > 0 || derivedUnlocked.length > 1 || campaignComplete,
     completedLocations: completed,
-    unlockedLocations: CAMPAIGN_LOCATION_IDS.filter((id) => derivedUnlocked.has(id)),
+    unlockedLocations: derivedUnlocked,
     bestResults,
     campaignComplete,
   };
@@ -156,9 +161,8 @@ export function campaignCurrentLocation(
   progress: CampaignProgress,
 ): CampaignLocationId | undefined {
   const safe = recoverCampaignProgress(progress);
-  return [...safe.unlockedLocations]
-    .reverse()
-    .find((id) => !safe.completedLocations.includes(id));
+  const pending = campaignRules.pending(mask(safe.completedLocations), mask(safe.unlockedLocations));
+  return locations(pending).at(-1);
 }
 
 export function campaignNextLocation(
@@ -201,11 +205,9 @@ export function evaluateCampaignMission(
 
 function isBetterResult(candidate: CampaignBestResult, existing?: CampaignBestResult) {
   if (!existing) return true;
-  const ranks: Record<CampaignRating, number> = { C: 0, B: 1, A: 2, S: 3 };
-  return (
-    ranks[candidate.rating] > ranks[existing.rating] ||
-    (candidate.rating === existing.rating && candidate.score > existing.score)
-  );
+  const ranks = campaignRules.ranks;
+  return Boolean(campaignRules.better(ranks[candidate.rating], candidate.score,
+    ranks[existing.rating], existing.score));
 }
 
 export function applyCampaignResult(
@@ -240,20 +242,17 @@ export function applyCampaignResult(
       evaluation,
     };
 
-  const completedLocations = CAMPAIGN_LOCATION_IDS.filter(
-    (location) => safe.completedLocations.includes(location) || location === id,
-  );
-  const unlocked = new Set(safe.unlockedLocations);
-  const next = CAMPAIGN_LOCATION_IDS[CAMPAIGN_LOCATION_IDS.indexOf(id) + 1];
-  const newlyUnlockedLocation = next && !unlocked.has(next) ? next : undefined;
-  if (next) unlocked.add(next);
+  const finished = mask([...safe.completedLocations, id]);
+  const previous = mask(safe.unlockedLocations);
+  const open = campaignRules.unlocked(finished, previous, available);
+  const newlyUnlockedLocation = locations(open ^ previous)[0];
   return {
     progress: {
       started: true,
-      completedLocations,
-      unlockedLocations: CAMPAIGN_LOCATION_IDS.filter((location) => unlocked.has(location)),
+      completedLocations: locations(finished),
+      unlockedLocations: locations(open),
       bestResults,
-      campaignComplete: completedLocations.length === CAMPAIGN_LOCATION_IDS.length,
+      campaignComplete: Boolean(campaignRules.complete(finished, available)),
     },
     evaluation,
     newlyUnlockedLocation,
