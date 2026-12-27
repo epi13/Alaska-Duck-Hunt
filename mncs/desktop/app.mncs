@@ -147,12 +147,12 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     if (s.choice.mode != 2) && (timer >= deadline) { return result(s,s.round,deadline,0); }
     let guided: bool = s.choice.mode == 0;
     let room: i32 = (opts.settings(s.choice).cap as i32) -| flight.active(s.group);
-    let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible,room);
+    let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided,s.group.visible,room,s.group.flush);
     let group: flight.Group = flight.update(s.group,s.choice,encounter,s.seed,timer,dt);
     let same: bool = group.wave == s.group.wave;
     let alert: bool = encounter.signal > s.encounter.signal;
     let release: bool = encounter.release > s.encounter.release;
-    let cue: i32 = select(alert,424,select(release,425,select((!guided) && (!same),417,0)));
+    let cue: i32 = select(alert,424,select(release,425,select(group.flush > s.group.flush,425,select((!guided) && (!same),417,0))));
     let current: App = frame(s.audio,encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,group,cue);
     let reload: bool = (key == 21) || (button == 3);
     if !(reload || (click || (key == 44))) { return current; }

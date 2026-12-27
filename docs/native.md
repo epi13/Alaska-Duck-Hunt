@@ -37,11 +37,14 @@ hit during the first 220 ms of takeoff or while screened by dense cover.
 Scores reflect scale, speed, posture and combo. A struck bird falls after
 180 ms and cannot score again.
 
-Free hunts start with two airborne flocks. Each flock shares a species,
-formation and heading. Later arrivals fill open slots up to the preset
+Free hunts start with two flocks on mapped water, shore, ground or perch
+regions. Watch the husky approach the nearest bird. Its flockmates
+react with individual delays, and undisturbed birds eventually take off
+on their own. Later arrivals fill open slots up to the preset
 limit, from four birds in Campaign to eighteen in Endless.
 
-Free-hunt surface starts, flock alarms, return flights, landings,
+Surface placement uses spans sampled from each region. Full polygon
+projection, return flights, landings,
 profile history, some controls, spatial audio, contact shadows
 and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.

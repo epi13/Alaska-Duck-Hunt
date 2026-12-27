@@ -1,0 +1,284 @@
+mncs 0.13;
+module desktop.grounds;
+use hunt.birds as birds;
+
+// Interior horizontal spans from authored scene polygons, or a segment
+// of a shoreline/perch path. Coordinates are in the 1280 x 720 world.
+record Span { left: f64, right: f64, y: f64, end_y: f64, water: bool, grass: bool, perch: bool }
+fn region(area: i32, id: i32, draw: f64) -> (result: Span) {
+    if area == 0 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 384.00, right: 742.40, y: 532.80, end_y: 532.80, water: true, grass: false, perch: false }; } // matsu-slough
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 243.20, right: 486.40, y: 590.40, end_y: 576.00, water: false, grass: false, perch: false }; } // matsu-waterline
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 513.28, right: 801.28, y: 581.76, end_y: 581.76, water: false, grass: false, perch: false }; } // matsu-mud-pocket
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 125.26, right: 706.56, y: 619.20, end_y: 619.20, water: false, grass: true, perch: false }; } // matsu-sedge
+        if ((id == 4) || (id == 7)) && (draw < 0.500000) { return Span { left: 25.60, right: 541.16, y: 552.00, end_y: 552.00, water: true, grass: false, perch: false }; } // matsu-pond
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 384.00, right: 742.40, y: 532.80, end_y: 532.80, water: true, grass: false, perch: false }; } // matsu-slough
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 25.60, right: 541.16, y: 552.00, end_y: 552.00, water: true, grass: false, perch: false }; } // matsu-pond
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 243.20, right: 486.40, y: 590.40, end_y: 576.00, water: false, grass: false, perch: false }; } // matsu-waterline
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.333333) { return Span { left: 384.00, right: 742.40, y: 532.80, end_y: 532.80, water: true, grass: false, perch: false }; } // matsu-slough
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.666667) { return Span { left: 513.28, right: 801.28, y: 581.76, end_y: 581.76, water: false, grass: false, perch: false }; } // matsu-mud-pocket
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 125.26, right: 706.56, y: 619.20, end_y: 619.20, water: false, grass: true, perch: false }; } // matsu-sedge
+        if ((id == 12)) && (draw < 0.500000) { return Span { left: 125.26, right: 706.56, y: 619.20, end_y: 619.20, water: false, grass: true, perch: false }; } // matsu-sedge
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 720.64, right: 1267.20, y: 617.40, end_y: 617.40, water: false, grass: true, perch: false }; } // matsu-tall-meadow
+        if ((id == 13)) && (draw < 0.500000) { return Span { left: 0.00, right: 302.65, y: 639.00, end_y: 639.00, water: false, grass: false, perch: false }; } // matsu-spruce-floor
+        if ((id == 13)) && (draw < 1.000000) { return Span { left: 307.20, right: 550.40, y: 597.60, end_y: 583.20, water: false, grass: false, perch: true }; } // matsu-fallen-spruce
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 125.26, right: 706.56, y: 619.20, end_y: 619.20, water: false, grass: true, perch: false }; } // matsu-sedge
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 25.60, right: 541.16, y: 552.00, end_y: 552.00, water: true, grass: false, perch: false }; } // matsu-pond
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 384.00, right: 742.40, y: 532.80, end_y: 532.80, water: true, grass: false, perch: false }; } // matsu-slough
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 125.26, right: 706.56, y: 619.20, end_y: 619.20, water: false, grass: true, perch: false }; } // matsu-sedge
+    }
+    if area == 1 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 211.20, right: 1274.88, y: 496.80, end_y: 496.80, water: true, grass: false, perch: false }; } // cook-braided-shallows
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 204.80, right: 435.20, y: 518.40, end_y: 504.00, water: false, grass: false, perch: false }; } // cook-tide-line
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 0.00, right: 1280.00, y: 570.24, end_y: 570.24, water: false, grass: false, perch: false }; } // cook-main-mudflat
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 75.45, right: 514.02, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-saltmarsh
+        if ((id == 4) || (id == 7)) && (draw < 0.500000) { return Span { left: 0.00, right: 916.27, y: 463.20, end_y: 463.20, water: true, grass: false, perch: false }; } // cook-tidal-water
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 211.20, right: 1274.88, y: 496.80, end_y: 496.80, water: true, grass: false, perch: false }; } // cook-braided-shallows
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 0.00, right: 916.27, y: 463.20, end_y: 463.20, water: true, grass: false, perch: false }; } // cook-tidal-water
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 204.80, right: 435.20, y: 518.40, end_y: 504.00, water: false, grass: false, perch: false }; } // cook-tide-line
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.333333) { return Span { left: 211.20, right: 1274.88, y: 496.80, end_y: 496.80, water: true, grass: false, perch: false }; } // cook-braided-shallows
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.666667) { return Span { left: 0.00, right: 1280.00, y: 570.24, end_y: 570.24, water: false, grass: false, perch: false }; } // cook-main-mudflat
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 75.45, right: 514.02, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-saltmarsh
+        if ((id == 12)) && (draw < 0.500000) { return Span { left: 75.45, right: 514.02, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-saltmarsh
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 723.20, right: 1280.00, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-high-grass
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 75.45, right: 514.02, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-saltmarsh
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 0.00, right: 916.27, y: 463.20, end_y: 463.20, water: true, grass: false, perch: false }; } // cook-tidal-water
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 211.20, right: 1274.88, y: 496.80, end_y: 496.80, water: true, grass: false, perch: false }; } // cook-braided-shallows
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 75.45, right: 514.02, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // cook-saltmarsh
+    }
+    if area == 2 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 548.53, right: 1280.00, y: 487.20, end_y: 487.20, water: true, grass: false, perch: false }; } // copper-braided-water
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 230.40, right: 473.60, y: 547.20, end_y: 518.40, water: false, grass: false, perch: false }; } // copper-channel-edge
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 192.00, right: 704.00, y: 532.80, end_y: 532.80, water: false, grass: false, perch: false }; } // copper-silt-bars
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 704.81, right: 1274.88, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // copper-sedge-islands
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 0.00, right: 689.07, y: 476.40, end_y: 476.40, water: true, grass: false, perch: false }; } // copper-main-channel
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 548.53, right: 1280.00, y: 487.20, end_y: 487.20, water: true, grass: false, perch: false }; } // copper-braided-water
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 972.80, right: 1254.40, y: 460.80, end_y: 489.60, water: false, grass: false, perch: false }; } // copper-river-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 0.00, right: 689.07, y: 476.40, end_y: 476.40, water: true, grass: false, perch: false }; } // copper-main-channel
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 230.40, right: 473.60, y: 547.20, end_y: 518.40, water: false, grass: false, perch: false }; } // copper-channel-edge
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.250000) { return Span { left: 548.53, right: 1280.00, y: 487.20, end_y: 487.20, water: true, grass: false, perch: false }; } // copper-braided-water
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 192.00, right: 704.00, y: 532.80, end_y: 532.80, water: false, grass: false, perch: false }; } // copper-silt-bars
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.750000) { return Span { left: 704.81, right: 1274.88, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // copper-sedge-islands
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 792.18, right: 1280.00, y: 631.80, end_y: 631.80, water: false, grass: false, perch: false }; } // copper-dry-tundra
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 704.81, right: 1274.88, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // copper-sedge-islands
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 0.00, right: 712.38, y: 631.80, end_y: 631.80, water: false, grass: true, perch: false }; } // copper-delta-grass
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 792.18, right: 1280.00, y: 631.80, end_y: 631.80, water: false, grass: false, perch: false }; } // copper-dry-tundra
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 704.81, right: 1274.88, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // copper-sedge-islands
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 792.18, right: 1280.00, y: 631.80, end_y: 631.80, water: false, grass: false, perch: false }; } // copper-dry-tundra
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 0.00, right: 689.07, y: 476.40, end_y: 476.40, water: true, grass: false, perch: false }; } // copper-main-channel
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 548.53, right: 1280.00, y: 487.20, end_y: 487.20, water: true, grass: false, perch: false }; } // copper-braided-water
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 704.81, right: 1274.88, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // copper-sedge-islands
+    }
+    if area == 3 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 625.94, right: 852.75, y: 455.97, end_y: 455.97, water: true, grass: false, perch: false }; } // yk-tidal-channels
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 0.00, right: 243.20, y: 511.20, end_y: 547.20, water: false, grass: false, perch: false }; } // yk-slough-shore
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 141.65, right: 652.16, y: 535.68, end_y: 535.68, water: false, grass: false, perch: false }; } // yk-dark-mud
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 692.01, right: 1280.00, y: 587.52, end_y: 587.52, water: false, grass: true, perch: false }; } // yk-sedge
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 455.82, right: 546.67, y: 491.68, end_y: 491.68, water: true, grass: false, perch: false }; } // yk-open-slough
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 625.94, right: 852.75, y: 455.97, end_y: 455.97, water: true, grass: false, perch: false }; } // yk-tidal-channels
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 972.80, right: 1267.20, y: 453.60, end_y: 482.40, water: false, grass: false, perch: false }; } // yk-river-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 455.82, right: 546.67, y: 491.68, end_y: 491.68, water: true, grass: false, perch: false }; } // yk-open-slough
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 0.00, right: 243.20, y: 511.20, end_y: 547.20, water: false, grass: false, perch: false }; } // yk-slough-shore
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.250000) { return Span { left: 625.94, right: 852.75, y: 455.97, end_y: 455.97, water: true, grass: false, perch: false }; } // yk-tidal-channels
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 141.65, right: 652.16, y: 535.68, end_y: 535.68, water: false, grass: false, perch: false }; } // yk-dark-mud
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.750000) { return Span { left: 692.01, right: 1280.00, y: 587.52, end_y: 587.52, water: false, grass: true, perch: false }; } // yk-sedge
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 766.49, right: 1280.00, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // yk-tundra-bench
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 692.01, right: 1280.00, y: 587.52, end_y: 587.52, water: false, grass: true, perch: false }; } // yk-sedge
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 0.00, right: 712.08, y: 631.80, end_y: 631.80, water: false, grass: true, perch: false }; } // yk-high-grass
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 766.49, right: 1280.00, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // yk-tundra-bench
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 692.01, right: 1280.00, y: 587.52, end_y: 587.52, water: false, grass: true, perch: false }; } // yk-sedge
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 766.49, right: 1280.00, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // yk-tundra-bench
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 455.82, right: 546.67, y: 491.68, end_y: 491.68, water: true, grass: false, perch: false }; } // yk-open-slough
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 625.94, right: 852.75, y: 455.97, end_y: 455.97, water: true, grass: false, perch: false }; } // yk-tidal-channels
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 692.01, right: 1280.00, y: 587.52, end_y: 587.52, water: false, grass: true, perch: false }; } // yk-sedge
+    }
+    if area == 4 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.333333) { return Span { left: 737.28, right: 919.04, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // interior-littoral
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.666667) { return Span { left: 1011.20, right: 1267.20, y: 576.00, end_y: 554.40, water: false, grass: false, perch: false }; } // interior-bank
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 441.45, right: 830.49, y: 613.80, end_y: 613.80, water: false, grass: true, perch: false }; } // interior-marsh
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 764.34, right: 1267.20, y: 464.91, end_y: 464.91, water: true, grass: false, perch: false }; } // interior-slough
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 737.28, right: 919.04, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // interior-littoral
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 793.60, right: 985.60, y: 489.60, end_y: 482.40, water: false, grass: false, perch: false }; } // interior-river-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 764.34, right: 1267.20, y: 464.91, end_y: 464.91, water: true, grass: false, perch: false }; } // interior-slough
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 1011.20, right: 1267.20, y: 576.00, end_y: 554.40, water: false, grass: false, perch: false }; } // interior-bank
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.333333) { return Span { left: 737.28, right: 919.04, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // interior-littoral
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.666667) { return Span { left: 441.45, right: 830.49, y: 613.80, end_y: 613.80, water: false, grass: true, perch: false }; } // interior-marsh
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 152.96, right: 760.42, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // interior-dry-floor
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 441.45, right: 830.49, y: 613.80, end_y: 613.80, water: false, grass: true, perch: false }; } // interior-marsh
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 863.06, right: 1280.00, y: 621.00, end_y: 621.00, water: false, grass: true, perch: false }; } // interior-tall-sedge
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 152.96, right: 760.42, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // interior-dry-floor
+        if ((id == 13)) && (draw < 0.500000) { return Span { left: 0.00, right: 534.86, y: 599.40, end_y: 599.40, water: false, grass: false, perch: false }; } // interior-spruce-floor
+        if ((id == 13)) && (draw < 1.000000) { return Span { left: 166.40, right: 345.60, y: 561.60, end_y: 540.00, water: false, grass: false, perch: true }; } // interior-fallen-trunk
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 441.45, right: 830.49, y: 613.80, end_y: 613.80, water: false, grass: true, perch: false }; } // interior-marsh
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 152.96, right: 760.42, y: 635.40, end_y: 635.40, water: false, grass: false, perch: false }; } // interior-dry-floor
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 764.34, right: 1267.20, y: 464.91, end_y: 464.91, water: true, grass: false, perch: false }; } // interior-slough
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 737.28, right: 919.04, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // interior-littoral
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 441.45, right: 830.49, y: 613.80, end_y: 613.80, water: false, grass: true, perch: false }; } // interior-marsh
+    }
+    if area == 5 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 623.81, right: 861.22, y: 445.86, end_y: 445.86, water: true, grass: false, perch: false }; } // arctic-braided-shallows
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 230.40, right: 473.60, y: 518.40, end_y: 496.80, water: false, grass: false, perch: false }; } // arctic-pond-shore
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 172.37, right: 653.12, y: 521.28, end_y: 521.28, water: false, grass: false, perch: false }; } // arctic-mudflat
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 687.02, right: 1280.00, y: 567.36, end_y: 567.36, water: false, grass: true, perch: false }; } // arctic-wet-sedge
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 508.50, right: 711.93, y: 444.96, end_y: 444.96, water: true, grass: false, perch: false }; } // arctic-main-pond
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 623.81, right: 861.22, y: 445.86, end_y: 445.86, water: true, grass: false, perch: false }; } // arctic-braided-shallows
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 742.40, right: 921.60, y: 453.60, end_y: 439.20, water: false, grass: false, perch: false }; } // arctic-channel-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 508.50, right: 711.93, y: 444.96, end_y: 444.96, water: true, grass: false, perch: false }; } // arctic-main-pond
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 230.40, right: 473.60, y: 518.40, end_y: 496.80, water: false, grass: false, perch: false }; } // arctic-pond-shore
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.250000) { return Span { left: 623.81, right: 861.22, y: 445.86, end_y: 445.86, water: true, grass: false, perch: false }; } // arctic-braided-shallows
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 172.37, right: 653.12, y: 521.28, end_y: 521.28, water: false, grass: false, perch: false }; } // arctic-mudflat
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.750000) { return Span { left: 687.02, right: 1280.00, y: 567.36, end_y: 567.36, water: false, grass: true, perch: false }; } // arctic-wet-sedge
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 734.56, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // arctic-tundra-terrace
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 687.02, right: 1280.00, y: 567.36, end_y: 567.36, water: false, grass: true, perch: false }; } // arctic-wet-sedge
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 0.00, right: 710.40, y: 622.80, end_y: 622.80, water: false, grass: true, perch: false }; } // arctic-tussocks
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 734.56, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // arctic-tundra-terrace
+        if ((id == 14)) && (draw < 0.333333) { return Span { left: 687.02, right: 1280.00, y: 567.36, end_y: 567.36, water: false, grass: true, perch: false }; } // arctic-wet-sedge
+        if ((id == 14)) && (draw < 0.666667) { return Span { left: 734.56, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // arctic-tundra-terrace
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 56.96, right: 386.84, y: 586.08, end_y: 586.08, water: false, grass: false, perch: false }; } // arctic-snow-patches
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 508.50, right: 711.93, y: 444.96, end_y: 444.96, water: true, grass: false, perch: false }; } // arctic-main-pond
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 623.81, right: 861.22, y: 445.86, end_y: 445.86, water: true, grass: false, perch: false }; } // arctic-braided-shallows
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 687.02, right: 1280.00, y: 567.36, end_y: 567.36, water: false, grass: true, perch: false }; } // arctic-wet-sedge
+    }
+    if area == 6 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.333333) { return Span { left: 0.00, right: 733.87, y: 505.20, end_y: 505.20, water: true, grass: false, perch: false }; } // aleutian-surf
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.666667) { return Span { left: 204.80, right: 422.40, y: 511.20, end_y: 489.60, water: false, grass: false, perch: false }; } // aleutian-surf-line
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 0.00, right: 481.23, y: 615.60, end_y: 615.60, water: false, grass: true, perch: false }; } // aleutian-coastal-grass
+        if ((id == 4) || (id == 7)) && (draw < 0.500000) { return Span { left: 0.00, right: 689.07, y: 470.40, end_y: 470.40, water: true, grass: false, perch: false }; } // aleutian-near-sea
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 0.00, right: 733.87, y: 505.20, end_y: 505.20, water: true, grass: false, perch: false }; } // aleutian-surf
+        if ((id == 5) || (id == 6)) && (draw < 0.333333) { return Span { left: 0.00, right: 689.07, y: 470.40, end_y: 470.40, water: true, grass: false, perch: false }; } // aleutian-near-sea
+        if ((id == 5) || (id == 6)) && (draw < 0.666667) { return Span { left: 204.80, right: 422.40, y: 511.20, end_y: 489.60, water: false, grass: false, perch: false }; } // aleutian-surf-line
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 724.88, right: 1280.00, y: 522.72, end_y: 522.72, water: false, grass: false, perch: false }; } // aleutian-rock-platform
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.333333) { return Span { left: 0.00, right: 733.87, y: 505.20, end_y: 505.20, water: true, grass: false, perch: false }; } // aleutian-surf
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.666667) { return Span { left: 339.20, right: 940.80, y: 612.00, end_y: 612.00, water: false, grass: false, perch: false }; } // aleutian-coastal-meadow
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 0.00, right: 481.23, y: 615.60, end_y: 615.60, water: false, grass: true, perch: false }; } // aleutian-coastal-grass
+        if ((id == 12)) && (draw < 0.500000) { return Span { left: 339.20, right: 940.80, y: 612.00, end_y: 612.00, water: false, grass: false, perch: false }; } // aleutian-coastal-meadow
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 0.00, right: 481.23, y: 615.60, end_y: 615.60, water: false, grass: true, perch: false }; } // aleutian-coastal-grass
+        if ((id == 13)) && (draw < 1.000000) { return Span { left: 844.80, right: 1011.20, y: 597.60, end_y: 561.60, water: false, grass: false, perch: true }; } // aleutian-driftwood-perch
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 339.20, right: 940.80, y: 612.00, end_y: 612.00, water: false, grass: false, perch: false }; } // aleutian-coastal-meadow
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 0.00, right: 481.23, y: 615.60, end_y: 615.60, water: false, grass: true, perch: false }; } // aleutian-coastal-grass
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 0.00, right: 689.07, y: 470.40, end_y: 470.40, water: true, grass: false, perch: false }; } // aleutian-near-sea
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 0.00, right: 733.87, y: 505.20, end_y: 505.20, water: true, grass: false, perch: false }; } // aleutian-surf
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 0.00, right: 481.23, y: 615.60, end_y: 615.60, water: false, grass: true, perch: false }; } // aleutian-coastal-grass
+    }
+    if area == 7 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.333333) { return Span { left: 371.20, right: 789.33, y: 525.60, end_y: 525.60, water: true, grass: false, perch: false }; } // southeast-estuary-shallows
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.666667) { return Span { left: 652.80, right: 857.60, y: 518.40, end_y: 561.60, water: false, grass: false, perch: false }; } // southeast-waterline
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 172.80, right: 652.80, y: 604.80, end_y: 604.80, water: false, grass: true, perch: false }; } // southeast-estuary-grass
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 366.81, right: 724.00, y: 490.20, end_y: 490.20, water: true, grass: false, perch: false }; } // southeast-inlet
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 371.20, right: 789.33, y: 525.60, end_y: 525.60, water: true, grass: false, perch: false }; } // southeast-estuary-shallows
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 793.60, right: 998.40, y: 439.20, end_y: 468.00, water: false, grass: false, perch: false }; } // southeast-river-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.333333) { return Span { left: 366.81, right: 724.00, y: 490.20, end_y: 490.20, water: true, grass: false, perch: false }; } // southeast-inlet
+        if ((id == 5) || (id == 6)) && (draw < 0.666667) { return Span { left: 652.80, right: 857.60, y: 518.40, end_y: 561.60, water: false, grass: false, perch: false }; } // southeast-waterline
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 821.93, right: 1280.00, y: 535.68, end_y: 535.68, water: false, grass: false, perch: false }; } // southeast-rocky-bank
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 371.20, right: 789.33, y: 525.60, end_y: 525.60, water: true, grass: false, perch: false }; } // southeast-estuary-shallows
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 172.80, right: 652.80, y: 604.80, end_y: 604.80, water: false, grass: true, perch: false }; } // southeast-estuary-grass
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 172.80, right: 652.80, y: 604.80, end_y: 604.80, water: false, grass: true, perch: false }; } // southeast-estuary-grass
+        if ((id == 13)) && (draw < 0.500000) { return Span { left: 0.00, right: 419.73, y: 570.60, end_y: 570.60, water: false, grass: false, perch: false }; } // southeast-rainforest-floor
+        if ((id == 13)) && (draw < 1.000000) { return Span { left: 0.00, right: 166.40, y: 475.20, end_y: 453.60, water: false, grass: false, perch: true }; } // southeast-low-hemlock
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 172.80, right: 652.80, y: 604.80, end_y: 604.80, water: false, grass: true, perch: false }; } // southeast-estuary-grass
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 366.81, right: 724.00, y: 490.20, end_y: 490.20, water: true, grass: false, perch: false }; } // southeast-inlet
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 371.20, right: 789.33, y: 525.60, end_y: 525.60, water: true, grass: false, perch: false }; } // southeast-estuary-shallows
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 172.80, right: 652.80, y: 604.80, end_y: 604.80, water: false, grass: true, perch: false }; } // southeast-estuary-grass
+    }
+    if area == 8 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 474.95, right: 899.16, y: 435.09, end_y: 435.09, water: true, grass: false, perch: false }; } // tundra-pond-complex
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 230.40, right: 473.60, y: 525.60, end_y: 496.80, water: false, grass: false, perch: false }; } // tundra-waterline
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 159.70, right: 673.92, y: 524.16, end_y: 524.16, water: false, grass: false, perch: false }; } // tundra-peat-mud
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 685.54, right: 1280.00, y: 573.12, end_y: 573.12, water: false, grass: true, perch: false }; } // tundra-wet-sedge
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 454.05, right: 792.84, y: 477.36, end_y: 477.36, water: true, grass: false, perch: false }; } // tundra-lake
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 474.95, right: 899.16, y: 435.09, end_y: 435.09, water: true, grass: false, perch: false }; } // tundra-pond-complex
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 921.60, right: 1113.60, y: 424.80, end_y: 460.80, water: false, grass: false, perch: false }; } // tundra-channel-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 454.05, right: 792.84, y: 477.36, end_y: 477.36, water: true, grass: false, perch: false }; } // tundra-lake
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 230.40, right: 473.60, y: 525.60, end_y: 496.80, water: false, grass: false, perch: false }; } // tundra-waterline
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.250000) { return Span { left: 474.95, right: 899.16, y: 435.09, end_y: 435.09, water: true, grass: false, perch: false }; } // tundra-pond-complex
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 159.70, right: 673.92, y: 524.16, end_y: 524.16, water: false, grass: false, perch: false }; } // tundra-peat-mud
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.750000) { return Span { left: 685.54, right: 1280.00, y: 573.12, end_y: 573.12, water: false, grass: true, perch: false }; } // tundra-wet-sedge
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 728.00, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // tundra-hummocks
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 685.54, right: 1280.00, y: 573.12, end_y: 573.12, water: false, grass: true, perch: false }; } // tundra-wet-sedge
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 0.00, right: 716.80, y: 622.80, end_y: 622.80, water: false, grass: true, perch: false }; } // tundra-cotton-grass
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 728.00, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // tundra-hummocks
+        if ((id == 14)) && (draw < 0.333333) { return Span { left: 685.54, right: 1280.00, y: 573.12, end_y: 573.12, water: false, grass: true, perch: false }; } // tundra-wet-sedge
+        if ((id == 14)) && (draw < 0.666667) { return Span { left: 728.00, right: 1280.00, y: 624.60, end_y: 624.60, water: false, grass: false, perch: false }; } // tundra-hummocks
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 44.16, right: 371.77, y: 586.08, end_y: 586.08, water: false, grass: false, perch: false }; } // tundra-lingering-snow
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 454.05, right: 792.84, y: 477.36, end_y: 477.36, water: true, grass: false, perch: false }; } // tundra-lake
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 474.95, right: 899.16, y: 435.09, end_y: 435.09, water: true, grass: false, perch: false }; } // tundra-pond-complex
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 685.54, right: 1280.00, y: 573.12, end_y: 573.12, water: false, grass: true, perch: false }; } // tundra-wet-sedge
+    }
+    if area == 9 {
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 584.53, right: 1079.91, y: 473.76, end_y: 473.76, water: false, grass: false, perch: false }; } // alpine-rock-scree
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 0.00, right: 1280.00, y: 461.70, end_y: 461.70, water: false, grass: false, perch: false }; } // alpine-tundra-slope
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 0.00, right: 1280.00, y: 461.70, end_y: 461.70, water: false, grass: false, perch: false }; } // alpine-tundra-slope
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 0.00, right: 1280.00, y: 461.70, end_y: 461.70, water: false, grass: false, perch: false }; } // alpine-tundra-slope
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 160.85, right: 522.24, y: 419.04, end_y: 419.04, water: false, grass: false, perch: false }; } // alpine-snowfields
+    }
+    if area == 10 {
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 254.29, right: 899.24, y: 552.96, end_y: 552.96, water: false, grass: false, perch: false }; } // willow-exposed-tundra
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 254.29, right: 899.24, y: 552.96, end_y: 552.96, water: false, grass: false, perch: false }; } // willow-exposed-tundra
+        if ((id == 13)) && (draw < 0.333333) { return Span { left: 0.00, right: 421.33, y: 595.80, end_y: 595.80, water: false, grass: false, perch: false }; } // willow-scrub-floor
+        if ((id == 13)) && (draw < 0.666667) { return Span { left: 268.80, right: 486.40, y: 547.20, end_y: 518.40, water: false, grass: false, perch: true }; } // willow-branch-left
+        if ((id == 13)) && (draw < 1.000000) { return Span { left: 780.80, right: 947.20, y: 540.00, end_y: 511.20, water: false, grass: false, perch: true }; } // willow-branch-right
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 0.00, right: 1280.00, y: 547.20, end_y: 547.20, water: false, grass: false, perch: false }; } // willow-snowfield
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 254.29, right: 899.24, y: 552.96, end_y: 552.96, water: false, grass: false, perch: false }; } // willow-exposed-tundra
+    }
+    if area == 11 {
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.250000) { return Span { left: 793.60, right: 1280.00, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // river-backwater
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.500000) { return Span { left: 230.40, right: 473.60, y: 532.80, end_y: 504.00, water: false, grass: false, perch: false }; } // river-visible-shore
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 0.750000) { return Span { left: 146.90, right: 686.40, y: 531.36, end_y: 531.36, water: false, grass: false, perch: false }; } // river-silt-flat
+        if ((id == 0) || (id == 1) || (id == 2) || (id == 3)) && (draw < 1.000000) { return Span { left: 685.54, right: 1280.00, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // river-marsh-bench
+        if ((id == 4) || (id == 7)) && (draw < 0.333333) { return Span { left: 0.00, right: 878.55, y: 458.40, end_y: 458.40, water: true, grass: false, perch: false }; } // river-main-water
+        if ((id == 4) || (id == 7)) && (draw < 0.666667) { return Span { left: 793.60, right: 1280.00, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // river-backwater
+        if ((id == 4) || (id == 7)) && (draw < 1.000000) { return Span { left: 524.80, right: 742.40, y: 439.20, end_y: 460.80, water: false, grass: false, perch: false }; } // river-channel-edge
+        if ((id == 5) || (id == 6)) && (draw < 0.500000) { return Span { left: 0.00, right: 878.55, y: 458.40, end_y: 458.40, water: true, grass: false, perch: false }; } // river-main-water
+        if ((id == 5) || (id == 6)) && (draw < 1.000000) { return Span { left: 230.40, right: 473.60, y: 532.80, end_y: 504.00, water: false, grass: false, perch: false }; } // river-visible-shore
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.250000) { return Span { left: 793.60, right: 1280.00, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // river-backwater
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.500000) { return Span { left: 146.90, right: 686.40, y: 531.36, end_y: 531.36, water: false, grass: false, perch: false }; } // river-silt-flat
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 0.750000) { return Span { left: 685.54, right: 1280.00, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // river-marsh-bench
+        if ((id == 8) || (id == 9) || (id == 10) || (id == 11)) && (draw < 1.000000) { return Span { left: 734.48, right: 1280.00, y: 628.20, end_y: 628.20, water: false, grass: false, perch: false }; } // river-dry-bench
+        if ((id == 12)) && (draw < 0.333333) { return Span { left: 685.54, right: 1280.00, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // river-marsh-bench
+        if ((id == 12)) && (draw < 0.666667) { return Span { left: 0.00, right: 716.80, y: 626.40, end_y: 626.40, water: false, grass: true, perch: false }; } // river-tall-grass
+        if ((id == 12)) && (draw < 1.000000) { return Span { left: 734.48, right: 1280.00, y: 628.20, end_y: 628.20, water: false, grass: false, perch: false }; } // river-dry-bench
+        if ((id == 14)) && (draw < 0.500000) { return Span { left: 685.54, right: 1280.00, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // river-marsh-bench
+        if ((id == 14)) && (draw < 1.000000) { return Span { left: 734.48, right: 1280.00, y: 628.20, end_y: 628.20, water: false, grass: false, perch: false }; } // river-dry-bench
+        if ((id == 15)) && (draw < 0.333333) { return Span { left: 0.00, right: 878.55, y: 458.40, end_y: 458.40, water: true, grass: false, perch: false }; } // river-main-water
+        if ((id == 15)) && (draw < 0.666667) { return Span { left: 793.60, right: 1280.00, y: 475.20, end_y: 475.20, water: true, grass: false, perch: false }; } // river-backwater
+        if ((id == 15)) && (draw < 1.000000) { return Span { left: 685.54, right: 1280.00, y: 580.32, end_y: 580.32, water: false, grass: true, perch: false }; } // river-marsh-bench
+    }
+    return Span { left: 0.0, right: 0.0, y: 0.0, end_y: 0.0, water: false, grass: false, perch: false };
+}
+
+fn diver(id: i32) -> (result: bool) {
+    return ((id >= 4) && (id <= 7)) || (id == 15);
+}
+fn initial(id: i32, span: Span, draw: f64) -> (result: birds.State) {
+    if span.perch { return birds.State.Perched; }
+    if span.water && ((id >= 8) && (id <= 11)) { return birds.State.Resting; }
+    if span.water { return select(diver(id) && (draw < 0.33),birds.State.Diving,birds.State.Swimming); }
+    if diver(id) { return birds.State.Resting; }
+    if ((id >= 13) || ((id == 12) && span.grass)) && (draw < 0.33) { return birds.State.Concealed; }
+    if draw < 0.65 { return birds.State.Foraging; }
+    return select(id >= 8,birds.State.Walking,birds.State.Resting);
+}
+// Atlas cell indices are specific to the five authored layouts.
+fn cell(id: i32, n: i64) -> (result: i32) {
+    if diver(id) {
+        if n == 10 { return 6; }
+        if n == 7 { return 5; }
+        return select(n == 5,3,select(n == 4,1,0));
+    }
+    if id == 12 {
+        if n == 10 { return 6; }
+        if n == 8 { return 2; }
+        if n == 9 { return 3; }
+        return select(n == 0,0,select(n == 2,1,select(n == 7,5,4)));
+    }
+    if id >= 13 {
+        if n == 10 { return 5; }
+        if n == 7 { return 4; }
+        return select(n == 0,0,select(n == 2,3,select(n == 3,2,1)));
+    }
+    if id >= 8 {
+        if n == 10 { return 6; }
+        return select(n == 7,3,select(n == 2,1,select(n == 3,4,0)));
+    }
+    return select(n == 10,4,select(n == 7,3,select(n == 2,2,1)));
+}

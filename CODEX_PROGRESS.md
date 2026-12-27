@@ -401,3 +401,21 @@ Last updated: 2026-12-26
   Classic run each reached results with 3,032 retained bytes per frame.
 - The SDL provider still uses C. Free-hunt surface starts, alarms,
   landings and returns remain outstanding.
+
+## Free-hunt surfaces and flock alarms (2026-12-26)
+
+- Free hunts use species-compatible spans from the twelve authored scene
+  maps. Birds use the five atlas layouts for surface poses and move or
+  idle before launch. Placement samples a horizontal polygon section or
+  one path segment. Full projection and separation remain incomplete.
+- The dog picks the closest eligible bird within its sampled radius.
+  Only its flockmates hear the alarm. Individual reactions, the dog's
+  four flush phases, and timed departures use simulation time.
+- Classic now scores 133 on the opening mallard and returns to zero
+  after the scaup penalty in the modes replay. The Campaign trace
+  retained its existing shots and score.
+- make check and native-package passed with 33 rules and 20 desktop
+  tests. All seven extracted-package replays passed. Dummy SDL runs
+  reached results in 753 Campaign and 601 Classic frames with 3,616
+  retained bytes throughout. Physical audio and display remain untested.
+- Landing, returning, profile history and the C provider remain open.

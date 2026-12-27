@@ -17,7 +17,7 @@ test opening() -> (result: TestResult) {
     let initial: app.App = app.start(12345);
     let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
     let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
-    let scored: app.App = app.update(released,0.0,840.0,251.0,1,0);
+    let scored: app.App = app.update(released,0.0,409.0,538.0,1,0);
     let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
     return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
 }
@@ -161,7 +161,7 @@ test flight_exposure() -> (result: TestResult) {
 test hit_and_drop() -> (result: TestResult) {
     let started: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(started,800.0,0.0,0.0,0,0);
-    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,840.0,251.0);
+    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,409.0,538.0);
     let shot: app.App = app.update(hunt,0.0,a.x,a.y,1,0);
     let held: app.App = app.update(shot,179.0,a.x,a.y,1,0);
     let fall: app.App = app.update(held,1.0,a.x,a.y,0,0);
@@ -187,8 +187,8 @@ test overlapping_flocks() -> (result: TestResult) {
     let later: flight.Group = flight.update(at,c,e,12345,3701.0,1.0);
     let seeded: bool = (g.wave == 1) && (g.a.first.species == g.a.second.species);
     let overlap: bool = (at.wave == 1) && ((later.wave == 2) && (flight.active(later) > flight.active(g)));
-    let moving: bool = (later.a.first.wave == 0) && (later.a.first.x > g.a.first.x);
-    return from_assertion(equals_bool(true,seeded && (overlap && moving),317));
+    let retained: bool = (later.a.first.wave == 0) && (later.a.first.seed == g.a.first.seed);
+    return from_assertion(equals_bool(true,seeded && (overlap && retained),317));
 }
 
 test practice_capacity() -> (result: TestResult) {
@@ -198,4 +198,32 @@ test practice_capacity() -> (result: TestResult) {
     let full: flight.Group = flight.add(g,c,e,12263,2,100.0);
     let later: flight.Group = flight.add(full,c,e,12345,3,200.0);
     return from_assertion(equals_bool(true,(flight.active(full) == 8) && (later.wave == full.wave),318));
+}
+
+test dog_alarm() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let g: flight.Group = flight.create(c,encounters.start(false),12345,0,0.0);
+    let bird: flight.Actor = g.a.first;
+    let dog: habitats.Point = habitats.Point { x: bird.x, y: bird.y, size: 96.0 };
+    let warned: flight.Group = flight.disturb(g,dog,100.0);
+    let alarm: flight.Actor = warned.a.first;
+    let early: flight.Actor = flight.step(alarm,alarm.pending - 1.0,1.0,alarm.pending);
+    let due: flight.Actor = flight.step(early,alarm.pending,1.0,alarm.pending);
+    let other: flight.Actor = flight.get(warned,flight.active(warned) -| 1);
+    let source: bool = (alarm.pending > 100.0) && (warned.a.second.pending > 100.0);
+    let isolated: bool = (other.wave == 1) && (other.pending == 0.0);
+    let reacts: bool = birds.flushable(early.state) && (birds.index(due.state) == 7);
+    return from_assertion(equals_bool(true,source && (isolated && reacts),319));
+}
+
+test spontaneous_departure() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let a: flight.Actor = flight.create(c,encounters.start(false),12345,0,0.0).a.first;
+    let alert: flight.Actor = flight.step(a,16000.0,100.0,0.0);
+    let ready: flight.Actor = flight.step(alert,18000.0,100.0,0.0);
+    let launch: flight.Actor = flight.step(ready,20000.0,100.0,0.0);
+    let start: bool = birds.surface_bound(a.state) && (a.water && (a.y > 400.0));
+    let airborne: flight.Actor = flight.step(launch,20100.0,100.0,0.0);
+    let rise: bool = (birds.index(launch.state) == 11) && ((launch.x > a.x) && (airborne.y < a.y));
+    return from_assertion(equals_bool(true,start && rise,320));
 }
