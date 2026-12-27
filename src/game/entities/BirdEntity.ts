@@ -1,4 +1,4 @@
-import { containsPoint } from '../../core/hunt';
+import { birds, containsPoint } from '../../core/hunt';
 import Phaser from 'phaser';
 import { cruiseMotion, disturbanceDelay, flockAlarmDelay, isTargetableState, launches, launchVector } from '../../core/birds/bird-behavior';
 import { animationStartFrame, isLoopingBirdAnimation, shouldStartAnimation } from '../../core/birds/bird-animation';
@@ -6,7 +6,7 @@ import { motionPose, shouldFlipSprite, type FacingDirection } from '../../core/b
 import type { BirdPlan } from '../../core/birds/bird-plan';
 import { assertBirdPlacement, birdPlacementCompatibility, type SpriteContactType } from '../../core/birds/bird-placement';
 import { poseFacing, type BirdClip } from '../../data/bird-clips';
-import { canFlush, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
+import { BIRD_STATES, canFlush, transitionBirdState, type BirdEvent, type BirdState } from '../../core/birds/bird-state';
 import { contactAnchorFor, frameFor, type BirdSpriteDefinition } from '../../data/bird-sprites';
 import { birdAnimationKey } from '../systems/BirdAnimationSystem';
 
@@ -266,31 +266,34 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     const launch = launches[this.plan.takeoffStyle];
     const dt = deltaMs / 1_000;
     this.vx = this.vy = 0;
-    if (canFlush(this.state) && nowMs >= Math.min(this.pendingDisturbance ?? Infinity, this.nextDeparture)) {
+    const due = nowMs >= Math.min(this.pendingDisturbance ?? Infinity, this.nextDeparture);
+    const action = birds.action(BIRD_STATES.indexOf(this.state), elapsed, Number(due),
+      Number(this.pendingDisturbance !== undefined), this.plan.revealDurationMs, this.plan.alertDurationMs,
+      launch.windup, launch.duration, this.plan.idleDelay ?? 0);
+    if (action === birds.actions.Disturb) {
       this.pendingDisturbance = undefined;
       this.advance('disturbed');
-    } else if (this.state === 'revealing' && elapsed >= this.plan.revealDurationMs) this.advance('reveal-complete');
-    else if (this.state === 'hit' && elapsed >= 180) this.advanceTo('falling');
-    else if ((this.state === 'standingBonus' || this.state === 'alert') && elapsed >= this.plan.alertDurationMs) {
+    } else if (action === birds.actions.Reveal) this.advance('reveal-complete');
+    else if (action === birds.actions.Fall) this.advanceTo('falling');
+    else if (action === birds.actions.Orient) {
       const preferred = this.returning ? -this.course.direction : this.plan.direction;
-      const margin = Math.min(width * 0.28, this.plan.speed * 1.2);
-      const direction = this.x < margin ? 1 : this.x > width - margin ? -1 : preferred < 0 ? -1 : 1;
+      const direction = birds.orient(this.x, width, this.plan.speed, preferred) as FacingDirection;
       this.course = { ...this.plan, direction, flightProfile: this.returning ? 'circlingReturn' : this.plan.flightProfile };
       this.heading = direction;
       this.advance('alert-complete');
-    } else if (this.state === 'preTakeoff' && elapsed >= launch.windup) this.advance('anticipation-complete');
-    else if (this.state === 'takeoff' && elapsed >= launch.duration) {
+    } else if (action === birds.actions.Launch) this.advance('anticipation-complete');
+    else if (action === birds.actions.Depart) {
       this.flightSince = nowMs;
       this.departures += 1;
       if (this.returning) this.advanceTo('returning');
       else this.advance('takeoff-complete');
-    } else if (this.state === 'landing' && elapsed >= 620) {
+    } else if (action === birds.actions.Settle) {
       this.returning = this.departures === 1 && this.plan.willReturn;
       this.nextDeparture = nowMs + (this.returning ? 1_600 : 6_000) + this.plan.reactionDelayMs;
       this.advance('settle');
       this.landingTarget = undefined;
-    } else if (this.pendingDisturbance === undefined && canFlush(this.state)) {
-      this.updateIdle(elapsed);
+    } else if (action === birds.actions.Idle) {
+      this.updateIdle();
     }
 
     if (this.state === 'descending' && this.landingTarget) {
@@ -301,7 +304,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       const contactY = contactAnchorFor(this.definition, 'landing', contact).y;
       const dy = target.worldY - (contactY - 0.5) * this.displayHeight - this.y;
       const distance = Math.hypot(dx, dy);
-      const speed = Math.min(Math.max(90, this.plan.speed * 0.76), 62 + distance * 1.5);
+      const speed = birds.approach(this.plan.speed, distance);
       if (distance <= Math.max(1, speed * dt)) {
         this.placement = target;
         this.setPosition(target.worldX, target.worldY).setRotation(0);
@@ -313,9 +316,8 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       const flightElapsed = nowMs - this.flightSince;
       const vector = cruiseMotion(this.course, flightElapsed, this.y, height);
       this.move(vector.x, vector.y, dt);
-      const approachingEdge = vector.x > 0 ? this.x > width * 0.88 : this.x < width * 0.12;
-      const shouldLand = this.plan.willLand && (this.departures === 1 || this.returning);
-      if (shouldLand && (approachingEdge || flightElapsed >= this.plan.flightDurationMs)) {
+      if (birds.descend(this.x, width, vector.x, flightElapsed, this.plan.flightDurationMs,
+        Number(this.plan.willLand), this.departures, Number(this.returning))) {
         this.advance('descend');
       } else if (this.state !== 'returning' && flightElapsed > 320) {
         const banking = this.plan.flightProfile === 'dartingFlight' && vector.y > 42;
@@ -347,10 +349,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
       && (this.x < -margin || this.x > width + margin || this.y < -margin))) this.destroy();
   }
 
-  private updateIdle(elapsed: number) {
-    if (!['resting', 'foraging', 'walking', 'swimming', 'diving'].includes(this.state)) return;
-    const dwell = this.state === 'diving' ? 1_650 : 2_000 + (this.plan.idleDelay ?? 0) * 7;
-    if (elapsed < dwell) return;
+  private updateIdle() {
     const water = this.plan.surface === 'openWater' || this.plan.surface === 'shallowWater';
     const dive = ['diver', 'seaDuck'].includes(this.definition.family);
     const proposed = water

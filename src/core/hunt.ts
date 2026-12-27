@@ -236,3 +236,13 @@ export const flock = {
 };
 export const heading = core.mncs_hunt_core__heading;
 export const pitchAngle = core.mncs_hunt_core__pitch;
+
+export const birds = {
+  actions: tags.Action,
+  action: core.mncs_hunt_birds__action,
+  orient: core.mncs_hunt_birds__orient,
+  descend: core.mncs_hunt_birds__descend,
+  approach: core.mncs_hunt_birds__approach,
+  escalation: core.mncs_hunt_birds__escalation,
+  spawn: core.mncs_hunt_birds__spawn,
+};

@@ -7,6 +7,7 @@ import { sources } from './hunt.generated';
 import { SeededRandom, hashSeed } from './rng';
 import {
   tick,
+  birds,
   aimAxis,
   points,
   recordShot,
@@ -148,4 +149,40 @@ it('keeps timer thresholds and keyboard limits inclusive', () => {
   expect(tick(0, 1000, true, false)).toEqual({ left: 0, warn: false, expired: false });
   expect(aimAxis(50, 800, true, false, 1, 1000)).toBe(30);
   expect(aimAxis(750, 800, false, true, 1, 1000)).toBe(770);
+});
+
+it('applies deadlines once, prioritizes a disturbance and respects spawn limits', () => {
+  const act = (state: (typeof BIRD_STATES)[number], ms: number, due = false, pending = false) =>
+    birds.action(
+      BIRD_STATES.indexOf(state),
+      ms,
+      Number(due),
+      Number(pending),
+      900,
+      500,
+      145,
+      330,
+      0,
+    );
+  for (const [state, threshold, action] of [
+    ['resting', 2000, 'Idle'],
+    ['diving', 1650, 'Idle'],
+    ['revealing', 900, 'Reveal'],
+    ['hit', 180, 'Fall'],
+    ['alert', 500, 'Orient'],
+    ['standingBonus', 500, 'Orient'],
+    ['preTakeoff', 145, 'Launch'],
+    ['takeoff', 330, 'Depart'],
+    ['landing', 620, 'Settle'],
+  ] as const) {
+    expect(act(state, threshold - 0.01)).toBe(birds.actions.Hold);
+    expect(act(state, threshold)).toBe(birds.actions[action]);
+  }
+  expect(act('resting', 2500, false, true)).toBe(birds.actions.Hold);
+  expect(act('resting', 2500, true, true)).toBe(birds.actions.Disturb);
+  expect(birds.escalation(300000, 1)).toBe(1.9);
+  expect(birds.spawn(1000, 0, 1000, 1, 0, 1, 2)).toBe(0);
+  expect(birds.spawn(1001, 0, 1000, 1, 0, 1, 2)).toBe(1);
+  expect(birds.spawn(1001, 0, 1000, 1, 0, 2, 2)).toBe(0);
+  expect(birds.spawn(1001, 0, 1000, 1, 1, 1, 2)).toBe(0);
 });

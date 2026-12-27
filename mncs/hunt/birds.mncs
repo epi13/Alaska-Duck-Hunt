@@ -111,3 +111,52 @@ fn placement(s: State, family: i32, surface: i32, crane: bool, airborne: bool) -
     if wet { return water; }
     return ground(diver, (n == 7) || (n == 10));
 }
+
+// One timer decision per frame. The scene performs animation and placement
+// side effects only after the transition has been selected.
+enum Action { Hold, Disturb, Reveal, Fall, Orient, Launch, Depart, Settle, Idle }
+
+fn action(state: State, elapsed: f64, due: bool, pending: bool, reveal: f64,
+          alert: f64, windup: f64, duration: f64, idle_delay: f64) -> (result: Action) {
+    let n: i64 = index(state);
+    if flushable(state) && due { return Action.Disturb; }
+    if (n == 8) && (elapsed >= reveal) { return Action.Reveal; }
+    if (n == 20) && (elapsed >= 180.0) { return Action.Fall; }
+    if ((n == 7) || (n == 9)) && (elapsed >= alert) { return Action.Orient; }
+    if (n == 10) && (elapsed >= windup) { return Action.Launch; }
+    if (n == 11) && (elapsed >= duration) { return Action.Depart; }
+    if (n == 17) && (elapsed >= 620.0) { return Action.Settle; }
+    if pending || ((n < 1) || (n > 5)) { return Action.Hold; }
+    let dwell: f64 = select(n == 5, 1650.0, 2000.0 + idle_delay * 7.0);
+    return select(elapsed >= dwell, Action.Idle, Action.Hold);
+}
+
+fn orient(x: f64, width: f64, speed: f64, preferred: i32) -> (result: i32) {
+    let margin: f64 = select((width * 0.28) < (speed * 1.2), width * 0.28, speed * 1.2);
+    if x < margin { return 1; }
+    if x > (width - margin) { return 0 - 1; }
+    return select(preferred < 0, 0 - 1, 1);
+}
+
+fn descend(x: f64, width: f64, vx: f64, elapsed: f64, duration: f64,
+           land: bool, departures: i32, returning: bool) -> (result: bool) {
+    let edge: bool = select(vx > 0.0, x > (width * 0.88), x < (width * 0.12));
+    return (land && ((departures == 1) || returning)) && (edge || (elapsed >= duration));
+}
+
+fn approach(speed: f64, distance: f64) -> (result: f64) {
+    let cruise: f64 = select((speed * 0.76) > 90.0, speed * 0.76, 90.0);
+    let slow: f64 = 62.0 + distance * 1.5;
+    return select(cruise < slow, cruise, slow);
+}
+
+fn escalation(now: f64, endless: bool) -> (result: f64) {
+    if !endless { return 1.0; }
+    let factor: f64 = 1.0 + now / 150000.0;
+    return select(factor < 1.9, factor, 1.9);
+}
+
+fn spawn(now: f64, previous: f64, cadence: f64, scale: f64, guided: bool, count: i32, cap: i32) -> (result: bool) {
+    if guided || (count >= cap) { return false; }
+    return (now - previous) > (cadence / scale);
+}

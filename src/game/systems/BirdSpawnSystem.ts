@@ -1,3 +1,4 @@
+import { birds as birdRules } from '../../core/hunt';
 import type Phaser from 'phaser';
 import { createFlockPlans, type BirdSurface } from '../../core/birds/bird-plan';
 import { assertBirdPlacement } from '../../core/birds/bird-placement';
@@ -72,11 +73,9 @@ export class BirdSpawnSystem {
 
   update(nowMs: number, deltaMs: number) {
     this.nowMs = nowMs;
-    const escalation = this.options.escalating ? Math.min(1.9, 1 + nowMs / 150_000) : 1;
-    if (
-      !this.options.guided && nowMs - this.lastSpawn > this.options.cadenceMs / escalation &&
-      this.birds.filter((bird) => bird.active).length < this.options.cap
-    )
+    const escalation = birdRules.escalation(nowMs, Number(this.options.escalating));
+    if (birdRules.spawn(nowMs, this.lastSpawn, this.options.cadenceMs, escalation,
+      Number(this.options.guided), this.birds.filter((bird) => bird.active).length, this.options.cap))
       this.spawnFlock(escalation);
     for (const bird of this.birds) {
       bird.updateBehavior(nowMs, deltaMs, this.scene.scale.width, this.scene.scale.height);

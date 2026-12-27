@@ -13,13 +13,12 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'prompt',
-      includeAssets: [
-        'assets/icon.svg',
-        'assets/characters/alaska-husky/atlas.png',
-        'assets/characters/alaska-husky/atlas.json',
-        'assets/characters/alaska-husky/preview.png',
-      ],
+      // The glob includes public sprites and icons. Adding them twice with
+      // different revision keys aborts Workbox's precache registration.
+      includeManifestIcons: false,
       workbox: {
+        // Only Vite's hashed chunks carry their revision in the URL.
+        dontCacheBustURLsMatching: /-([a-zA-Z0-9_-]{8})\.(js|css)$/,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webp,ogg}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },

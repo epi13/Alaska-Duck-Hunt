@@ -251,3 +251,10 @@ Last updated: 2026-12-26
   instead of asserting a transient state after a bird has begun takeoff.
 - Documented that repository Pages must use GitHub Actions rather than the
   legacy `main /` source.
+
+## Live round and campaign integration (2026-12-26)
+
+- Moved shot and reload accounting, bonuses, keyboard movement, clocks, campaign search and release timing, spawn cadence, landing, placement and flock formation into MNCS. The round adapter reads immutable records through generated accessors and resets the WebAssembly arena after each transaction.
+- Expanded mncs-engine to 4fa63c9 with segment projection, half-open ray crossing and interpolation. Against the original logic, 40,328 geometry results and 1,600 seeded flocks matched. The checked-in parity tests also cover 6,624 placements and 12,288 save recovery cases.
+- Fixed duplicate Workbox entries that left the installed cache empty. Production now has 129 unique cache URLs. Added a production-only offline test to CI.
+- Verified eight native game tests, six native engine tests, 60 stdlib integrity tests and 145 web unit tests. The game still uses Phaser for presentation and TypeScript for browser services, content and scene orchestration. No compiler source changes or deployments were made.

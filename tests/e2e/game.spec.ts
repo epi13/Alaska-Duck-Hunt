@@ -1155,3 +1155,26 @@ test('reset only removes Alaska Duck Hunt data on a shared Pages origin', async 
     localStorage.getItem('adh-Reduced motion'), sessionStorage.getItem('adh-location'),
   ])).toEqual(['keep', 'untouched', null, null]);
 });
+
+test('the installed PWA starts a hunt and reloads a shell offline', async ({ page, context }) => {
+  test.skip(process.env.PLAYWRIGHT_PRODUCTION !== '1', 'Requires the production service worker.');
+  test.setTimeout(60_000);
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    return registration.active?.state === 'activated';
+  });
+  await context.setOffline(true);
+  try {
+    const response = await page.reload();
+    expect(response?.fromServiceWorker()).toBe(true);
+    await enterMenu(page);
+    await startHunt(page);
+    const surface = page.locator('#aim-layer');
+    await surface.click({ position: { x: 320, y: 220 } });
+    await expect(surface).toHaveAttribute('data-shots', '1');
+    await page.keyboard.press('r');
+    await expect(page.locator('#ammo')).toHaveText('●●●●●');
+  } finally {
+    await context.setOffline(false);
+  }
+});

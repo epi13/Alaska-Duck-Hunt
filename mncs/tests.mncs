@@ -43,3 +43,15 @@ test water_and_scent() -> (result: TestResult) {
     let clear: bool = cover.ready(800.0, true, 0.0, false, 0.0);
     return from_assertion(equals_bool(true, (scent && (!water)) && clear, 6));
 }
+
+test approach_and_departure() -> (result: TestResult) {
+    let speed: f64 = birds.approach(220.0, 2.0);
+    let approaching: bool = birds.descend(910.0, 1000.0, 100.0, 600.0, 1200.0, true, 1, false);
+    let crossing: bool = birds.descend(910.0, 1000.0, 100.0, 600.0, 1200.0, false, 1, false);
+    return from_assertion(equals_bool(true, (speed == 65.0) && (approaching && (!crossing)), 7));
+}
+
+test campaign_unlock() -> (result: TestResult) {
+    let open: i32 = rules.unlocked(3, 16, 4095);
+    return from_assertion(equals_bool(true, (open == 23) && (rules.pending(3, open) == 20), 8));
+}
