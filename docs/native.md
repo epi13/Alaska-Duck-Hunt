@@ -26,6 +26,11 @@ keeps the highest grade, breaking ties by score. Failed attempts can earn
 a grade. Only meeting the mission goals unlocks the next habitat.
 Use the updated SDL3 provider with extended checkpoint support.
 
+Daily Challenge uses the UTC date at launch. Return to its briefing to see
+the latest completed attempt for that date. Each date has its own file
+beside the profile, with a YYYYMMDD suffix. Records keeps the all-time
+best even when a later attempt scores less.
+
 Press G on the title screen for the field guide. Use the left and right
 arrow keys or the Previous and Next buttons to browse all 16 species.
 Escape returns to the title. Regulatory source notes travel with the game.

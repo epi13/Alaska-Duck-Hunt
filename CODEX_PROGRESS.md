@@ -515,3 +515,14 @@ Last updated: 2026-12-26
   including a failed Mat-Su hunt followed by an S and Cook Inlet unlock.
   Both journal screens matched after restart. All 81 runtime files matched
   the consolidated asset tree byte for byte.
+
+## Daily Challenge history (2026-12-26)
+
+- Daily briefing shows the most recent completed attempt for the launch
+  UTC date. The date reproduces the seed. The all-time best stays separate.
+- Platform f294a80 provides an optional dated word. The 224-byte profile
+  stays unchanged. Verified neighboring dates remain untouched and the
+  dated loader rejects 7, 9, 128 and 224 bytes.
+- Both native suites and all 16 packaged replays passed. A 231-point hunt
+  restored with both rates at 50%. A zero-point retry kept the high score.
+  All 81 packaged assets matched. UTC rollover still requires relaunch.

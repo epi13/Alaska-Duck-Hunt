@@ -9,11 +9,11 @@ record Scores {
     timed: i64, practice: i64, daily: i64, custom: i64
 }
 record History {
-    journal: campaign.Journal,
+    today: i64, journal: campaign.Journal,
     hunts: i64, shots: i64, hits: i64, misses: i64, accuracy: i64, logged: i64, scores: Scores
 }
 fn empty() -> (result: History) {
-    return History { journal: campaign.empty(), hunts: 0, shots: 0, hits: 0, misses: 0, accuracy: 0, logged: 0,
+    return History { today: 0, journal: campaign.empty(), hunts: 0, shots: 0, hits: 0, misses: 0, accuracy: 0, logged: 0,
         scores: Scores { campaign: 0, classic: 0, endless: 0, species: 0, identification: 0,
             timed: 0, practice: 0, daily: 0, custom: 0 } };
 }
@@ -43,7 +43,7 @@ fn put(s: Scores, mode: i32, value: i64) -> (result: Scores) {
 }
 fn identify(h: History, id: i32) -> (result: History) {
     if (id < 0) || (id >= 16) { return h; }
-    return History { journal: h.journal, hunts: h.hunts, shots: h.shots, hits: h.hits, misses: h.misses, accuracy: h.accuracy,
+    return History { today: h.today, journal: h.journal, hunts: h.hunts, shots: h.shots, hits: h.hits, misses: h.misses, accuracy: h.accuracy,
         logged: h.logged | (1 << (id as u64)), scores: h.scores };
 }
 fn count(mask: i64) -> (result: i64) {
@@ -52,15 +52,24 @@ fn count(mask: i64) -> (result: i64) {
     let bytes: i64 = (fours +| (fours >> 4)) & 3855;
     return (bytes +| (bytes >> 8)) & 31;
 }
-fn finish(h: History, mode: i32, area: i32, completed: i32, r: session.Round, summary: session.Summary) -> (result: History) {
+// A recorded zero must be distinguishable from a day with no attempts.
+fn attempt(f: session.Summary, passed: bool) -> (result: i64) {
+    return (f.score & 4294967295) | (f.accuracy << 32) | (f.identification << 39) | select(passed,140737488355328,70368744177664);
+}
+fn daily_score(v: i64) -> (result: i64) { return ((v & 4294967295) as i32) as i64; }
+fn aim(v: i64) -> (result: i64) { return (v >> 32) & 127; }
+fn recognition(v: i64) -> (result: i64) { return (v >> 39) & 127; }
+fn outcome(v: i64) -> (result: i64) { return v >> 46; }
+fn finish(h: History, mode: i32, area: i32, completed: i32, r: session.Round, summary: session.Summary, passed: bool) -> (result: History) {
     let value: i64 = best(summary.score,score(h.scores,mode));
     let journal: campaign.Journal = select(mode == 0,campaign.consider(h.journal,area,completed,r,summary),h.journal);
-    return History { journal: journal, hunts: h.hunts +| 1, shots: h.shots +| (r.shots as i64), hits: h.hits +| (r.hits as i64),
+    return History { today: select(mode == 7,attempt(summary,passed),h.today), journal: journal, hunts: h.hunts +| 1, shots: h.shots +| (r.shots as i64), hits: h.hits +| (r.hits as i64),
         misses: h.misses +| (r.misses as i64), accuracy: best(h.accuracy,summary.accuracy),
         logged: h.logged, scores: put(h.scores,mode,value) };
 }
 // Word zero remains the original mixer and Campaign checkpoint.
 fn word(h: History, i: i32) -> (result: i64) {
+    if i == (0 - 1) { return h.today; }
     if i == 1 { return h.hunts; }
     if i == 2 { return h.shots; }
     if i == 3 { return h.hits; }
@@ -72,7 +81,11 @@ fn word(h: History, i: i32) -> (result: i64) {
 }
 fn restore(h: History, i: i32, value: i64) -> (result: History) {
     if value < 0 { return h; }
-    return History { journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
+    if i == (0 - 1) {
+        if (outcome(value) < 1) || (outcome(value) > 2) { return h; }
+        if (aim(value) > 100) || (recognition(value) > 100) { return h; }
+    }
+    return History { today: select(i == (0 - 1),value,h.today), journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
         hits: select(i == 3,value,h.hits), misses: select(i == 4,value,h.misses),
         accuracy: select((i == 5) && (value <= 100),value,h.accuracy),
         logged: select(i == 6,value & 65535,h.logged), scores: put(h.scores,i -| 7,value) };

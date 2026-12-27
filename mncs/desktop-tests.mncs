@@ -354,3 +354,19 @@ test campaign_access() -> (result: TestResult) {
     let restore: bool = (app.save_word(saved,27) == v) && (app.save_word(saved,16) == 0);
     return from_assertion(equals_bool(true,guard && (updated && restore),330));
 }
+
+test daily_attempt_history() -> (result: TestResult) {
+    let win: session.Summary = session.Summary { score: 1650, accuracy: 85, identification: 92, elapsed: 60 };
+    let loss: session.Summary = session.Summary { score: 0, accuracy: 0, identification: 0, elapsed: 60 };
+    let r: session.Round = session.start(5,2);
+    let first: history.History = history.finish(history.empty(),7,0,0,r,win,true);
+    let saved: i64 = history.word(first,0 - 1);
+    let loaded: history.History = history.restore(history.empty(),0 - 1,saved);
+    let second: history.History = history.finish(first,7,0,0,r,loss,false);
+    let other: history.History = history.finish(second,1,0,0,r,win,true);
+    let complete: bool = (history.daily_score(loaded.today) == 1650) && (history.outcome(loaded.today) == 2);
+    let rates: bool = (history.aim(saved) == 85) && (history.recognition(saved) == 92);
+    let retry: bool = (history.outcome(second.today) == 1) && (history.daily_score(second.today) == 0);
+    let separate: bool = (other.today == second.today) && (other.scores.daily == 1650);
+    return from_assertion(equals_bool(true,(complete && rates) && (retry && separate),345));
+}

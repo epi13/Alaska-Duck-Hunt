@@ -50,7 +50,7 @@ fn begin(records: history.History, audio: i64, c: opts.Choice, seed: i64, x: f64
 }
 fn result(s: App, records: history.History, r: session.Round, now: f64, sound: i32) -> (result: App) {
     let choice: opts.Choice = opts.completed(s.choice,opts.passed(s.choice,r,now));
-    let totals: history.History = history.finish(records,s.choice.mode,s.choice.area,s.choice.completed,r,opts.finish(s.choice,r,now));
+    let totals: history.History = history.finish(records,s.choice.mode,s.choice.area,s.choice.completed,r,opts.finish(s.choice,r,now),opts.passed(s.choice,r,now));
     return frame(totals,s.audio,s.encounter,choice,Screen.Results,s.seed,now,s.x,s.y,r,s.group,sound);
 }
 fn navigate(s: App, screen: Screen, c: opts.Choice, x: f64, y: f64) -> (result: App) {
@@ -264,7 +264,19 @@ fn brief(s: App, i: i32) -> (result: ui.Paint) {
     if i == 30 { return ui.fill(452.0,537.0,376.0,66.0,select(ui.inside(s.x,s.y,452.0,537.0,376.0,66.0),white,amber)); }
     if i == 31 { return ui.text(173,452.0,550.0,376.0,28.0,338377215); }
     if i == 32 { return ui.text(171,0.0,628.0,1280.0,20.0,white); }
-    if (i == 33) && (c.mode == 7) { return ui.number(c.date,950.0,88.0,200.0,18.0,muted); }
+    if c.mode == 7 {
+        if i == 33 { return ui.text(805,934.0,88.0,70.0,18.0,muted); }
+        if i == 34 { return ui.number(c.date,1004.0,88.0,116.0,18.0,white); }
+        let v: i64 = s.records.today;
+        if v == 0 { return ui.end(); }
+        if i == 35 { return ui.text(806,110.0,83.0,228.0,16.0,muted); }
+        if i == 36 { return ui.text(select(history.outcome(v) == 2,807,808),110.0,109.0,228.0,21.0,amber); }
+        if i == 37 { return ui.number(history.daily_score(v),110.0,140.0,228.0,24.0,white); }
+        if i == 38 { return ui.text(809,930.0,120.0,100.0,16.0,muted); }
+        if i == 39 { return ui.number(history.aim(v),1030.0,120.0,90.0,16.0,white); }
+        if i == 40 { return ui.text(810,930.0,146.0,100.0,16.0,muted); }
+        if i == 41 { return ui.number(history.recognition(v),1030.0,146.0,90.0,16.0,white); }
+    }
     return ui.end();
 }
 fn title(s: App, i: i32) -> (result: ui.Paint) {
@@ -461,6 +473,16 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 0 { return page(s.screen) as i64; }
+    if (page(s.screen) == 6) && (s.choice.mode == 7) {
+        let v: i64 = s.records.today;
+        if index == 1 { return s.choice.date; }
+        if index == 2 { return history.daily_score(v); }
+        if index == 3 { return history.aim(v); }
+        if index == 4 { return history.recognition(v); }
+        if index == 5 { return history.outcome(v); }
+        if index == 6 { return s.records.scores.daily; }
+        return opts.daily(s.choice.date);
+    }
     if page(s.screen) == 10 {
         let v: i64 = campaign.get(s.records.journal,0);
         if index == 1 { return campaign.rank(v) as i64; }

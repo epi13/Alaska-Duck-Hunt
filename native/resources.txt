@@ -552,3 +552,9 @@
 803 A
 804 S
 788 Grade
+805 UTC
+806 Latest attempt
+807 Passed
+808 Try again
+809 Aim %
+810 ID %
