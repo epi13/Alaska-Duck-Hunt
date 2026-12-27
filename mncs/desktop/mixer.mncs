@@ -71,7 +71,7 @@ fn panel(bits: i64, i: i32) -> (result: ui.Paint) {
     if i == 49 { return ui.text(464,0.0,610.0,1280.0,21.0,4289800703); }
     return ui.end();
 }
-fn play(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
+fn level_command(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
     if !enabled { return ui.audio(id,channel,0.0); }
     if id == 400 { return ui.audio(id,channel,gain(bits,6) * 0.42); } // ui-nav
     if id == 401 { return ui.audio(id,channel,gain(bits,6) * 0.48); } // ui-mechanical
@@ -158,4 +158,17 @@ fn located(bits: i64, id: i32, x: f64, depth: f64, occlusion: f64, rear: bool) -
     let level: f64 = (0.3 + d * 0.7) * (1.0 - cover * 0.46) * select(rear,0.78,1.0);
     let hz: f64 = 3200.0 + d * 12800.0 - cover * 2200.0 - select(rear,1400.0,0.0);
     return ui.spatial(play(bits,id,0,true),pan,core.clamp(level,0.16,1.0),core.clamp(hz,1600.0,16000.0),32000);
+}
+
+// Cue limits from the authored audio catalog. Music and ambience own
+// their channels independently of these short-lived effects.
+fn capacity(id: i32) -> (result: i32) {
+    if (id == 400) || (id == 416) { return 3; }
+    if (id >= 408) && (id <= 410) { return 5; }
+    if (id >= 411) && (id <= 415) { return 4; }
+    if ((id == 407) || (id == 421)) || ((id == 426) || (id >= 428)) { return 1; }
+    return 2;
+}
+fn play(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
+    return ui.voices(level_command(bits,id,channel,enabled),capacity(id));
 }

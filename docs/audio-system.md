@@ -11,9 +11,12 @@ Pan is limited to 0.88 in either direction.
 
 The engine maps pan to equal-power stereo weights and computes a
 second-order low-pass response. The SDL3 bridge keeps sample history
-across decode blocks. A repeated cue currently replaces the last voice
-for that resource. The browser's per-cue voice caps, continuous depth
-metadata and moving rear cues are still outstanding.
+across decode blocks. One-shots rotate independently for each resource.
+The original limits allow five wing sounds, four water or ground effects,
+three rain or navigation sounds, and one or two voices for other cues.
+At capacity, the oldest stream is reused immediately. The browser's
+18 ms fade on replacement, continuous depth metadata and moving rear
+cues are still outstanding.
 
 ## Browser reference
 

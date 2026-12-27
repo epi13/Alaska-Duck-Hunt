@@ -313,3 +313,13 @@ test surface_audio() -> (result: TestResult) {
     let quiet: bool = (app.bird_audio(idle,0).resource == 0) && (app.draw(alert,0).sy == 0);
     return from_assertion(equals_bool(true,bird && quiet,327));
 }
+
+test overlapping_audio() -> (result: TestResult) {
+    let wing: ui.Paint = mix.located(0,409,300.0,0.7,0.0,false);
+    let bark: ui.Paint = mix.located(0,425,600.0,0.8,0.0,false);
+    let water: ui.Paint = mix.located(0,412,350.0,0.4,0.0,false);
+    let song: ui.Paint = mix.play(0,437,1,true);
+    let bird: bool = (wing.sw == 5) && ((water.sw == 4) && (bark.sw == 2));
+    let fixed: bool = (mix.capacity(421) == 1) && ((mix.capacity(416) == 3) && (song.sw == 0));
+    return from_assertion(equals_bool(true,bird && fixed,328));
+}

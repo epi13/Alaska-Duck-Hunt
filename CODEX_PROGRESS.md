@@ -490,3 +490,16 @@ Last updated: 2026-12-26
   replays passed and all 81 packaged media files matched. An instrumented
   Classic replay checked 1,747 non-silent audio blocks before SDL queueing
   with 756 left- and 991 right-biased blocks. Physical sound is untested.
+
+## Independent sound voices (2026-12-26)
+
+- Ported per-cue limits to the native mixer. Engine d5fe2b6 selects
+  one-shot voice slots and loop actions. Platform fb234cf binds the SDL
+  streams and keeps them independent across resources.
+- A 60-second instrumented Classic replay checked 277 starts across
+  eleven cues against their original limits and verified stream identity
+  and reuse order. Wingbeats used five streams and ground effects four.
+- 33 rules, 28 desktop and 14 engine cases passed. Nine extracted
+  package replays passed and all 81 packaged media files matched.
+  Replacement currently clears the selected stream immediately. The
+  18 ms fade and removal of the C adapter remain outstanding.
