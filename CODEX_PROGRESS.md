@@ -897,3 +897,15 @@ Last updated: 2026-12-26
   of retained state. Tested pause, capacity, expiry and slot reuse.
 - Compared the Classic mallard hit at 315 ms with reduced motion on and
   off. Both award 105 points. The packaged render matches the local one.
+
+### Camera accessibility
+
+- Added 45 ms world shake on weapon fire. The sight and HUD stay fixed.
+  Screen shake defaults on. Reduced motion and reduced flashing each
+  suppress it independently. Profile word six stores both new switches
+  above the reticle fields, preserving older saves.
+- Passed make check, native-package, 22 extracted replays and 81 asset
+  comparisons. Reloaded four independent profiles and compared their
+  settings renders. The shake-off and reduced-flashing shots match each
+  other and differ from default, then match default at 45 ms. Reduced
+  motion also kept the sky stationary. All four gameplay traces match.

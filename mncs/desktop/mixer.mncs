@@ -51,8 +51,8 @@ fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
         let percent: i64 = ((x - 450.0) / 4.0 + 0.5) as i64;
         return restore_aim(bits,percent +| 1);
     }
-    if ui.inside(x,y,230.0,530.0,400.0,50.0) { return bits ^ 562949953421312; }
-    if ui.inside(x,y,650.0,530.0,400.0,50.0) { return bits ^ 1125899906842624; }
+    if ui.inside(x,y,230.0,530.0,200.0,50.0) { return bits ^ 562949953421312; }
+    if ui.inside(x,y,860.0,530.0,200.0,50.0) { return bits ^ 1125899906842624; }
     if !ui.inside(x,y,450.0,146.0,620.0,364.0) { return bits; }
     let bus: i32 = ((y - 146.0) / 52.0) as i32;
     let place: i64 = unit(bus);
@@ -78,16 +78,20 @@ fn panel(bits: i64, prefs: i64, i: i32) -> (result: ui.Paint) {
         if col == 4 { return ui.fill(946.0,y + 4.0,124.0,40.0,select(off,4289800703,1432511999)); }
         return ui.text(select(off,459,458),946.0,y + 12.0,124.0,18.0,select(off,338377215,4294237439));
     }
-    if i == 45 { return ui.fill(230.0,530.0,400.0,50.0,select(quiet(bits),4289800703,1432511999)); }
-    if i == 46 { return ui.fill(650.0,530.0,400.0,50.0,select(motion(bits),4289800703,1432511999)); }
-    if i == 47 { return ui.text(select(quiet(bits),461,460),230.0,542.0,400.0,20.0,select(quiet(bits),338377215,4294237439)); }
-    if i == 48 { return ui.text(select(motion(bits),463,462),650.0,542.0,400.0,20.0,select(motion(bits),338377215,4294237439)); }
+    if i == 45 { return ui.fill(230.0,530.0,200.0,50.0,select(quiet(bits),4289800703,1432511999)); }
+    if i == 46 { return ui.fill(860.0,530.0,200.0,50.0,select(motion(bits),4289800703,1432511999)); }
+    if i == 47 { return ui.text(select(quiet(bits),461,460),230.0,544.0,200.0,16.0,select(quiet(bits),338377215,4294237439)); }
+    if i == 48 { return ui.text(select(motion(bits),463,462),860.0,544.0,200.0,16.0,select(motion(bits),338377215,4294237439)); }
     if i == 49 { return ui.text(466,230.0,595.0,0.0,21.0,4294237439); }
     if i == 50 { return ui.fill(450.0,603.0,400.0,10.0,1432511999); }
     if i == 51 { return ui.fill(450.0,603.0,(aim_level(bits) as f64) * 4.0,10.0,4289800703); }
     if i == 52 { return ui.number(aim_level(bits),855.0,595.0,80.0,21.0,4294237439); }
     if i == 53 { return ui.text(464,854.0,82.0,238.0,19.0,4289800703); }
-    return sight.controls(prefs,i -| 54);
+    if i == 54 { return ui.fill(440.0,530.0,200.0,50.0,select(sight.shake(prefs),4289800703,1432511999)); }
+    if i == 55 { return ui.fill(650.0,530.0,200.0,50.0,select(sight.subdued(prefs),4289800703,1432511999)); }
+    if i == 56 { return ui.text(select(sight.shake(prefs),914,913),440.0,544.0,200.0,16.0,select(sight.shake(prefs),338377215,4294237439)); }
+    if i == 57 { return ui.text(select(sight.subdued(prefs),916,915),650.0,544.0,200.0,16.0,select(sight.subdued(prefs),338377215,4294237439)); }
+    return sight.controls(prefs,i -| 58);
 }
 fn level_command(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
     if !enabled { return ui.audio(id,channel,0.0); }

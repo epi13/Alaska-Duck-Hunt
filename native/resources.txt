@@ -664,3 +664,7 @@
 910 Reloaded
 911 Empty   /   Press R
 912 No reloads remaining
+913 Screen shake   Off
+914 Screen shake   On
+915 Reduced flashing   Off
+916 Reduced flashing   On

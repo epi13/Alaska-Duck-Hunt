@@ -861,3 +861,24 @@ test feather_capacity() -> (result: TestResult) {
     let reuse: bool = (feathers.total(d,650.0) == 24) && (feathers.total(off,660.0) == 0);
     return from_assertion(equals_bool(true,full && reuse,437));
 }
+
+test camera_choices() -> (result: TestResult) {
+    let panel: app.App = app.update(app.start(42),0.0,0.0,0.0,0,22);
+    let still: app.App = app.update(panel,0.0,540.0,550.0,1,0);
+    let low: app.App = app.update(still,0.0,750.0,550.0,1,0);
+    let big: app.App = app.update(low,0.0,850.0,652.0,1,0);
+    let loaded: app.App = app.restore_word(app.start(42),6,app.save_word(big,6));
+    let bits: i64 = loaded.records.sight;
+    let kept: bool = !sight.shake(bits) && (sight.subdued(bits) && (sight.size(bits) == 100));
+    let hunt: app.App = app.update(loaded,0.0,640.0,360.0,0,40);
+    let shot: app.App = app.update(hunt,0.0,10.0,10.0,1,0);
+    return from_assertion(equals_bool(true,kept && !app.recoil(shot),438));
+}
+
+test recoil_duration() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(42),0.0,640.0,360.0,0,40);
+    let shot: app.App = app.update(hunt,0.0,10.0,10.0,1,0);
+    let last: app.App = app.update(shot,44.0,10.0,10.0,0,0);
+    let done: app.App = app.update(last,1.0,10.0,10.0,0,0);
+    return from_assertion(equals_bool(true,app.recoil(shot) && (app.recoil(last) && !app.recoil(done)),439));
+}

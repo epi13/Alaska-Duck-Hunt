@@ -88,7 +88,7 @@ fn restore(h: History, i: i32, value: i64) -> (result: History) {
         if (outcome(value) < 1) || (outcome(value) > 2) { return h; }
         if (aim(value) > 100) || (recognition(value) > 100) { return h; }
     }
-    return History { presets: h.presets, sight: select(i == 6,(value >> 23) & 255,h.sight), today: select(i == (0 - 1),value,h.today), journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
+    return History { presets: h.presets, sight: select(i == 6,(value >> 23) & 1023,h.sight), today: select(i == (0 - 1),value,h.today), journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
         hits: select(i == 3,value,h.hits), misses: select(i == 4,value,h.misses),
         accuracy: select((i == 5) && (value <= 100),value,h.accuracy),
         logged: select(i == 6,value & 65535,h.logged), scores: put(h.scores,i -| 7,value) };

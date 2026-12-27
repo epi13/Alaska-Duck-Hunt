@@ -1,6 +1,7 @@
 mncs 0.13;
 module desktop.app;
 use desktop.feathers as feathers;
+use hunt.flock as flock;
 use desktop.notice as notice;
 use desktop.results as recap;
 use desktop.controller as pad;
@@ -485,6 +486,25 @@ fn sky(weather: i32, clock: f64, index: i32) -> (result: ui.Paint) {
     return ui.fill(x as f64,y as f64,select(wind,31.0,select(rain,1.0,3.0)),
         select(wind,1.0,select(rain,12.0,3.0)),select(wind,4294967136,4294967210));
 }
+// Offset the world together, keeping the sight, HUD and hit tests fixed.
+fn recoil(s: App) -> (result: bool) {
+    let age: f64 = s.clock - s.message.since;
+    let fired: bool = (s.message.label >= 905) && (s.message.label <= 909);
+    let enabled: bool = sight.shake(s.records.sight) && !(sight.subdued(s.records.sight) || mix.motion(s.audio));
+    return (enabled && fired) && ((age >= 0.0) && (age < 45.0));
+}
+fn camera(s: App, layer: i32) -> (result: ui.Paint) {
+    let cmd: ui.Paint = scene(s,layer);
+    if !recoil(s) { return cmd; }
+    let wake: bool = (s.choice.mode == 0) && ((s.encounter.signal > 0.0) && ((s.clock - s.encounter.signal) < 2000.0));
+    if layer > select(wake,544,416) { return cmd; }
+    let tick: i64 = s.clock as i64;
+    let dx: f64 = 5.12 * (flock.draw(s.seed,tick) - 0.5);
+    let dy: f64 = 2.88 * (flock.draw(s.seed,tick +% 1) - 0.5);
+    if layer == 0 { return ui.image(cmd.resource,dx - 3.0,dy - 2.0,1286.0,724.0); }
+    return ui.command(cmd.kind,cmd.resource,cmd.x + dx,cmd.y + dy,cmd.width,cmd.height,
+        cmd.sx,cmd.sy,cmd.sw,cmd.sh,cmd.color,cmd.value);
+}
 fn scene(s: App, layer: i32) -> (result: ui.Paint) {
     let weather: i32 = s.choice.weather;
     let count: i32 = select(weather == 0,0,select(weather == 3,1,select(weather == 4,22,116)));
@@ -670,7 +690,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
     if p == 7 { return mix.panel(s.audio,s.records.sight,i); }
     if p == 0 { return title(s,i); }
-    if p == 1 { return scene(s,i); }
+    if p == 1 { return camera(s,i); }
     if p == 4 { return ui.exit(); }
     if p == 5 { return modes(s,i); }
     if p == 6 {

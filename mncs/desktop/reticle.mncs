@@ -9,11 +9,16 @@ fn size(bits: i64) -> (result: i64) {
     return select((code == 0) || (code > 101),50,code -| 1);
 }
 fn contrast(bits: i64) -> (result: bool) { return (bits & 128) != 0; }
+// A zero profile retains the original camera defaults.
+fn shake(bits: i64) -> (result: bool) { return (bits & 256) == 0; }
+fn subdued(bits: i64) -> (result: bool) { return (bits & 512) != 0; }
 fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
+    if ui.inside(x,y,440.0,530.0,200.0,50.0) { return bits ^ 256; }
+    if ui.inside(x,y,650.0,530.0,200.0,50.0) { return bits ^ 512; }
     if ui.inside(x,y,932.0,619.0,152.0,44.0) { return bits ^ 128; }
     if ui.inside(x,y,450.0,631.0,401.0,42.0) {
         let percent: i64 = ((x - 450.0) / 4.0 + 0.5) as i64;
-        return (bits & 128) | (percent +| 1);
+        return (bits & 896) | (percent +| 1);
     }
     return bits;
 }
