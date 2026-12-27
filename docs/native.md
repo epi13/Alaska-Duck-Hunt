@@ -86,6 +86,8 @@ All nine presets and twelve locations are available in this checkpoint.
 The native route has no Node, TypeScript, Phaser, browser or WebAssembly
 dependency. All modes use mapped husky patrols and the regional foreground
 art. In guided hunts, watch for scent or water signals before firing.
+Two expanding rings mark a disturbance in the water. With reduced motion
+enabled, the rings hold still for the same two-second signal.
 Birds have individual plumage, size, speed and wing timing.
 Surface birds use feet, belly, branch, waterline or concealed anchors.
 Aim at the body. Hitbox dimensions change with posture and scale.
@@ -144,3 +146,9 @@ The settings replay reports master and music percentages, music mute,
 reduced ambience, reduced motion, completed areas, encoded menu gain and
 retained bytes. The restore replay runs in a new process using the same
 fresh scratch directory and compares the rendered images byte for byte.
+
+The tidal replay uses the profile from the clear and unlocked replays.
+It enters Cook Inlet, waits for the husky to signal at 1,870 ms and
+captures the shallow channel 200 ms later. The trace checks the encounter
+position and clock. The tidal_wake test checks ring movement, fading,
+reduced motion and expiry.

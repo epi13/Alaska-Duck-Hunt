@@ -411,7 +411,12 @@ fn scene(s: App, layer: i32) -> (result: ui.Paint) {
         let seed: i64 = select(s.choice.mode == 7,opts.daily(s.choice.date),s.seed);
         return water.draw(area,weather,seed,select(mix.motion(s.audio),0.0,s.clock / 1000.0),layer -| 1);
     }
-    let slot: i32 = layer -| 68;
+    let age: f64 = s.clock - s.encounter.signal;
+    let wash: bool = guided && ((s.encounter.signal > 0.0) && (age < 2000.0));
+    if wash && (layer <= 196) {
+        return water.wake(area,s.encounter.pick.site,age,mix.motion(s.audio),layer -| 69);
+    }
+    let slot: i32 = layer -| select(wash,196,68);
     let limit: i32 = 12 *% 24 +| 60;
     if slot <= limit {
         let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);

@@ -88,7 +88,7 @@ native-check: native
 	cmp $(BUILD)/mission.bmp $(BUILD)/journal.bmp; \
 	cmp -n 8 "$$legacy/replay-checkpoint.bin" "$$scratch/replay-checkpoint.bin"; \
 	test "$$(wc -c <"$$legacy/replay-checkpoint.bin")" = 224; \
-	for name in clear unlocked; do \
+	for name in clear unlocked tidal; do \
 		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$legacy" >$(BUILD)/$$name.trace; \
 		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
 	done; \

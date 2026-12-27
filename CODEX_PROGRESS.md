@@ -750,3 +750,15 @@ Last updated: 2026-12-26
   comparisons, dummy SDL startup and 81 byte-for-byte asset checks. The
   Classic 800 ms before/after trace was identical, with pixel changes
   confined to rows 430 through 526.
+
+### Campaign water cues
+
+- Replaced the floating water bars with two bank-clipped wakes under
+  the scenery. Matched the original radii, intensity, two-second lifetime,
+  static reduced-motion pose and faint-stroke threshold. Each chord uses
+  four short rectangular runs, so the edges remain slightly stepped.
+- Added the Cook Inlet replay after the Mat-Su clear and unlock checks.
+  Inspected the channel at 2,070 ms and compared local and extracted
+  package frames byte for byte. The motion test also checks fading and expiry.
+- Passed make check and native-package, 33 rules and 60 desktop tests,
+  18 packaged replays, dummy SDL startup and 81 asset comparisons.

@@ -1,5 +1,7 @@
 mncs 0.13;
 module desktop.water;
+use desktop.habitats as habitat;
+use hunt.cover as cover;
 use desktop.regions as regions;
 use desktop.weather as air;
 use hunt.flock as flock;
@@ -60,13 +62,47 @@ fn draw(area: i32, weather: i32, seed: i64, seconds: f64, slot: i32) -> (result:
     let left: f64 = x + select(glint,0.17 * span,0.0);
     let right: f64 = x + select(glint,0.86 * span,span);
     let line: f64 = y + select(glint,0.0027,0.0);
-    let a: pick.Projection = regions.project(key,left,line);
-    let b: pick.Projection = regions.project(key,right,line);
-    let mid: pick.Projection = regions.project(key,(left + right) * 0.5,line);
-    if ((a.distance2 + b.distance2) + mid.distance2) != 0.0 { return ui.skip(); }
+    if !wet(key,left,line,right,line) { return ui.skip(); }
     let wavelet: f64 = sin(3.141592653589793 * u);
     let fade: f64 = wavelet * (0.4 + 0.6 * wavelet);
     let alpha: f64 = select(glint,select(foam,0.18 + 0.21 * near,0.39 * shine),w.alpha * (0.72 + near * 0.28));
+    if (alpha * fade) < 0.013 { return ui.skip(); }
     let color: i64 = select(glint,l.sheen,w.tint) *% 256 +| ((alpha * fade * 255.0) as i64);
     return ui.fill(left * 1280.0,line * 720.0,(right - left) * 1280.0,select(glint,select(foam,1.5,0.95),0.85 + near),color);
+}
+
+// Keep each chord on one bank, including the middle of concave channels.
+fn wet(key: i32, x: f64, y: f64, endx: f64, endy: f64) -> (result: bool) {
+    let a: pick.Projection = regions.project(key,x,y);
+    let b: pick.Projection = regions.project(key,endx,endy);
+    let mid: pick.Projection = regions.project(key,(x + endx) * 0.5,(y + endy) * 0.5);
+    return (a.distance2 == 0.0) && ((b.distance2 == 0.0) && (mid.distance2 == 0.0));
+}
+
+// Two sixteen-sided ellipses with four short runs per chord.
+fn wake(area: i32, site: i32, age: f64, still: bool, slot: i32) -> (result: ui.Paint) {
+    let p: habitat.Site = habitat.pocket(site);
+    let l: Lake = lake(area);
+    if (!p.water) || ((l.kind == 4) || ((age < 0.0) || (age >= 2000.0))) { return ui.skip(); }
+    let power: f64 = select(still,0.52,cover.intensity(age));
+    let outer: bool = slot >= 64;
+    let alpha: f64 = power * select(outer,0.27,0.56);
+    if alpha < 0.013 { return ui.skip(); }
+    let rx: f64 = 0.021 + (1.0 - power) * 0.035 + select(outer,0.014,0.0);
+    let t: f64 = (((slot % 64) / 4) as f64) * 0.39269908169872414;
+    let angle_end: f64 = t + 0.39269908169872414;
+    let x: f64 = p.x / 1280.0 + cos(t) * rx;
+    let y: f64 = p.y / 720.0 + sin(t) * rx * 0.25;
+    let endx: f64 = p.x / 1280.0 + cos(angle_end) * rx;
+    let endy: f64 = p.y / 720.0 + sin(angle_end) * rx * 0.25;
+    if !wet(l.key,x,y,endx,endy) {
+        if !wet(l.key +| 1,x,y,endx,endy) { return ui.skip(); }
+    }
+    let u: f64 = ((slot % 4) as f64) * 0.25;
+    let dx: f64 = (endx - x) * 320.0;
+    let dy: f64 = (endy - y) * 180.0;
+    let left: f64 = (x + u * (endx - x)) * 1280.0 + select(dx < 0.0,dx,0.0);
+    let top: f64 = (y + u * (endy - y)) * 720.0 + select(dy < 0.0,dy,0.0);
+    return ui.fill(left,top,select(dx < 0.0,0.0 - dx,dx) + 0.5,
+        select(dy < 0.0,0.0 - dy,dy) + 1.4,15267310 *% 256 +| ((alpha * 255.0) as i64));
 }

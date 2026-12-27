@@ -686,10 +686,24 @@ test daily_calendar() -> (result: TestResult) {
 }
 
 test regional_ripples() -> (result: TestResult) {
-    let pond: ui.Paint = water.draw(0,0,17,0.0,0);
-    let later: ui.Paint = water.draw(0,0,17,0.25,0);
+    let dim: ui.Paint = water.draw(0,0,17,0.0,0);
+    let pond: ui.Paint = water.draw(0,0,17,0.25,0);
+    let later: ui.Paint = water.draw(0,0,17,0.5,0);
     let dry: ui.Paint = water.draw(9,0,17,0.0,0);
     let end: ui.Paint = water.draw(0,0,17,0.0,48);
     let moves: bool = (pond.width > 0.0) && ((later.width > 0.0) && (pond.x != later.x));
-    return from_assertion(equals_bool(true,moves && ((dry.width == 0.0) && (end.width == 0.0)),423));
+    return from_assertion(equals_bool(true,(dim.width == 0.0) && moves && ((dry.width == 0.0) && (end.width == 0.0)),423));
+}
+
+test tidal_wake() -> (result: TestResult) {
+    let start: ui.Paint = water.wake(1,5,0.0,false,0);
+    let outer: ui.Paint = water.wake(1,5,0.0,false,64);
+    let later: ui.Paint = water.wake(1,5,800.0,false,0);
+    let fixed: ui.Paint = water.wake(1,5,0.0,true,0);
+    let held: ui.Paint = water.wake(1,5,900.0,true,0);
+    let end: ui.Paint = water.wake(1,5,2000.0,true,0);
+    let spread: bool = (start.x > 732.0) && ((outer.x > start.x) && (later.x > start.x));
+    let fade: bool = (later.color < start.color) && (outer.color < start.color);
+    let still: bool = (fixed.x == held.x) && ((fixed.color == held.color) && (end.width == 0.0));
+    return from_assertion(equals_bool(true,spread && (fade && still),424));
 }
