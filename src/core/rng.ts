@@ -1,4 +1,4 @@
-import { hashStep, mix } from './hunt';
+import { hashStep, mix, weightedIndex } from './hunt';
 
 /** A compact deterministic PRNG suitable for reproducible gameplay (not cryptography). */
 export class SeededRandom {
@@ -37,14 +37,7 @@ export class SeededRandom {
   }
 
   weighted<T>(items: readonly { value: T; weight: number }[]): T {
-    const total = items.reduce((sum, item) => sum + Math.max(0, item.weight), 0);
-    if (total <= 0) throw new RangeError('At least one positive weight is required');
-    let cursor = this.next() * total;
-    for (const item of items) {
-      cursor -= Math.max(0, item.weight);
-      if (cursor < 0) return item.value;
-    }
-    return items[items.length - 1]!.value;
+    return items[weightedIndex(items, () => this.next())]!.value;
   }
 
   forkSeed(namespace: string): number {

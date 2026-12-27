@@ -1,5 +1,7 @@
 mncs 0.13;
 module hunt.core;
+use hunt.dog as dog;
+use hunt.selection as selection;
 use hunt.setup as setup;
 use hunt.flock as flock;
 use hunt.cover as cover;

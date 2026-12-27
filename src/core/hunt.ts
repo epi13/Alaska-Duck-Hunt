@@ -450,3 +450,82 @@ export function invalidOptions(options: RoundPlayerOptions) {
     options.speedMultiplier ?? 1,
   );
 }
+
+export const dog = {
+  poses: tags.Pose,
+  phases: tags.Phase,
+  cycle: core.mncs_hunt_dog__cycle(),
+  patrol: core.mncs_hunt_dog__patrol,
+  pace: core.mncs_hunt_dog__pace,
+  dwell: core.mncs_hunt_dog__dwell,
+  walk(
+    progress: number,
+    heading: number,
+    speed: number,
+    delta: number,
+    range: readonly [number, number],
+  ) {
+    return transact(() => {
+      const step = core.mncs_hunt_dog__walk(progress, heading, speed, delta, ...range);
+      return {
+        progress: core.mncs_hunt_dog__position(step),
+        direction: core.mncs_hunt_dog__facing(step) as 1 | -1,
+      };
+    });
+  },
+  seek(
+    progress: number,
+    goal: number,
+    heading: number,
+    facingDelta: number,
+    delta: number,
+    phase: number,
+    water: boolean,
+  ) {
+    return transact(() => {
+      const step = core.mncs_hunt_dog__seek(
+        progress,
+        goal,
+        heading,
+        facingDelta,
+        delta,
+        phase,
+        Number(water),
+      );
+      return {
+        progress: core.mncs_hunt_dog__position(step),
+        direction: core.mncs_hunt_dog__facing(step) as 1 | -1,
+        near: Boolean(core.mncs_hunt_dog__arrived(step)),
+        pose: core.mncs_hunt_dog__animation(step),
+      };
+    });
+  },
+};
+
+// A view packs the element count above a byte address. Both the input and
+// the returned cursor live only until the current transaction finishes.
+export function weightedIndex(items: readonly { weight: number }[], draw: () => number) {
+  const capacity = 256;
+  function weights(start: number) {
+    const count = Math.min(capacity, items.length - start);
+    const address = core.mncs_host_buffer(count * 8) & 0xffffffffn;
+    const data = new DataView(core.memory.buffer, Number(address), count * 8);
+    for (let i = 0; i < count; i++) data.setFloat64(i * 8, items[start + i]!.weight, true);
+    return (BigInt(count) << 32n) | address;
+  }
+  let total = 0;
+  for (let start = 0; start < items.length; start += capacity) {
+    total = transact(() => core.mncs_hunt_selection__total(weights(start), total));
+  }
+  if (total <= 0) throw new RangeError('At least one positive weight is required');
+  let remaining = draw() * total;
+  for (let start = 0; start < items.length; start += capacity) {
+    const index = transact(() => {
+      const cursor = core.mncs_hunt_selection__scan(weights(start), remaining);
+      remaining = core.mncs_hunt_selection__remaining(cursor);
+      return core.mncs_hunt_selection__chosen(cursor);
+    });
+    if (index >= 0) return start + index;
+  }
+  return items.length - 1;
+}

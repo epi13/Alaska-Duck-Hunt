@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { BirdEntity } from '../entities/BirdEntity';
 import { huskySprite, type HuskyAnimationState } from '../../data/husky-sprites';
-import { huskyBoundLift, huskyFlushMotion, huskyPatrolMotion } from '../../core/dog/husky-motion';
+import { patrolDuration, patrolStep, seekCover, huskyBoundLift, huskyFlushMotion, huskyPatrolMotion } from '../../core/dog/husky-motion';
 import { samplePathAt, type DogPatrolPath } from '../../core/scenes/scene-map';
 import type { SeededRandom } from '../../core/rng';
 import type { CoverPhase } from '../../core/campaign/cover-encounter';
@@ -29,8 +29,8 @@ export class DogFlushSystem {
   constructor(private scene: Phaser.Scene, private sceneMap: SceneMapSystem, private sceneProps: ScenePropSystem, rng: SeededRandom, guided = false) {
     this.path = rng.pick(sceneMap.dogPatrolPaths());
     if (guided) this.progress = .5;
-    this.phaseOffsetMs = rng.int(0, 9_799);
-    this.animationPhase = this.phaseOffsetMs / 9_800;
+    this.phaseOffsetMs = rng.int(0, patrolDuration - 1);
+    this.animationPhase = this.phaseOffsetMs / patrolDuration;
     this.animationRateMultiplier = .96 + ((this.phaseOffsetMs * 2_654_435_761) >>> 0) / 0xffff_ffff * .08;
     this.reducedMotion = document.querySelector('#app')?.classList.contains('reduce-motion') === true
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,11 +60,10 @@ export class DogFlushSystem {
     const flushMotion = huskyFlushMotion(flushElapsed);
     const patrolMotion = huskyPatrolMotion(nowMs, this.phaseOffsetMs);
     const motion = flushMotion ?? patrolMotion;
-    const dt = deltaMs / 1_000;
-    this.progress += this.direction * .12 * motion.speedFactor * dt;
-    if ((this.direction > 0 && this.progress >= this.progressRange[1]) || (this.direction < 0 && this.progress <= this.progressRange[0])) {
-      this.progress = Math.min(this.progressRange[1], Math.max(this.progressRange[0], this.progress));
-      this.direction = this.direction === 1 ? -1 : 1;
+    const step = patrolStep(this.progress, this.direction, motion.speedFactor, deltaMs, this.progressRange);
+    this.progress = step.progress;
+    if (step.direction !== this.direction) {
+      this.direction = step.direction;
       this.turnUntil = nowMs + (this.reducedMotion ? 100 : 280);
       this.sprite.setFlipX(this.direction < 0);
     }
@@ -111,25 +110,15 @@ export class DogFlushSystem {
       }
       this.searchGoal = { id: site.id, progress: goal };
     }
-    const distance = this.searchGoal.progress - this.progress;
-    const near = Math.abs(distance) < .024;
-    const water = site.cue === 'water';
-    if (phase === 'searching' && !near) {
-      this.direction = distance < 0 ? -1 : 1;
-      const rate = Math.abs(distance) < .097 ? .15 : water ? .24 : .31;
-      this.progress += this.direction * Math.min(Math.abs(distance), rate * deltaMs / 1_000);
-    } else {
-      const point = samplePathAt(this.path.points, this.progress);
-      if (Math.abs(site.point.x - point.x) > .014) this.direction = site.point.x < point.x ? -1 : 1;
-    }
+    const point = samplePathAt(this.path.points, this.progress);
+    const step = seekCover(this.progress, this.searchGoal.progress, this.direction,
+      site.point.x - point.x, deltaMs, phase, site.cue === 'water');
+    this.progress = step.progress;
+    this.direction = step.direction;
     this.sprite.setFlipX(this.direction < 0);
-    const searching = near ? water ? 'stopWatch' : 'sniff'
-      : Math.abs(distance) < .097 ? 'slowCautious' : water ? 'searchWalk' : 'searchTrot';
-    this.playState(phase === 'searching' ? searching
-      : phase === 'signalling' ? water ? 'lookHiddenBird' : 'sniff'
-      : phase === 'flushing' && !water ? 'flushReaction' : 'stopWatch');
+    this.playState(step.state);
     this.positionOnPath(0);
-    return near;
+    return step.near;
   }
 
   celebrate() {

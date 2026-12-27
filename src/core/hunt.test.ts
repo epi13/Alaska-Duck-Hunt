@@ -25,6 +25,8 @@ it('ships the current MNCS game sources', () => {
   for (const [path, file] of [
     ['hunt/core.mncs', 'core'],
     ['hunt/flock.mncs', 'flock'],
+    ['hunt/selection.mncs', 'selection'],
+    ['hunt/dog.mncs', 'dog'],
     ['hunt/setup.mncs', 'setup'],
     ['hunt/session.mncs', 'session'],
     ['hunt/cover.mncs', 'cover'],

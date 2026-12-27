@@ -145,14 +145,8 @@ export function createBirdPlan(
       : sampledBiologicalVariant;
   if (!profile.formation.length) throw new RangeError('Cannot pick from an empty collection');
   const [low, high] = profile.flockSize;
-  if (
-    !Number.isInteger(low) ||
-    !Number.isInteger(high) ||
-    low < 0 ||
-    high < low ||
-    high > 2147483647
-  )
-    throw new RangeError('Expected a nonnegative 32-bit flock size range');
+  if (!Number.isInteger(low) || !Number.isInteger(high) || high < low)
+    throw new RangeError('Expected an integer range where max >= min');
   const flockSeed = rng.forkSeed('flock');
   const glideSeed = rng.forkSeed('glide');
   const sampled = leaderPlan(profile, rng.reserve(leaderDraws()), flockSeed, glideSeed);

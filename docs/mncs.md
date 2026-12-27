@@ -38,6 +38,16 @@ review the generated diff together with the MNCS source changes.
 
 - `hunt.core` handles seeded generation primitives, launch, flight,
   formation offsets, heading, altitude correction and score multipliers.
+- `hunt.flock` plans leaders and members, including the order of random draws,
+  formation spacing, visual variation and biological variants. The browser
+  keeps the full counter for named forks and passes the low word to MNCS.
+- `hunt.setup` applies difficulty, weather and mode settings to authored
+  content and checks custom hunt ranges.
+- `hunt.dog` determines patrol poses, pace, turns and arrival at a scent.
+  The scene adapter maps those results to the habitat and sprite atlas.
+- `hunt.selection` totals and scans weights in order. The adapter passes
+  at most 256 binary64 values per view and carries the running sum or
+  remainder across chunks. Reordering additions can change a seeded replay.
 - `hunt.birds` owns state transitions, placement, flush eligibility, targeting,
   spawn cadence, landing decisions and behavior deadlines.
   State and event order are part of the browser ABI. The fixture from
@@ -74,7 +84,8 @@ leave the online game working while offline navigation fails.
 ## Replay and verification
 
 The comparison baseline is Alaska-Duck-Hunt commit 7a0b0d6. The test suite
-checks every bird transition, placement outcome and campaign completion mask.
+checks 2,048 flock sequences, 1,080 round configurations, 2,048 weighted
+choices and the following draw, plus every bird transition, placement outcome and campaign completion mask.
 A change to persisted location order or bird tag order requires checking the
 affected fixtures and save compatibility. The round stress test alternates
 125,000 shots with unlimited reloads to catch WebAssembly arena leaks.

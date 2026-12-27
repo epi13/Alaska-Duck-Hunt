@@ -1,0 +1,27 @@
+mncs 0.13;
+module hunt.selection;
+
+// Replay requires left-to-right addition and subtraction, including across
+// chunk boundaries. A nonpositive weight never increases the available mass.
+fn total(weights: [f64; up_to 256], prior: f64) -> (result: f64) {
+    iterate i over weights carrying sum: f64 = prior {
+        let weight: f64 = weights[i];
+        next sum = sum + select(weight > 0.0, weight, 0.0);
+    }
+    return sum;
+}
+
+record Cursor { remaining: f64, selected: i32 }
+
+fn scan(weights: [f64; up_to 256], amount: f64) -> (result: Cursor) {
+    let initial: Cursor = Cursor { remaining: amount, selected: 0 - 1 };
+    iterate i over weights carrying state: Cursor = initial {
+        let weight: f64 = weights[i];
+        let remaining: f64 = state.remaining - select(weight > 0.0, weight, 0.0);
+        let hit: bool = (state.selected < 0) && (remaining < 0.0);
+        next state = Cursor { remaining: remaining, selected: select(hit, i as i32, state.selected) };
+    }
+    return state;
+}
+fn chosen(c: Cursor) -> (result: i32) { return c.selected; }
+fn remaining(c: Cursor) -> (result: f64) { return c.remaining; }

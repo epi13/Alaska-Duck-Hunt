@@ -1,0 +1,77 @@
+mncs 0.13;
+module hunt.dog;
+use hunt.cover as cover;
+
+// Path coordinates are normalized progress along the mapped dry path.
+enum Pose { Idle, Sniff, Walk, Trot, Cautious, Alert, Look, Watch, React }
+
+fn dwell(pose: Pose) -> (result: f64) {
+    return match pose {
+        Idle => 500.0, Sniff => 750.0, Walk => 3200.0, Trot => 3600.0, Cautious => 800.0,
+        Alert => 450.0, Look => 500.0, Watch => 0.0, React => 0.0,
+    };
+}
+
+fn patrol(elapsed: f64) -> (result: Pose) {
+    let sniff: f64 = dwell(Pose.Idle);
+    if elapsed < sniff { return Pose.Idle; }
+    let walk: f64 = sniff + dwell(Pose.Sniff);
+    if elapsed < walk { return Pose.Sniff; }
+    let trot: f64 = walk + dwell(Pose.Walk);
+    if elapsed < trot { return Pose.Walk; }
+    let cautious: f64 = trot + dwell(Pose.Trot);
+    if elapsed < cautious { return Pose.Trot; }
+    let alert: f64 = cautious + dwell(Pose.Cautious);
+    if elapsed < alert { return Pose.Cautious; }
+    if elapsed < (alert + dwell(Pose.Alert)) { return Pose.Alert; }
+    return Pose.Look;
+}
+
+fn cycle() -> (result: f64) { return 9800.0; }
+
+fn pace(pose: Pose) -> (result: f64) {
+    return match pose {
+        Idle => 0.0, Sniff => 0.3, Walk => 0.78, Trot => 1.0, Cautious => 0.48,
+        Alert => 0.0, Look => 0.0, Watch => 0.0, React => 0.0,
+    };
+}
+
+record Step { progress: f64, heading: i32, near: bool, pose: Pose }
+
+fn walk(progress: f64, heading: i32, speed: f64, delta: f64, low: f64, high: f64) -> (result: Step) {
+    let moved: f64 = progress + (heading as f64) * 0.12 * speed * (delta / 1000.0);
+    let turn: bool = ((heading > 0) && (moved >= high)) || ((heading < 0) && (moved <= low));
+    let bounded: f64 = select(moved > high, high, select(moved < low, low, moved));
+    return Step { progress: select(turn, bounded, moved), heading: select(turn, 0 -% heading, heading),
+                  near: false, pose: Pose.Idle };
+}
+
+// Near is sampled before movement. The cover system consumes that value
+// on this frame, then tests the new position on the following frame.
+fn seek(progress: f64, goal: f64, heading: i32, facing_delta: f64, delta: f64,
+        phase: cover.Phase, water: bool) -> (result: Step) {
+    let distance: f64 = goal - progress;
+    let gap: f64 = select(distance < 0.0, 0.0 - distance, distance);
+    let near: bool = gap < 0.024;
+    let slow: bool = gap < 0.097;
+    let pace: f64 = select(slow, 0.15, select(water, 0.24, 0.31));
+    let limit: f64 = pace * delta / 1000.0;
+    let step: f64 = select(gap < limit, gap, limit);
+    let travel: i32 = select(distance < 0.0, 0 - 1, 1);
+    let facing: i32 = select(facing_delta < (0.0 - 0.014), 0 - 1, select(facing_delta > 0.014, 1, heading));
+    let moving: bool = match phase { Searching => !near, Signalling => false, Flushing => false, Watching => false, };
+    let approach: Pose = select(slow, Pose.Cautious, select(water, Pose.Walk, Pose.Trot));
+    let pose: Pose = match phase {
+        Searching => select(near, select(water, Pose.Watch, Pose.Sniff), approach),
+        Signalling => select(water, Pose.Look, Pose.Sniff),
+        Flushing => select(water, Pose.Watch, Pose.React),
+        Watching => Pose.Watch,
+    };
+    return Step { progress: select(moving, progress + (travel as f64) * step, progress),
+                  heading: select(moving, travel, facing), near: near, pose: pose };
+}
+
+fn position(s: Step) -> (result: f64) { return s.progress; }
+fn facing(s: Step) -> (result: i32) { return s.heading; }
+fn arrived(s: Step) -> (result: bool) { return s.near; }
+fn animation(s: Step) -> (result: Pose) { return s.pose; }

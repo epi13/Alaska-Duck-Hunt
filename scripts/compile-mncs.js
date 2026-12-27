@@ -9,6 +9,8 @@ const source = 'mncs/hunt/core.mncs';
 const inputs = [
   [source, 'hunt/core.mncs'],
   ['mncs/hunt/flock.mncs', 'hunt/flock.mncs'],
+  ['mncs/hunt/selection.mncs', 'hunt/selection.mncs'],
+  ['mncs/hunt/dog.mncs', 'hunt/dog.mncs'],
   ['mncs/hunt/setup.mncs', 'hunt/setup.mncs'],
   ['mncs/hunt/birds.mncs', 'hunt/birds.mncs'],
   ['mncs/hunt/rules.mncs', 'hunt/rules.mncs'],
@@ -63,6 +65,7 @@ try {
   // Project scalar signatures directly from the compiler's public ABI.
   const handles = new Map();
   const type = (value) => {
+    if (value.view?.semantic_type === '[f64; up_to 256]') return 'bigint';
     if (value.record) {
       const { name, type_identity: id } = value.record;
       if (handles.has(name) && handles.get(name) !== id)
@@ -79,7 +82,16 @@ try {
   if (!exports.some((entry) => entry.name === 'mncs_host_buffer_reset'))
     throw new Error('Missing arena reset');
   const tags = {};
-  const signatures = ['  mncs_host_buffer_reset(): void;'];
+  if (
+    !exports.some((e) => e.name === 'memory' && e.kind === 'memory') ||
+    !exports.some((e) => e.name === 'mncs_host_buffer' && e.kind === 'function')
+  )
+    throw new Error('Missing WebAssembly view support');
+  const signatures = [
+    '  mncs_host_buffer_reset(): void;',
+    '  memory: WebAssembly.Memory;',
+    '  mncs_host_buffer(bytes: number): bigint;',
+  ];
   for (const binding of artifact.callable_bindings) {
     const { module, function: fn } = binding;
     if (!module.startsWith('hunt.') && module !== 'engine.math.picking') continue;

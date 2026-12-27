@@ -120,7 +120,7 @@ fn idle(state: i32, member: i32) -> (result: i32) {
 
 record Leader {
     flock: i64, glide: f64, visual: i64, speed: f64, climb: f64, altitude: f64,
-    duration: f64, reaction: f64, alert: f64, radius: f64, size: i32, shape: i32,
+    duration: f64, reaction: f64, alert: f64, radius: f64, size: f64, shape: i32,
     spacing: f64, land: bool, returning: bool, reveal: f64, direction: i32,
     idle: i32, movement: f64
 }
@@ -133,10 +133,13 @@ fn leader(seed: i64, flock: i64, glide: i64, glide_lo: f64, glide_hi: f64,
           speed_lo: f64, speed_hi: f64, climb_lo: f64, climb_hi: f64,
           altitude_lo: f64, altitude_hi: f64, duration_lo: f64, duration_hi: f64,
           reaction_lo: f64, reaction_hi: f64, alert_lo: f64, alert_hi: f64,
-          radius_lo: f64, radius_hi: f64, size_lo: i32, size_hi: i32, shapes: i32,
+          radius_lo: f64, radius_hi: f64, size_lo: f64, size_hi: f64, shapes: i32,
           spacing_lo: f64, spacing_hi: f64, landing: f64, returning: f64,
           reveal_lo: f64, reveal_hi: f64) -> (result: Leader) {
-    let width: i32 = (size_hi -% size_lo) +% 1;
+    // Binary64 offsets from 2^52 onwards already have integral spacing.
+    let offset: f64 = draw(seed, 9) * ((size_hi - size_lo) + 1.0);
+    let small: bool = offset < 4503599627370496.0;
+    let truncated: i64 = select(small, offset, 0.0) as i64;
     return Leader {
         flock: 1 +% ((draw(flock, 1) * 2147483647.0) as i64),
         glide: sample(glide, 1, glide_lo, glide_hi),
@@ -148,7 +151,7 @@ fn leader(seed: i64, flock: i64, glide: i64, glide_lo: f64, glide_hi: f64,
         reaction: sample(seed, 6, reaction_lo, reaction_hi),
         alert: sample(seed, 7, alert_lo, alert_hi),
         radius: sample(seed, 8, radius_lo, radius_hi),
-        size: size_lo +% ((draw(seed, 9) * (width as f64)) as i32),
+        size: size_lo + select(small, truncated as f64, offset),
         shape: (draw(seed, 10) * (shapes as f64)) as i32,
         spacing: sample(seed, 11, spacing_lo, spacing_hi),
         land: draw(seed, 12) < landing,
@@ -170,7 +173,7 @@ fn leader_duration(m: Leader) -> (result: f64) { return m.duration; }
 fn leader_reaction(m: Leader) -> (result: f64) { return m.reaction; }
 fn leader_alert(m: Leader) -> (result: f64) { return m.alert; }
 fn leader_radius(m: Leader) -> (result: f64) { return m.radius; }
-fn leader_size(m: Leader) -> (result: i32) { return m.size; }
+fn leader_size(m: Leader) -> (result: f64) { return m.size; }
 fn leader_shape(m: Leader) -> (result: i32) { return m.shape; }
 fn leader_spacing(m: Leader) -> (result: f64) { return m.spacing; }
 fn leader_land(m: Leader) -> (result: bool) { return m.land; }

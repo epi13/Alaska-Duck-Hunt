@@ -1,6 +1,6 @@
 import { birdBehaviors } from '../data/bird-behaviors';
 import { createRoundConfig } from '../data/mode-configs';
-import { createFlockPlans } from './birds/bird-plan';
+import { createBirdPlan, createFlockPlans } from './birds/bird-plan';
 import { SeededRandom } from './rng';
 import { it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -114,4 +114,44 @@ it('reproduces 1,080 original configurations across all nine modes', () => {
   expect(digest.digest('hex')).toBe(
     '0e79fbd936875cadaa36016824b7a366b5266cac8b57c8a724f264aa92400ec9',
   );
+});
+
+it('preserves weighted choices and the following draw across MNCS view boundaries', () => {
+  const digest = createHash('sha256');
+  for (const size of [1, 2, 17, 255, 256, 257, 512, 1000]) {
+    const items = Array.from({ length: size }, (_, i) => ({
+      value: i,
+      weight: i % 5 === 1 ? -1 : ((i % 11) + 1) / 13,
+    }));
+    for (let seed = 0; seed < 256; seed++) {
+      const rng = new SeededRandom(seed);
+      digest.update(JSON.stringify([rng.weighted(items), rng.next()]));
+    }
+  }
+  expect(digest.digest('hex')).toBe(
+    '16f32664d79266aa5ab367cda2cdcfa74e58497bc9262df5b51e37a249faa768',
+  );
+});
+
+it('rejects empty or nonpositive weighted choices without spending a draw', () => {
+  const rng = new SeededRandom(42);
+  expect(() => rng.weighted([])).toThrow(RangeError);
+  expect(() =>
+    rng.weighted([
+      { value: 5, weight: -1 },
+      { value: 6, weight: 0 },
+    ]),
+  ).toThrow(RangeError);
+  expect(rng.next()).toBe(new SeededRandom(42).next());
+});
+
+it('samples the original integer ranges without wrapping the inclusive flock width', () => {
+  for (const [low, high, expected] of [
+    [0, 2147483647, 1401532956],
+    [4294967296, 4294967297, 4294967297],
+    [0, Number.MAX_SAFE_INTEGER, 5878455283482624],
+  ] as const) {
+    const profile = { ...birdBehaviors[0]!, flockSize: [low, high] as const };
+    expect(createBirdPlan(profile, new SeededRandom(45)).flockSize).toBe(expected);
+  }
 });

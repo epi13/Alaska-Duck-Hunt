@@ -1,6 +1,7 @@
 mncs 0.19;
 module hunt.tests;
 use hunt.core as core;
+use hunt.dog as dog;
 use hunt.flock as flock;
 use hunt.setup as setup;
 use hunt.cover as cover;
@@ -70,4 +71,11 @@ test timed_mode() -> (result: TestResult) {
     let bounds: bool = (timed.duration == 120.0) && (timed.magazine == 20.0);
     let checks: bool = setup.invalid(29.0, 21.0, 31.0, 0.0, 0.3) == 31;
     return from_assertion(equals_bool(true, (bounds && checks) && (timed.cap == 30.0), 10));
+}
+
+test dry_path() -> (result: TestResult) {
+    let edge: dog.Step = dog.walk(0.79, 1, 1.0, 1000.0, 0.2, 0.8);
+    let bank: dog.Step = dog.seek(0.25, 0.8, 1, 0.1, 100.0, cover.Phase.Flushing, true);
+    let turned: bool = (edge.heading < 0) && (edge.progress == 0.8);
+    return from_assertion(equals_bool(true, turned && (bank.progress == 0.25), 11));
 }

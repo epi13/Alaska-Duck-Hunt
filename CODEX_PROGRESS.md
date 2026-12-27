@@ -264,3 +264,10 @@ Last updated: 2026-12-26
 - Moved the leader and per-member draw schedules, spacing, visual variations, and biological policies to hunt.flock. Named forks use the full parent counter and advance independently.
 - Moved difficulty scaling, weather visibility, mode timing, spawn weights, magazine and flock limits, and custom range checks to hunt.setup. Authored species content remains data-driven.
 - Verified 2,048 flock sequences and 1,080 round configurations against 7a0b0d6, including the following draw after each flock. Ten native tests and 147 Vitest checks passed.
+
+## Patrol and weighted selection (2026-12-26)
+
+- Moved the husky patrol, motion and scent approach to hunt.dog. Compared three full patrol cycles (29,400 millisecond ticks) with 7a0b0d6. The comparison caught a missing duration field, now restored.
+- Moved weighted selection to hunt.selection. The browser packs bounded binary64 views and releases each temporary cursor after reading it. Verified 2,048 selections and subsequent draws against the original, including lists with 1,000 entries.
+- Removed a signed 32-bit overflow in the inclusive flock width and tested large integer ranges against the original planner.
+- Ran 11 native tests and 152 unit checks. Verified all 129 precached files against the production build and played the extracted ZIP offline in Chromium at 1280×720. Firing, reloading and pausing worked with no console errors.
