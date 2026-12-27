@@ -172,3 +172,66 @@ fn capacity(id: i32) -> (result: i32) {
 fn play(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
     return ui.voices(level_command(bits,id,channel,enabled),capacity(id));
 }
+
+// A stable channel per loop lets two scenes overlap without restarting
+// shared ambience. These levels belong to the session, never the profile.
+record Levels {
+    wind: f64,
+    rain: f64,
+    surf: f64,
+    river: f64,
+    tundra: f64,
+    forest: f64,
+    marsh: f64,
+    snow: f64,
+    menu: f64,
+    briefing: f64,
+    hunt: f64,
+    final: f64,
+    results: f64
+}
+fn silent() -> (result: Levels) {
+    return Levels { wind: 0.0, rain: 0.0, surf: 0.0, river: 0.0, tundra: 0.0, forest: 0.0, marsh: 0.0, snow: 0.0, menu: 0.0, briefing: 0.0, hunt: 0.0, final: 0.0, results: 0.0 };
+}
+fn transition(old: Levels, dt: f64, track: i32, area: i32, live: bool) -> (result: Levels) {
+    let first: i32 = select(live,ambience(area,true),0);
+    let second: i32 = select(live,ambience(area,false),0);
+    let release: f64 = select(live,650.0,180.0);
+    return Levels {
+        wind: ui.fade(old.wind,(first == 429) || (second == 429),dt,900.0,release),
+        rain: ui.fade(old.rain,(first == 430) || (second == 430),dt,900.0,release),
+        surf: ui.fade(old.surf,(first == 431) || (second == 431),dt,900.0,release),
+        river: ui.fade(old.river,(first == 432) || (second == 432),dt,900.0,release),
+        tundra: ui.fade(old.tundra,(first == 433) || (second == 433),dt,900.0,release),
+        forest: ui.fade(old.forest,(first == 434) || (second == 434),dt,900.0,release),
+        marsh: ui.fade(old.marsh,(first == 435) || (second == 435),dt,900.0,release),
+        snow: ui.fade(old.snow,(first == 436) || (second == 436),dt,900.0,release),
+        menu: ui.fade(old.menu,track == 437,dt,700.0,600.0),
+        briefing: ui.fade(old.briefing,track == 438,dt,700.0,600.0),
+        hunt: ui.fade(old.hunt,track == 439,dt,700.0,600.0),
+        final: ui.fade(old.final,track == 440,dt,700.0,600.0),
+        results: ui.fade(old.results,track == 441,dt,700.0,600.0)
+    };
+}
+fn envelope(levels: Levels, id: i32) -> (result: f64) {
+    if id == 429 { return levels.wind; }
+    if id == 430 { return levels.rain; }
+    if id == 431 { return levels.surf; }
+    if id == 432 { return levels.river; }
+    if id == 433 { return levels.tundra; }
+    if id == 434 { return levels.forest; }
+    if id == 435 { return levels.marsh; }
+    if id == 436 { return levels.snow; }
+    if id == 437 { return levels.menu; }
+    if id == 438 { return levels.briefing; }
+    if id == 439 { return levels.hunt; }
+    if id == 440 { return levels.final; }
+    if id == 441 { return levels.results; }
+    return 0.0;
+}
+fn continuous(bits: i64, levels: Levels, id: i32, enabled: bool) -> (result: ui.Paint) {
+    let channel: i32 = id -| 428;
+    let full: ui.Paint = level_command(bits,id,channel,enabled);
+    let volume: f64 = ((full.value -| 1) as f64) / 1000000.0;
+    return ui.audio(id,channel,volume * envelope(levels,id));
+}

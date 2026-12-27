@@ -631,3 +631,15 @@ Last updated: 2026-12-26
 - Passed make check and native-package, 33 rules and 47 desktop tests,
   17 extracted replays, dummy SDL startup and 81 packaged asset checks.
   Date jumps were replayed. The SDL provider still uses C.
+
+### Overlapping native loop fades
+
+- Added stable channels for eight ambience loops and five music sections.
+  Engine 27ad652 advances reversible linear envelopes in MNCS. Mixing
+  uses the existing SDL gain command and preserves immediate mute.
+- All 11 engine surface tests, 33 rules tests, 47 desktop tests and 17
+  extracted replays passed. Compared all 548 frames against the prior
+  commit. Only the retained state size changed, from 5304 to 5416 bytes.
+  Verified all 81 packaged assets and SDL startup with dummy audio.
+- Gains update per frame. Paused streams restart on resume. Physical
+  listening and replacement of the C platform adapter remain outstanding.

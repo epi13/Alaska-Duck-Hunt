@@ -123,13 +123,13 @@ test settings_round_trip() -> (result: TestResult) {
 }
 
 test soundtrack_changes() -> (result: TestResult) {
-    let title: app.App = app.start(42);
-    let hunt: app.App = app.update(title,0.0,0.0,0.0,0,40);
+    let title: app.App = app.update(app.start(42),700.0,0.0,0.0,0,0);
+    let hunt: app.App = app.update(title,300.0,0.0,0.0,0,40);
     let final: app.App = app.update(hunt,51000.0,0.0,0.0,0,0);
     let muted: app.App = app.update(final,0.0,0.0,0.0,0,16);
-    let menu: bool = (app.draw(title,0).resource == 437) && (app.draw(hunt,0).resource == 439);
-    let track: bool = (app.draw(final,0).resource == 440) && (app.draw(final,1).resource == 432);
-    let silent: bool = (app.draw(muted,0).value == 1) && (app.draw(muted,2).value == 1);
+    let menu: bool = (hunt.levels.menu == 0.5) && ((app.draw(hunt,8).value > 1) && (app.draw(hunt,10).value > 1));
+    let track: bool = (app.draw(final,11).value > 1) && ((app.draw(final,3).value > 1) && (app.draw(final,10).value == 1));
+    let silent: bool = (app.draw(muted,11).value == 1) && (app.draw(muted,3).value == 1);
     return from_assertion(equals_bool(true,menu && (track && silent),311));
 }
 
@@ -314,8 +314,8 @@ test spatial_mix() -> (result: TestResult) {
 test surface_audio() -> (result: TestResult) {
     let start: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let alert: app.App = app.update(start,16000.0,0.0,0.0,0,0);
-    let wing: ui.Paint = app.draw(alert,8);
-    let splash: ui.Paint = app.draw(alert,9);
+    let wing: ui.Paint = app.draw(alert,16);
+    let splash: ui.Paint = app.draw(alert,17);
     let idle: app.App = app.update(alert,0.0,0.0,0.0,0,0);
     let bird: bool = (wing.resource == 408) && ((splash.resource == 411) && (splash.x > splash.y));
     let quiet: bool = (app.bird_audio(idle,0).resource == 0) && (app.draw(alert,0).sy == 0);

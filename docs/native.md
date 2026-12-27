@@ -41,7 +41,10 @@ Bird calls, wingbeats, takeoffs, landings and dog cues follow their
 source across stereo channels. Distance and cover affect level and
 filtering. Up to five wing sounds can overlap. Effects have separate limits, so a
 bark cannot cut off a takeoff. Music and background loops retain their
-mixer settings.
+mixer settings. Music fades in over 700 ms and out over 600 ms.
+Ambience fades in over 900 ms and out over 650 ms when changing
+locations, or 180 ms when leaving a hunt. Pausing silences the loops.
+Resuming restores their levels but restarts their playback position.
 
 Press S on the title screen to open Audio & Motion. Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
