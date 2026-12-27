@@ -762,3 +762,16 @@ Last updated: 2026-12-26
   package frames byte for byte. The motion test also checks fading and expiry.
 - Passed make check and native-package, 33 rules and 60 desktop tests,
   18 packaged replays, dummy SDL startup and 81 asset comparisons.
+
+### Native one-shot attack
+
+- Restored the 12 ms linear onset for short effects and calls. The engine
+  decodes gain and calculates the shared frame envelope after filtering.
+  Loop crossfades continue on the scene clock. Voice replacement still
+  clears the selected stream immediately, without the former 18 ms tail.
+- Passed all 16 engine surface tests, make check, native-package, 18
+  extracted replays, dummy SDL startup and 81 asset comparisons.
+- Compared first SDL buffers against the preceding executable in Classic
+  and guided replays. All 19 mono and 9 stereo triggers at 32 kHz matched
+  the reference ramp within 1e-7 for 384 frames and matched exactly for
+  the rest of each captured block.
