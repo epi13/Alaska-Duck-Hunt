@@ -1,5 +1,7 @@
 # Bird surface anchoring
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 Non-flying birds are placed through the semantic scene map, never through a species-specific screen-Y offset. `src/core/birds/bird-placement.ts` is the authoritative compatibility model. It resolves a species, family, state, and semantic surface to a locomotion mode and one required sprite contact: `feet`, `belly`, `waterline`, `branchGrip`, or `concealedBaseline`. Airborne starts use `airborneCenter` only when a caller explicitly enables an airborne wave.
 
 `src/data/bird-sprites.ts` authors normalized contact points inside each state frame. `BirdEntity` uses the resolved point as the Phaser origin, so the sprite contact—not its visual center—is aligned with the scene-map anchor. Development assertions reject incompatible states and surfaces, missing low-branch region ids, missing sprite contacts, and rendered contacts more than two pixels from their mapped anchor.

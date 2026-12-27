@@ -1,5 +1,7 @@
 # Semantic scene maps
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 Every 1280×720 production plate in `public/assets/scenes` has a hand-authored normalized map in `src/data/scene-maps.ts`. The game never performs image recognition at runtime. Pure geometry and deterministic sampling live in `src/core/scenes/scene-map.ts`; `src/game/systems/SceneMapSystem.ts` is the Phaser-facing coordinate and debug adapter.
 
 ## Format

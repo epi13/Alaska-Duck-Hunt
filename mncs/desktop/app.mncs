@@ -2,6 +2,7 @@ mncs 0.13;
 module desktop.app;
 use desktop.encounter as huntdog;
 use desktop.habitats as habitat;
+use desktop.guide as guide;
 use desktop.mixer as mix;
 use desktop.scenery as scenery;
 use desktop.options as opts;
@@ -16,14 +17,14 @@ use hunt.rules as rules;
 use hunt.flock as flock;
 
 // One immutable root survives a platform tick. All distances are in logical pixels.
-enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings }
+enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide }
 record App {
-    audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
+    entry: i32, audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
     round: session.Round, down: i32, sound: i32
 }
 fn frame(audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
          round: session.Round, down: i32, sound: i32) -> (result: App) {
-    return App { audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
+    return App { entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
                  round: round, down: down, sound: sound };
 }
 fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
@@ -33,7 +34,7 @@ fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
 fn start(seed: i64) -> (result: App) { return boot(seed,20261226,0); }
 fn checkpoint(s: App) -> (result: i64) { return (s.audio *% 4096) +% (s.choice.completed as i64); }
 fn page(s: Screen) -> (result: i32) {
-    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, };
+    return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, };
 }
 fn primary(x: f64, y: f64) -> (result: bool) { return ui.inside(x,y,452.0,434.0,376.0,66.0); }
 fn wave(c: opts.Choice, t: f64) -> (result: i32) { return (t / opts.settings(c).cadence) as i32; }
@@ -142,6 +143,15 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let accept: bool = (key == 40) || (click && primary(x,y));
     let back: bool = key == 41;
     let timer: f64 = s.clock + dt;
+    if p == 8 {
+        if back || (click && ui.inside(x,y,490.0,588.0,300.0,54.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
+        let entry: i32 = guide.turn(s.entry,x,y,click,key);
+        return App { entry: entry, audio: s.audio, encounter: s.encounter, choice: s.choice, screen: s.screen,
+            seed: s.seed, clock: timer, x: x, y: y, round: s.round, down: 0, sound: select(entry != s.entry,13,0) };
+    }
+    if (p == 0) && ((key == 10) || (click && ui.inside(x,y,40.0,30.0,200.0,52.0))) {
+        return navigate(s,Screen.Guide,s.choice,x,y);
+    }
     if p == 7 {
         if back || (click && ui.inside(x,y,425.0,590.0,430.0,70.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let bits: i64 = select(click,mix.change(s.audio,x,y),s.audio);
@@ -288,6 +298,8 @@ fn title(s: App, i: i32) -> (result: ui.Paint) {
     if i == 9 { return ui.text(170,0.0,523.0,1280.0,25.0,4289800703); }
     if i == 10 { return ui.text(41,22.0,674.0,0.0,18.0,4294237439); }
     if i == 12 { return ui.text(26,0.0,573.0,1280.0,16.0,2831997695); }
+    if i == 15 { return ui.fill(40.0,30.0,200.0,52.0,338377215); }
+    if i == 16 { return ui.text(470,40.0,43.0,200.0,21.0,4294237439); }
     if i == 13 { return ui.fill(1040.0,30.0,200.0,52.0,338377215); }
     if i == 14 { return ui.text(465,1040.0,43.0,200.0,21.0,4294237439); }
     if i == 11 {
@@ -330,7 +342,7 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
         if rising != (slot <= 3) { return ui.skip(); }
         if !t.shown { return ui.skip(); }
         let cell: i32 = (((s.clock * book.cadence(t.species) / 1000.0) as i32) +% i) % 4;
-        let sx: i32 = select(cell == 0,0,select(cell == 1,384,select(cell == 2,256,128)));
+        let sx: i32 = select(cell == 1,384,select(cell == 3,128,256));
         let east: bool = select(s.choice.mode == 0,habitat.pocket(s.encounter.pick.site).x < 640.0,(wave(s.choice,s.clock) % 2) == 0);
         return ui.sprite(110 +| t.species,t.x - 55.0,t.y - 55.0,110.0,110.0,sx,256,select(book.left(t.species) == east,0 - 128,128),128);
     }
@@ -341,7 +353,7 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
         if index != dog {
             return scenery.draw(area,select(index < dog,index,index -| 1),guided,select(mix.motion(s.audio),0.0,s.clock),s.encounter.pick.site,select(mix.motion(s.audio),0.0,s.encounter.signal));
         }
-        return huntdog.husky(s.encounter,area,s.clock,guided);
+        return huntdog.husky(s.encounter,area,s.clock,guided,mix.motion(s.audio));
     }
     if slot < (19 +| count) { return sky(weather,select(mix.motion(s.audio),0.0,s.clock),slot -| 19); }
     let i: i32 = slot -| 14 -| count;
@@ -428,6 +440,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     let p: i32 = page(s.screen);
     if index < 8 { return audio_command(s,p,index); }
     let i: i32 = index -| 8;
+    if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
     if p == 7 { return mix.panel(s.audio,i); }
     if p == 0 { return title(s,i); }
     if p == 1 { return scene(s,i); }
@@ -438,6 +451,11 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
 }
 fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 0 { return page(s.screen) as i64; }
+    if page(s.screen) == 8 {
+        if index == 1 { return s.entry as i64; }
+        let field: i32 = select(index == 2,4,select(index == 3,6,select(index == 4,7,select(index == 5,11,select(index == 6,31,33)))));
+        return guide.draw(s.entry,s.clock,mix.motion(s.audio),field).resource as i64;
+    }
     if page(s.screen) == 7 {
         if index == 1 { return mix.level(s.audio,0); }
         if index == 2 { return mix.level(s.audio,1); }
@@ -455,4 +473,18 @@ fn inspect(s: App, index: i32) -> (result: i64) {
     if index == 5 { return t.x as i64; }
     if index == 6 { return t.y as i64; }
     return s.round.reserve as i64;
+}
+
+// Held keys are sampled independently of discrete actions. An idle pointer
+// keeps the previous logical reticle, including on a Space firing tick.
+fn input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32, held: i32, moved: i32) -> (result: App) {
+    if page(s.screen) != 1 { return update(s,dt,x,y,button,key); }
+    let pointer: bool = (moved != 0) || (button != 0);
+    let left: bool = (held & (1 | 134217728)) != 0;
+    let right: bool = (held & (8 | 67108864)) != 0;
+    let up: bool = (held & (4194304 | 536870912)) != 0;
+    let down: bool = (held & (262144 | 268435456)) != 0;
+    let px: f64 = core.aim(select(pointer,x,s.x),1280.0,left,right,1.0,dt);
+    let py: f64 = core.aim(select(pointer,y,s.y),720.0,up,down,1.0,dt);
+    return update(s,dt,px,py,button,key);
 }

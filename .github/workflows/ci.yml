@@ -1,42 +1,10 @@
-name: Validate and deploy
-on:
-  push: { branches: [main] }
-  pull_request:
-  workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+name: Native source and media
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  test:
+  inputs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
-      - run: npm run test:e2e
-      - name: Verify offline play from the production cache
-        run: PLAYWRIGHT_PRODUCTION=1 npm run test:e2e -- --grep "installed PWA"
-      - name: Verify production Pages artifact
-        run: |
-          if grep -q '/src/main.ts' dist/index.html; then
-            echo 'dist/index.html still references the Vite source entrypoint'
-            exit 1
-          fi
-          grep -Eq 'src="\./assets/[^"]+\.js"' dist/index.html
-          test -f dist/assets/icon.svg
-      - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-      - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        with: { path: dist }
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: test
-    runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - run: make verify-inputs

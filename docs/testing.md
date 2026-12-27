@@ -1,10 +1,29 @@
-# Testing
+# Native verification
 
-The release gate runs formatting checks, lint, strict typecheck, unit tests, production build, and Playwright tests against the production preview.
+Run `make check` with the sibling dependencies described in
+[the build guide](mncs.md). Set BUILD to a new directory for a cold build.
 
-Unit coverage includes seeded RNG vectors, round reproduction, scoring/combo/accuracy, difficulty, spawn selection, habitat and species filters, protected-target exclusion, penalties, unlocks, save serialization/migration/corruption recovery, bindings, settings, and controller translation.
+- `make verify-inputs` checks the media inventory, SHA-256 values, resource
+  IDs, referenced paths, audio master and runtime provenance, and agreement
+  between the declared Ogg catalog and the native resources. This is the
+  hosted CI job. It does not claim that a private compiler was run there.
+- `make test` runs both MNCS suites. Inspect tests.log and desktop-tests.log
+  in the build directory for the individual selected cases. The rules
+  suite checks all 690 state/event/reveal combinations from the original
+  transition corpus.
+- `make native-check` runs the compiled game through SDL. Classic covers
+  scoring, reload, pause, timeout and restart. Modes exercises every preset.
+  Guided checks a hidden shot, a paused encounter, a flush and a repeat shot.
+  Guide visits all sixteen species and checks labels and atlas IDs. Keyboard
+  moves the reticle diagonally, releases both keys and fires with Space.
+  Settings and restored share a fresh scratch profile in separate processes
+  and compare both state traces and final pixels.
+- `make native-package` verifies inputs and replays before creating a fresh
+  Linux archive. Extract it outside the checkout and launch the executable
+  from another directory to check resource discovery.
 
-Browser coverage includes startup, first-run navigation, hunt start, mouse fire, keyboard aim/fire, reload, pause/resume, round completion/results, settings persistence, save export/import validation, phone portrait, phone landscape, desktop, TV viewport, manifest discovery, service-worker registration, and offline restart where supported.
-
-Visual checks capture stable seeded scenes at representative viewports. Tests fail on uncaught errors, missing textures, rejected audio promises, invalid buttons, horizontal overflow, or inaccessible focus traps. Performance sampling records frame time and active/pool counts during a dense storm round; budgets should be documented with measured target hardware rather than assumed.
-
+The headless checks do not establish physical audio quality, pointer feel,
+frame pacing or complete parity with the earlier game. Inspect art at
+1280 by 720 and test real audio and controls on the target system.
+The reference branch retains the original browser checks and the historical
+transition fixture is preserved in native/transitions.json.

@@ -127,3 +127,157 @@ test wave_draws() -> (result: TestResult) {
     let second: f64 = cover.stagger(1200.0, 1, 0.9999);
     return from_assertion(equals_bool(true, (first == 4570.0) && (second == 1580.0), 18));
 }
+
+// Freeze the original 23 states x 15 events x 2 reveal modes as native
+// assertions. Expected indices are the rows of native/transitions.json.
+fn transition_row(event: birds.Event, reveal: bool,
+    s0: i64, s1: i64, s2: i64, s3: i64, s4: i64,
+    s5: i64, s6: i64, s7: i64, s8: i64, s9: i64,
+    s10: i64, s11: i64, s12: i64, s13: i64, s14: i64,
+    s15: i64, s16: i64, s17: i64, s18: i64, s19: i64,
+    s20: i64, s21: i64, s22: i64) -> (result: bool) {
+    if birds.index(birds.advance(birds.State.Concealed,event,reveal)) != s0 { return false; }
+    if birds.index(birds.advance(birds.State.Resting,event,reveal)) != s1 { return false; }
+    if birds.index(birds.advance(birds.State.Foraging,event,reveal)) != s2 { return false; }
+    if birds.index(birds.advance(birds.State.Walking,event,reveal)) != s3 { return false; }
+    if birds.index(birds.advance(birds.State.Swimming,event,reveal)) != s4 { return false; }
+    if birds.index(birds.advance(birds.State.Diving,event,reveal)) != s5 { return false; }
+    if birds.index(birds.advance(birds.State.Perched,event,reveal)) != s6 { return false; }
+    if birds.index(birds.advance(birds.State.Alert,event,reveal)) != s7 { return false; }
+    if birds.index(birds.advance(birds.State.Revealing,event,reveal)) != s8 { return false; }
+    if birds.index(birds.advance(birds.State.StandingBonus,event,reveal)) != s9 { return false; }
+    if birds.index(birds.advance(birds.State.PreTakeoff,event,reveal)) != s10 { return false; }
+    if birds.index(birds.advance(birds.State.Takeoff,event,reveal)) != s11 { return false; }
+    if birds.index(birds.advance(birds.State.Flying,event,reveal)) != s12 { return false; }
+    if birds.index(birds.advance(birds.State.Distant,event,reveal)) != s13 { return false; }
+    if birds.index(birds.advance(birds.State.Banking,event,reveal)) != s14 { return false; }
+    if birds.index(birds.advance(birds.State.Climbing,event,reveal)) != s15 { return false; }
+    if birds.index(birds.advance(birds.State.Descending,event,reveal)) != s16 { return false; }
+    if birds.index(birds.advance(birds.State.Landing,event,reveal)) != s17 { return false; }
+    if birds.index(birds.advance(birds.State.Settled,event,reveal)) != s18 { return false; }
+    if birds.index(birds.advance(birds.State.Returning,event,reveal)) != s19 { return false; }
+    if birds.index(birds.advance(birds.State.Hit,event,reveal)) != s20 { return false; }
+    if birds.index(birds.advance(birds.State.Falling,event,reveal)) != s21 { return false; }
+    if birds.index(birds.advance(birds.State.Escaped,event,reveal)) != s22 { return false; }
+    return true;
+}
+
+test transition_idle_shift() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Idle,false,
+        0,2,3,1,5,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Idle,true,
+        0,2,3,1,5,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,500));
+}
+
+test transition_disturbed() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Disturbed,false,
+        7,7,7,7,7,7,7,7,8,9,10,11,12,13,14,15,16,17,7,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Disturbed,true,
+        8,7,7,7,7,7,7,7,8,9,10,11,12,13,14,15,16,17,7,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,501));
+}
+
+test transition_reveal_complete() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.RevealDone,false,
+        0,1,2,3,4,5,6,7,9,9,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.RevealDone,true,
+        0,1,2,3,4,5,6,7,9,9,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,502));
+}
+
+test transition_alert_complete() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.AlertDone,false,
+        0,1,2,3,4,5,6,10,8,10,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.AlertDone,true,
+        0,1,2,3,4,5,6,10,8,10,10,11,12,13,14,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,503));
+}
+
+test transition_anticipation_complete() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Ready,false,
+        0,1,2,3,4,5,6,7,8,9,11,11,12,13,14,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Ready,true,
+        0,1,2,3,4,5,6,7,8,9,11,11,12,13,14,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,504));
+}
+
+test transition_takeoff_complete() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Launched,false,
+        0,1,2,3,4,5,6,7,8,9,10,12,12,13,14,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Launched,true,
+        0,1,2,3,4,5,6,7,8,9,10,12,12,13,14,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,505));
+}
+
+test transition_bank() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Bank,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,14,13,14,14,14,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Bank,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,14,13,14,14,14,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,506));
+}
+
+test transition_climb() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Climb,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,15,13,15,15,16,17,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Climb,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,15,13,15,15,16,17,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,507));
+}
+
+test transition_descend() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Descend,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,16,13,16,16,16,17,18,16,20,21,22);
+    let row1: bool = transition_row(birds.Event.Descend,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,16,13,16,16,16,17,18,16,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,508));
+}
+
+test transition_land() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Land,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,17,13,17,15,17,17,18,17,20,21,22);
+    let row1: bool = transition_row(birds.Event.Land,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,17,13,17,15,17,17,18,17,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,509));
+}
+
+test transition_settle() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Settle,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,18,19,20,21,22);
+    let row1: bool = transition_row(birds.Event.Settle,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,18,19,20,21,22);
+    return from_assertion(equals_bool(true,row0 && row1,510));
+}
+
+test transition_return() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.ReturnFlight,false,
+        0,1,2,3,4,5,6,7,8,9,10,11,19,13,14,15,16,17,18,19,20,21,19);
+    let row1: bool = transition_row(birds.Event.ReturnFlight,true,
+        0,1,2,3,4,5,6,7,8,9,10,11,19,13,14,15,16,17,18,19,20,21,19);
+    return from_assertion(equals_bool(true,row0 && row1,511));
+}
+
+test transition_hit() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Strike,false,
+        0,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20);
+    let row1: bool = transition_row(birds.Event.Strike,true,
+        0,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20);
+    return from_assertion(equals_bool(true,row0 && row1,512));
+}
+
+test transition_fall_complete() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.FallDone,false,
+        22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22);
+    let row1: bool = transition_row(birds.Event.FallDone,true,
+        22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22);
+    return from_assertion(equals_bool(true,row0 && row1,513));
+}
+
+test transition_escape() -> (result: TestResult) {
+    let row0: bool = transition_row(birds.Event.Escape,false,
+        22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22);
+    let row1: bool = transition_row(birds.Event.Escape,true,
+        22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22);
+    return from_assertion(equals_bool(true,row0 && row1,514));
+}

@@ -1,11 +1,4 @@
-node_modules/
-dist/
-coverage/
-playwright-report/
-test-results/
-.vite/
+/build/
 *.log
-*.tsbuildinfo
 .env*
 !.env.example
-/build/

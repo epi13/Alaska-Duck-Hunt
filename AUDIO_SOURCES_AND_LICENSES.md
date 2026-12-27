@@ -10,7 +10,7 @@ The generated audio is an original project asset and may be redistributed under 
 
 ## Provenance
 
-- Generator: `scripts/generate-audio-assets.ts`
+- Original generator at commit 1300973 in the reference branch, `scripts/generate-audio-assets.ts`
 - Original masters: `assets/generated/audio/masters/*.wav`
 - Processed runtime files: `public/assets/audio/*.ogg`
 - Machine-readable checksums and per-file provenance: `assets/generated/audio/manifest.json`
@@ -32,4 +32,4 @@ The generated audio is an original project asset and may be redistributed under 
 
 ## Verification rule
 
-`npm run validate:assets` rejects an incomplete catalog, a missing master or processed file, a checksum mismatch, an undeclared audio file, an external-recording flag, or a PWA configuration that does not precache Ogg assets.
+Run `make verify-inputs` to check media hashes, audio provenance and agreement between the runtime catalog and the original manifest.

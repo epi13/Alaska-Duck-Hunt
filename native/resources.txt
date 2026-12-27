@@ -8,7 +8,7 @@
 23 COPPER RIVER
 24 Start hunt
 25 Eight valid hits   /   60 seconds
-26 Click to fire      R   Reload      Esc   Pause
+26 Space   Fire     WASD   Aim     R   Reload     Esc   Pause
 27 SCORE
 28 HITS
 29 SHELLS
@@ -257,3 +257,269 @@
 463 Reduced motion   On
 464 Esc   /   Back to title
 465 Settings   [S]
+470 Field guide   [G]
+471 FIELD GUIDE
+472 Previous
+473 Next
+474 Esc   /   Back
+475 PROTECTED   /   DO NOT SHOOT
+476 Identify before firing
+477 Fictional arcade game. For real hunting, always check current ADF&G and federal regulations.
+478 Start
+479 Feeding
+480 Flush
+481 Flight
+482 Grouping
+483 Behavior
+484 Range
+485 Similar
+486 Lookalikes
+487 Status
+488 Source
+500 Anas platyrhynchos
+501 DABBLING DUCK
+502 Broad bill; blue speculum bordered in
+503 white. Drakes have green heads; hens
+504 mottled brown.
+505 Water or marsh edge
+506 Dabbles, tips up, preens, and waddles ashore
+507 Brief head-up scan then a rapid spring
+508 Strong direct flight with moderate turns
+509 Singles, pairs, and small mixed flocks
+510 No prolonged water runway
+511 Most of Alaska
+512 Northern Pintail
+513 Hawaiian Duck outside Alaska
+514 Migratory game bird; rules change annually.
+515 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+516 Anas acuta
+517 DABBLING DUCK
+518 Long neck and pointed tail; drake
+519 chocolate head, hen warm mottled brown.
+521 Shallow water, tundra pond, or mudflat
+522 Graceful swimming and surface feeding
+523 Sudden spring into an elegant climbing turn
+524 Fast, high, graceful wheeling
+525 Singles, pairs, and small flocks
+526 Long neck and pointed tail remain readable
+527 Statewide migrant and breeder
+528 Mallard
+529 Long-tailed Duck at distance
+530 Migratory game bird; identification matters.
+531 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+532 Mareca americana
+533 DABBLING DUCK
+534 Compact duck; drake white crown and
+535 green eye stripe, hen gray-brown.
+537 Water, shore, or wet grass
+538 Walks and grazes on land; dabbles and dips its head
+539 Immediate energetic eruption
+540 Rapid irregular course changes
+541 Small groups, often mixed with other dabblers
+542 Spends unusually meaningful time grazing ashore
+543 Widespread migrant
+544 Eurasian Wigeon
+545 Protected or restricted local species
+546 Migratory game bird.
+547 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+548 Anas crecca
+549 DABBLING DUCK
+550 Tiny duck; green speculum, drake
+551 chestnut head with green patch.
+553 Shallow pond, mudflat, or dense marsh edge
+554 Quick paddling, dabbling, and mud probing
+555 Instant launch directly from water
+556 Very fast tight zigzags and abrupt banks
+557 Tightly spaced small flocks
+558 Smallest and most agile target silhouette
+559 Widespread
+560 Blue-winged Teal
+561 Small shorebirds
+562 Migratory game bird.
+563 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+564 Aythya marila
+565 DIVING DUCK
+566 Rounded head; broad white wing stripe;
+567 drake pale gray back.
+569 Open water or a large tundra lake
+570 Rafts tightly and dives frequently
+571 Heavy water patter before lift
+572 Low, fast, and direct
+573 Tight rafts and compact flight groups
+574 May synchronize dives
+575 Coastal and statewide migrant
+576 Lesser Scaup
+577 Tufted Duck
+578 Migratory game bird; scaup rules may differ.
+579 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+580 Somateria mollissima
+581 SEA DUCK
+582 Large heavy sea duck; wedge bill, drake
+583 black and white.
+585 Marine water, rocky coast, or gravel spit
+586 Heavy floating posture with repeated dives
+587 Long powerful water run and gradual lift
+588 Powerful low coastal flight
+589 Loose rafts and lines
+590 Heaviest duck takeoff in the roster
+591 Coastal Alaska
+592 King Eider
+593 Spectacled Eider, Steller’s Eider
+594 Some eiders are protected; expert identification essential.
+595 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+596 Histrionicus histrionicus
+597 SEA DUCK
+598 Small compact sea duck; drake slate
+599 blue with white facial marks.
+601 Fast water, cobble beach, or coastal boulder
+602 Dives, nods, and rushes low across rough water
+603 Quick compact low launch
+604 Rapid shoreline-following flight
+605 Pairs and small food-rich groups
+606 Much lighter launch than an eider
+607 Coasts and mountain streams
+608 Long-tailed Duck
+609 Steller’s Eider
+610 Game bird in some contexts; local restrictions may apply.
+611 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+612 Bucephala clangula
+613 DIVING DUCK
+614 Compact diver; steep forehead, golden
+615 eye, drake white cheek spot, hen
+616 chocolate head.
+617 Lake, river, or coastal winter water
+618 Active paddling and frequent synchronized dives
+619 Short three-to-six-foot water patter
+620 Very fast direct flight
+621 Small to medium flocks
+622 Distinctive whistling-wing cadence
+623 Breeds across interior Alaska and migrates through coastal waters
+624 Barrow’s Goldeneye
+625 Bufflehead at distance
+787 and local restrictions control.
+626 Migratory game bird in applicable frameworks; current rules
+627 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+628 Anser albifrons
+629 GOOSE
+630 Orange legs, white forehead, dark belly
+631 bars in adults.
+633 Tundra wetland, mudflat, shore, or field
+634 Grazes and tips in shallow water while sentries watch
+635 Sentry alarm spreads before a staggered run
+636 Strong lines and V formations
+637 Family groups and social flocks
+638 Can circle and make a falling-leaf landing
+639 Western and northern Alaska
+640 Cackling Goose
+641 Emperor Goose in poor light
+642 Migratory game bird; regional rules vary.
+643 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+644 Branta canadensis
+645 GOOSE
+646 Large brown goose; long black neck and
+647 head with a bold white chinstrap.
+649 Wetland edge, grass, marsh, or open water
+650 Grazes, dabbles, walks deliberately, and posts sentries
+651 Heavy staggered run with powerful beats
+652 Steady V formations and broad turns
+653 Families and flocks
+654 Threat posture uses an extended neck
+655 Breeding and migrant populations occur across Alaska
+656 Cackling Goose
+657 Dusky Canada Goose populations where restrictions apply
+789 population-specific restrictions may apply.
+658 Migratory game bird in applicable frameworks; permits and
+659 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+660 Anser caerulescens
+661 GOOSE
+662 White adult with black primaries and
+663 pink bill; blue morph has a dark body
+664 and white head.
+665 Tundra wetland, delta, marsh, or staging flat
+666 Dense grazing groups dig for roots and tubers
+667 Disturbance spreads in launch waves
+668 Steady wingbeats in wavering lines
+669 Family groups inside large flocks
+670 White and blue morphs remain visible
+671 Primarily a migrant through western and coastal Alaska
+672 Ross’s Goose
+673 Emperor Goose
+790 regional rules control.
+674 Migratory game bird in applicable frameworks; current
+675 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+676 Branta bernicla
+677 GOOSE
+678 Small dark goose with short bill and
+679 white neck patch.
+681 Lagoon, saltmarsh, mudflat, or shallow marine water
+682 Grazes eelgrass and tips in shallow water
+683 Skittish compression followed by a rapid low launch
+684 Low swarm-like coastal movement
+685 Tight social groups
+686 Less orderly than Canada Goose formations
+687 Arctic and western coasts
+688 Cackling Goose
+689 Aleutian Cackling Goose populations
+690 Migratory game bird; location rules vary.
+691 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+692 Antigone canadensis
+693 CRANE
+694 Very large gray bird, long legs
+695 trailing, red crown in adults.
+697 Tall wet meadow, marsh edge, or river flat
+698 Walks slowly and probes with its bill
+699 Raises its neck, stands briefly, then runs into broad wingbeats
+700 Slow deep beats with long glides
+701 Singles, pairs, and family lines
+702 Fully upright ground state carries a 2× bonus
+703 Breeds widely
+704 Herons
+705 Whooping Crane
+792 cranes.
+706 Game bird under specific rules; never confuse with protected
+707 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+708 Canachites canadensis
+709 UPLAND
+710 Chunky forest grouse; dark male with
+711 red eye comb.
+713 Forest floor, dirt path, or low branch
+714 Walks quietly, pecks, pauses, and feeds on needles
+715 Freezes, crouches, then explodes into a short climb
+716 Rapid flutter followed by a short glide
+717 Usually single; occasional small autumn groups
+718 Often lands nearby and may return after danger fades
+719 Interior and Southcentral
+720 Ruffed Grouse
+721 Dusky Grouse where rules differ
+722 Resident small game; state rules vary.
+723 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+724 Lagopus lagopus
+725 UPLAND
+726 State bird; white wings, seasonal brown
+727 or white body, black tail.
+729 Willow scrub, tundra ground, snow, or low shrub edge
+730 Walks slowly and deliberately while pecking buds and berries
+731 Low explosive burst from camouflage
+732 Brief low flap-and-glide path
+733 Singles, families, and small seasonal groups
+734 Usually settles behind nearby willow, rock, or snow cover
+735 Statewide
+736 Rock Ptarmigan
+737 White-tailed Ptarmigan
+738 Resident small game; rules vary by unit.
+739 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md
+740 Somateria fischeri
+741 PROTECTED LOOKALIKE
+742 Large pale eye patches form spectacles;
+743 heavy sea-duck profile.
+745 Marshy tundra pond, sedge island, or coastal water
+746 Dabbles in shallow breeding water and dives in marine groups
+747 Eider-like water run with tighter group signaling
+748 Strong low marine group flight
+749 Close groups and seasonal marine flocks
+750 Protected identification bird; never awards target points
+751 Western and northern coasts
+752 Common Eider
+753 Consult current guide
+754 Protected: never a game target in this game.
+755 ADF&G and USFWS  /  2026-07-20  /  regulatory-sources.md

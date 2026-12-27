@@ -1,5 +1,7 @@
 # Regional Habitat Art and Semantic Maps
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 Verified: 2026-07-21
 
 The runtime now treats habitat as two connected data sets:

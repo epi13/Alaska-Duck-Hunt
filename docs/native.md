@@ -4,7 +4,7 @@ On Linux x86-64, unpack the archive and run ./alaska inside the extracted
 directory. It uses SDL3, SDL3_image, SDL3_ttf, libsndfile and Adwaita Sans.
 Set MNCS_FONT to a TrueType font path to use another installed font.
 
-Press Enter or click Start hunt. Aim with the pointer and click to shoot.
+Press Enter or click Start hunt. Aim with the pointer, WASD or the arrow keys. Click or press Space to fire.
 R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
@@ -15,11 +15,15 @@ column. Enter starts the round. Daily uses the UTC date at startup.
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
+Press G on the title screen for the field guide. Use the left and right
+arrow keys or the Previous and Next buttons to browse all 16 species.
+Escape returns to the title. Regulatory source notes travel with the game.
+
 Press S on the title screen to open Audio & Motion. Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
 while silencing the channel. M during a hunt toggles master mute. Reduced
 ambience scales that channel to 45%. Reduced motion hides the title bird
-and stops weather drift and foreground sway. Escape returns to the title.
+and stops weather drift, husky stride animation and foreground sway. Escape returns to the title.
 These preferences share the campaign checkpoint. Existing campaign-only
 checkpoints use the original mixer defaults.
 
@@ -49,7 +53,8 @@ make native-package
 
 Override SDK to point to a prefix containing include/SDL3 and the other
 headers. Replay rows contain delta in milliseconds, logical x and y, mouse
-button and SDL scancode. The expected trace gives the frame, screen, score,
+button and SDL scancode. Optional held-key and pointer-moved fields let
+keyboard replays leave an idle pointer in place. The expected trace gives the frame, screen, score,
 shells, hits, elapsed time, first bird x and y, reloads and live arena bytes.
 
 

@@ -4,12 +4,29 @@ MNCS ?= mncs-gen10
 ENGINE ?= ../mncs-engine/language/mncs
 STDLIB ?= ../mncs-stdlib/library
 SURFACE ?= ../mncs-platform/providers/sdl3
-BUILD := build/native
+TESTLIB ?= ../mncs-test/native
+BUILD ?= build/native
 PROGRAM := $(BUILD)/modules
 SDK ?= /usr
 SDL_LIBS ?= -l:libSDL3.so.0 -l:libSDL3_image.so.0 -l:libSDL3_ttf.so.0 -l:libsndfile.so.1
 MODULES := $(wildcard mncs/hunt/*.mncs mncs/desktop/*.mncs) $(ENGINE)/engine/platform/surface.mncs $(ENGINE)/engine/math/picking.mncs $(ENGINE)/engine/simulation/motion.mncs $(STDLIB)/core/random.mncs
-.PHONY: native play
+.PHONY: native play check verify-inputs test
+check: verify-inputs test native-check
+verify-inputs:
+	@sha256sum --quiet -c native/assets.sha256
+	@find assets public -type f -print | LC_ALL=C sort | diff -u <(cut -c67- native/assets.sha256 | LC_ALL=C sort) -
+	@awk 'NR == 1 {next} $$1 !~ /^[0-9]+$$/ || $$1 < 1 || $$1 >= 2048 || ids[$$1]++ || NF < 2 {print "invalid resource", NR; bad=1} END {exit bad}' native/resources.txt
+	@awk '$$2 ~ /^public\// {print $$2}' native/resources.txt | while read -r path; do test -s "$$path" || { echo "Missing $$path"; exit 1; }; done
+	@jq -e '(.assets | length == 42) and all(.assets[]; .originalProceduralSynthesis and (.externalRecordingUsed == false))' assets/generated/audio/manifest.json >/dev/null
+	@jq -r '.assets[] | (.masterSha256+"  "+.masterPath), (.processedSha256+"  "+.processedPath)' assets/generated/audio/manifest.json | sha256sum --quiet -c -
+	@diff -u <(jq -r '.assets[].processedPath' assets/generated/audio/manifest.json | LC_ALL=C sort) <(awk '$$2 ~ /^public\/assets\/audio\// {print $$2}' native/resources.txt | LC_ALL=C sort)
+	@echo "Verified source media, regional resources and audio provenance"
+test:
+	@mkdir -p $(BUILD)
+	@set -e; for suite in tests desktop-tests; do \
+		$(MNCS) test mncs/$$suite.mncs --library mncs --library $(ENGINE) --library $(STDLIB) --library $(TESTLIB) --format text >$(BUILD)/$$suite.log; \
+		grep -Fx 'native mncs-test: PASS' $(BUILD)/$$suite.log || { head -c 1500 $(BUILD)/$$suite.log; exit 1; }; \
+	done
 native: $(BUILD)/alaska
 play: native
 	$(BUILD)/alaska native/resources.txt
@@ -39,6 +56,10 @@ native-check: native
 	diff -u native/modes.expected $(BUILD)/modes.trace
 	$(BUILD)/alaska native/resources.txt native/guided.events $(BUILD)/guided.bmp >$(BUILD)/guided.trace
 	diff -u native/guided.expected $(BUILD)/guided.trace
+	$(BUILD)/alaska native/resources.txt native/guide.events $(BUILD)/guide.bmp >$(BUILD)/guide.trace
+	diff -u native/guide.expected $(BUILD)/guide.trace
+	$(BUILD)/alaska native/resources.txt native/keyboard.events $(BUILD)/keyboard.bmp >$(BUILD)/keyboard.trace
+	diff -u native/keyboard.expected $(BUILD)/keyboard.trace
 
 	@set -e; scratch=$$(mktemp -d $(BUILD)/profile.XXXXXXXX); \
 	for name in settings restored; do \
@@ -48,9 +69,11 @@ native-check: native
 	cmp $(BUILD)/settings.bmp $(BUILD)/restored.bmp
 
 .PHONY: native-package
-native-package: native-check
-	mkdir -p $(BUILD)/Alaska-Duck-Hunt
-	cp $(BUILD)/alaska LICENSE AUDIO_SOURCES_AND_LICENSES.md $(BUILD)/Alaska-Duck-Hunt/
-	cp native/resources.txt $(BUILD)/Alaska-Duck-Hunt/
-	awk '$$2 ~ /^public\// {print $$2}' native/resources.txt | xargs cp --parents -t $(BUILD)/Alaska-Duck-Hunt/
-	tar -C $(BUILD) -czf $(BUILD)/Alaska-Duck-Hunt-linux-x86_64.tar.gz Alaska-Duck-Hunt
+native-package: verify-inputs native-check
+	@set -e; stage=$$(mktemp -d $(BUILD)/stage.XXXXXXXX); \
+	dir="$$stage/Alaska-Duck-Hunt"; mkdir "$$dir"; \
+	cp $(BUILD)/alaska LICENSE AUDIO_SOURCES_AND_LICENSES.md native/resources.txt "$$dir/"; \
+	cp docs/native.md "$$dir/README.md"; \
+	cp docs/regulatory-sources.md "$$dir/"; \
+	awk '$$2 ~ /^public\// {print $$2}' native/resources.txt | xargs cp --parents -t "$$dir/"; \
+	tar -C "$$stage" -czf $(BUILD)/Alaska-Duck-Hunt-linux-x86_64.tar.gz Alaska-Duck-Hunt

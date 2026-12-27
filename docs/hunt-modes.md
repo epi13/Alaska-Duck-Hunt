@@ -1,5 +1,7 @@
 # Hunt Mode System
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 Every playable hunt is described by the serializable `RoundConfig` in
 `src/core/modes/round-config.ts`. Mode defaults and content-aware configuration
 live in `src/data/mode-configs.ts`. Phaser receives a completed configuration and

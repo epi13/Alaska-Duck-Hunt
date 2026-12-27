@@ -56,9 +56,9 @@ fn advance(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64) 
         due: select(code == 2,due,e.due),
         partner: select(code == 2,cover.stagger(now,1,flock.draw(stream,3)),e.partner) };
 }
-fn husky(e: Encounter, area: i32, now: f64, guided: bool) -> (result: ui.Paint) {
+fn husky(e: Encounter, area: i32, now: f64, guided: bool, still: bool) -> (result: ui.Paint) {
     let p: map.Point = map.path(area,e.step.progress);
-    let stride: i32 = ((now / 160.0) as i32) % 2;
+    let stride: i32 = select(still,0,((now / 160.0) as i32) % 2);
     let frame: i32 = match e.step.pose {
         Idle => 0, Sniff => 1, Walk => 2 +| stride, Trot => 4 +| stride,
         Cautious => 8, Alert => 9, Look => 10, Watch => 14, React => 13,

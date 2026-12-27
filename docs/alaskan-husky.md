@@ -1,5 +1,7 @@
 # Alaskan Husky character pipeline
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 The field companion is an original working Alaskan Husky, not a standardized show-breed depiction. The art brief uses official Denali working-dog descriptions: a sturdy freight-capable body, long legs, strong shoulders, large compact paws, dense coat, naturally carried bushy tail, and intentionally varied working-dog character. The research files, source URLs, credits, and usage terms are recorded in `assets/references/Alaskan_Husky_Working_Dog`; the complete generation prompt and processing record live in `assets/generated/characters/alaska-husky`.
 
 ## Production format

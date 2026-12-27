@@ -342,3 +342,26 @@ Last updated: 2026-12-26
 - Four surface tests and eleven desktop tests passed. Five SDL replays
   matched from the extracted package, including two processes sharing a
   temporary save and producing identical settings images with dummy drivers.
+
+## Native cutover, guide and held input (2026-12-26)
+
+- Preserved the unchanged web implementation, generators and historical
+  tests in a separate mncs-port worktree at 1300973. Removed the web
+  sources, package manifests, generated browser binding and Pages workflow
+  from native-mncs. The hosted workflow verifies inputs. Full build and
+  replay require the private sibling dependencies in docs/mncs.md.
+- The native field guide presents all sixteen species, original behavior
+  notes, identification details, protection warning and source dates. G
+  opens the guide. Held WASD and arrow keys now drive the original aim
+  kernel and an idle pointer no longer resets keyboard aim.
+- make check and native-package passed. The 33 rules tests include all 690
+  transition cases. Thirteen desktop tests passed. Seven replays matched
+  from a freshly extracted ELF archive. The package launched from another
+  directory using dummy SDL drivers. Verified 492 source and runtime media
+  files and compared all 42 packaged audio clips to their originals.
+- Reference-only npm run check passed 163 tests and built the web bundle.
+  npm run test:e2e passed 57, with the production-only PWA test skipped.
+  These results do not prove native gameplay parity.
+- The current platform dependency is 64f4bb2. Bird lifecycles, shot
+  occlusion, history, controls, audio fidelity and removal of the C
+  provider remain incomplete. No publication or deployment was performed.

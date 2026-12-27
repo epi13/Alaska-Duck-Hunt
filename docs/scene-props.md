@@ -1,5 +1,7 @@
 # Scene-map prop placement
 
+> Reference design from commit 1300973. Paths and browser commands here refer to that checkout. See the [native build guide](mncs.md) for current code and tests.
+
 `src/data/scene-props.ts` is the authoritative environmental-prop layout for all twelve locations. It replaces the shared coordinate arrays formerly stored in `SceneArt`. Every placement is stable authored data tied to one region from `src/data/scene-maps.ts`; props are never randomly relocated on load.
 
 Pure types, validation, occlusion geometry, and actor-depth resolution live in `src/core/scenes/scene-props.ts`. `src/game/systems/ScenePropSystem.ts` is the Phaser presentation adapter. `HuntScene` creates the background, scene-map adapter, and prop system, but does not own prop placement or depth rules.
