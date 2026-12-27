@@ -116,6 +116,10 @@ Surface birds use feet, belly, branch, waterline or concealed anchors.
 Aim at the body. Hitbox dimensions change with posture and scale.
 In Campaign the dog signals before birds react, prepare and lift off. Birds cannot be
 hit during the first 220 ms of takeoff or while screened by dense cover.
+A notice shows the hit species and points, penalties, empty shells or
+reload status for 700 ms of active play. Penalties display the configured
+amount even when the score reaches zero. Upright cranes earn double base
+points. Resting birds earn 80 percent and banking birds earn 110 percent.
 Scores reflect scale, speed, posture and combo. A struck bird falls after
 180 ms and cannot score again.
 

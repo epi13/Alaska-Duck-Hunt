@@ -1,0 +1,31 @@
+mncs 0.13;
+module desktop.notice;
+use hunt.session as session;
+use engine.platform.surface as ui;
+
+record Message { since: f64, label: i32, species: i32, amount: i64 }
+fn simple(label: i32, now: f64) -> (result: Message) {
+    return Message { since: now, label: label, species: 0 - 1, amount: 0 };
+}
+fn scored(shot: session.Shot, species: i32, upright: bool, now: f64) -> (result: Message) {
+    let label: i32 = match shot.outcome {
+        Target => select(upright,906,905), Miss => 907, Protected => 908, Other => 909,
+    };
+    return Message { since: now, label: label, species: select(label == 907,0 - 1,species), amount: shot.amount };
+}
+fn visible(m: Message, now: f64) -> (result: bool) {
+    return (m.label != 0) && ((now >= m.since) && (now < m.since + 700.0));
+}
+fn paint(m: Message, now: f64, i: i32) -> (result: ui.Paint) {
+    if !visible(m,now) { return ui.skip(); }
+    let ink: i64 = select((m.label >= 907) && (m.label <= 909),4290222591,4289800703);
+    if i == 0 { return ui.fill(838.0,647.0,422.0,54.0,338377215); }
+    if i == 1 { return ui.text(m.label,854.0,select(m.species < 0,661.0,651.0),0.0,19.0,ink); }
+    if i == 2 {
+        if m.species < 0 { return ui.skip(); }
+        return ui.text(130 +| m.species,854.0,676.0,0.0,15.0,4294237439);
+    }
+    if m.label >= 910 { return ui.skip(); }
+    if i == 3 { return ui.text(select(m.label <= 906,838,837),1110.0,659.0,30.0,23.0,ink); }
+    return ui.number(m.amount,1143.0,659.0,96.0,23.0,4294237439);
+}

@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.notice as notice;
 use desktop.results as recap;
 use desktop.controller as pad;
 use desktop.water as water;
@@ -26,6 +27,7 @@ use hunt.rules as rules;
 // One immutable root survives a platform tick. All distances are in logical pixels.
 enum Screen { Title, Hunt, Paused, Results, Quit, Modes, Brief, Settings, Guide, Records, Journal, Targets, Lab, Flyways }
 record App {
+    message: notice.Message,
     levels: mix.Levels,
     records: history.History,
     entry: i32, audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
@@ -33,7 +35,7 @@ record App {
 }
 fn frame(records: history.History, audio: i64, encounter: huntdog.Encounter, choice: opts.Choice, screen: Screen, seed: i64, clock: f64, x: f64, y: f64,
          round: session.Round, group: flight.Group, sound: i32) -> (result: App) {
-    return App { levels: mix.silent(), records: records, entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
+    return App { message: notice.simple(0,0.0), levels: mix.silent(), records: records, entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
                  round: round, group: group, sound: sound };
 }
 // A negative input is not a Unix timestamp. Zero marks an invalid day.
@@ -148,12 +150,17 @@ fn controls(s: App, timer: f64, x: f64, y: f64, click: bool, key: i32) -> (resul
     }
     return frame(s.records,s.audio,s.encounter,c,s.screen,s.seed,timer,x,y,s.round,flight.empty(),0);
 }
+fn notify(s: App, message: notice.Message) -> (result: App) {
+    return App { message: message, levels: s.levels, records: s.records, entry: s.entry, audio: s.audio,
+        encounter: s.encounter, choice: s.choice, screen: s.screen, seed: s.seed, clock: s.clock,
+        x: s.x, y: s.y, round: s.round, group: s.group, sound: s.sound };
+}
 fn fire(s: App) -> (result: App) {
     let t: flight.Actor = flight.pick(s.group,s.choice,s.clock,s.x,s.y);
     let struck: bool = flight.hit(t,s.choice,s.clock,s.x,s.y);
     let p: book.Preset = book.preset(s.choice.mode);
     let base: f64 = book.base(t.species);
-    let value: f64 = session.nearest(core.points(base,select(birds.index(t.state) == 11,1.18,1.0),1.0 - t.scale / 1.2,t.speed / 220.0,s.round.combo as f64)) as f64;
+    let value: f64 = session.nearest(core.points(base,birds.posture(t.species,t.state),1.0 - t.scale / 1.2,t.speed / 220.0,s.round.combo as f64)) as f64;
     let endless: bool = s.choice.mode == 2;
     let shot: session.Shot = session.resolve(s.round,struck,t.species == 15,false,t.valid,value,
         p.multiplier,p.miss,p.protected,p.other,p.mode,s.choice.mode == 1,8.0,endless,endless,3.0);
@@ -162,10 +169,11 @@ fn fire(s: App) -> (result: App) {
     let logged: history.History = select(shot.state.hits > s.round.hits,history.identify(s.records,t.species),s.records);
     if stop { return result(s,logged,shot.state,s.clock,feedback); }
     let screen: Screen = Screen.Hunt;
-    return frame(logged,s.audio,s.encounter,s.choice,screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,flight.strike(s.group,t,s.clock),s.group),feedback);
+    let fired: App = frame(logged,s.audio,s.encounter,s.choice,screen,s.seed,s.clock,s.x,s.y,shot.state,select(struck,flight.strike(s.group,t,s.clock),s.group),feedback);
+    return notify(fired,notice.scored(shot,t.species,(t.species == 12) && (birds.index(t.state) == 9),s.clock));
 }
 fn flyways(s: App, area: i32, x: f64, y: f64) -> (result: App) {
-    return App { levels: s.levels, records: s.records, entry: area, audio: s.audio,
+    return App { message: s.message, levels: s.levels, records: s.records, entry: area, audio: s.audio,
         encounter: s.encounter, choice: s.choice, screen: Screen.Flyways, seed: s.seed,
         clock: 0.0, x: x, y: y, round: s.round, group: flight.empty(),
         sound: select((page(s.screen) != 13) || (s.entry != area),13,0) };
@@ -204,7 +212,7 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
         let a: i32 = event.action;
         let px: f64 = select(a == 6,0.5,select(a == 3,event.x,s.x));
         let py: f64 = select(a == 6,0.5,select(a == 3,event.y,s.y));
-        return App { levels: s.levels, records: s.records, entry: select(a == 0,s.entry,a), audio: s.audio,
+        return App { message: s.message, levels: s.levels, records: s.records, entry: select(a == 0,s.entry,a), audio: s.audio,
             encounter: s.encounter, choice: s.choice, screen: s.screen, seed: s.seed,
             clock: select(a == 0,timer,0.0), x: px, y: py, round: s.round, group: s.group,
             sound: select((a != 0) && (a != 3),13,0) };
@@ -224,7 +232,7 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
     if p == 8 {
         if back || (click && ui.inside(x,y,490.0,588.0,300.0,54.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let entry: i32 = guide.turn(s.entry,x,y,click,key);
-        return App { levels: mix.silent(), records: s.records, entry: entry, audio: s.audio, encounter: s.encounter, choice: s.choice, screen: s.screen,
+        return App { message: s.message, levels: mix.silent(), records: s.records, entry: entry, audio: s.audio, encounter: s.encounter, choice: s.choice, screen: s.screen,
             seed: s.seed, clock: timer, x: x, y: y, round: s.round, group: flight.empty(), sound: select(entry != s.entry,13,0) };
     }
     if (p == 0) && ((key == 10) || (click && ui.inside(x,y,40.0,30.0,200.0,52.0))) {
@@ -546,17 +554,18 @@ fn scene(s: App, layer: i32) -> (result: ui.Paint) {
     }
     if (i == 28) && (s.round.ammo == 0) { return ui.text(42,0.0,630.0,1280.0,27.0,4289800703); }
     if i < 32 { return ui.skip(); }
+    if i < 37 { return notice.paint(s.message,s.clock,i -| 32); }
     let labels: i32 = select(opts.enabled(s.choice,2),4,0);
-    if i < (32 +| labels) {
+    if i < (37 +| labels) {
         let a: flight.Actor = flight.identify(s.group,s.choice,s.clock,s.x,s.y);
         if flight.vacant(a) == 1 { return ui.skip(); }
         let ink: i64 = select(a.valid,4289800703,4290222591);
-        if i == 32 { return ui.fill(428.0,102.0,424.0,36.0,338377210); }
-        if i == 33 { return ui.text(130 +| a.species,428.0,109.0,264.0,17.0,4294237439); }
-        if i == 34 { return ui.text(select(a.species == 15,780,select(a.valid,177,823)),692.0,109.0,160.0,17.0,ink); }
+        if i == 37 { return ui.fill(428.0,102.0,424.0,36.0,338377210); }
+        if i == 38 { return ui.text(130 +| a.species,428.0,109.0,264.0,17.0,4294237439); }
+        if i == 39 { return ui.text(select(a.species == 15,780,select(a.valid,177,823)),692.0,109.0,160.0,17.0,ink); }
         return ui.fill(a.x - 8.0,a.y - 34.0,16.0,4.0,ink);
     }
-    let mark: i32 = i -| 32 -| labels;
+    let mark: i32 = i -| 37 -| labels;
     let guide: bool = opts.enabled(s.choice,4);
     if guide && (mark < 2) {
         let scale: f64 = 0.6 + (sight.size(s.records.sight) as f64) * 0.008;
@@ -752,7 +761,7 @@ fn input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32, held: i32, move
 }
 
 fn with_levels(s: App, levels: mix.Levels) -> (result: App) {
-    return App { levels: levels, records: s.records, entry: s.entry, audio: s.audio, encounter: s.encounter,
+    return App { message: s.message, levels: levels, records: s.records, entry: s.entry, audio: s.audio, encounter: s.encounter,
         choice: s.choice, screen: s.screen, seed: s.seed, clock: s.clock, x: s.x, y: s.y,
         round: s.round, group: s.group, sound: s.sound };
 }
@@ -762,14 +771,24 @@ fn window_flags(s: App, key: i32) -> (result: i64) {
     return select(page(s.screen) == 1,1,0) | select(key == 9,2,0);
 }
 fn toggle_master(s: App) -> (result: App) {
-    return App { levels: s.levels, records: s.records, entry: s.entry, audio: s.audio ^ 64, encounter: s.encounter,
+    return App { message: s.message, levels: s.levels, records: s.records, entry: s.entry, audio: s.audio ^ 64, encounter: s.encounter,
         choice: s.choice, screen: s.screen, seed: s.seed, clock: s.clock, x: s.x, y: s.y,
         round: s.round, group: s.group, sound: s.sound };
+}
+fn feedback(old: App, s: App) -> (result: App) {
+    let p: i32 = page(s.screen);
+    let before: i32 = page(old.screen);
+    if ((p != 1) && (p != 2)) || ((before != 1) && (before != 2)) { return s; }
+    if s.message.label != 0 { return s; }
+    if s.sound == 11 { return notify(s,notice.simple(910,s.clock)); }
+    if s.sound == 12 { return notify(s,notice.simple(select(s.round.reserve == 0,912,911),s.clock)); }
+    return notify(s,old.message);
 }
 fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
     let advanced: App = advance(s,dt,x,y,button,key);
     let mute: bool = (key == 16) && (page(s.screen) != 0);
-    let state: App = select(mute,toggle_master(advanced),advanced);
+    let changed: App = select(mute,toggle_master(advanced),advanced);
+    let state: App = feedback(s,changed);
     let p: i32 = page(state.screen);
     if p == 2 { return with_levels(state,s.levels); }
     if (page(s.screen) == 2) && (p == 0) {

@@ -289,3 +289,18 @@ fn landing_x(x: f64, direction: i32, width: f64) -> (result: f64) {
     let right: f64 = select(ahead < (width - 32.0), ahead, width - 32.0);
     return select(right > 32.0, right, 32.0);
 }
+
+// Original scoring profile, sampled before strike changes the bird's pose.
+fn posture(species: i32, state: State) -> (result: f64) {
+    let n: i64 = index(state);
+    if n == 1 { return 0.8; }
+    if (n == 2) || (n == 6) { return 0.85; }
+    if (n == 3) || (n == 4) { return 0.9; }
+    if (species == 12) && (n == 9) { return 2.0; }
+    if (n == 10) || (n == 15) { return 1.08; }
+    if n == 11 { return 1.18; }
+    if n == 13 { return 0.75; }
+    if n == 14 { return 1.1; }
+    if n == 16 { return 1.05; }
+    return 1.0;
+}

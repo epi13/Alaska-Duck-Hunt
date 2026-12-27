@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.notice as notice;
 use desktop.results as recap;
 use desktop.controller as pad;
 use desktop.water as water;
@@ -817,4 +818,34 @@ test custom_memory() -> (result: TestResult) {
     let same: bool = (loaded.pool == 5) && ((loaded.custom == 1) && (loaded.capacity == custom.capacity));
     let safe: bool = (classic.pool == 0) && (loaded.difficulty == custom.difficulty);
     return from_assertion(equals_bool(true,same && safe,433));
+}
+
+test posture_points() -> (result: TestResult) {
+    let crane: bool = (birds.posture(12,birds.State.StandingBonus) == 2.0) && (birds.posture(0,birds.State.StandingBonus) == 1.0);
+    let surface: bool = (birds.posture(1,birds.State.Swimming) == 0.9) && (birds.posture(0,birds.State.Resting) == 0.8);
+    let flight: bool = (birds.posture(4,birds.State.Banking) == 1.1) && (birds.posture(4,birds.State.Distant) == 0.75);
+    return from_assertion(equals_bool(true,crane && (surface && flight),434));
+}
+
+test hunt_notices() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(12345),0.0,600.0,450.0,1,0);
+    let miss: app.App = app.update(hunt,100.0,30.0,30.0,1,0);
+    let held: app.App = app.update(miss,699.0,30.0,30.0,0,0);
+    let end: app.App = app.update(held,1.0,30.0,30.0,0,0);
+    let loaded: app.App = app.update(end,0.0,30.0,30.0,0,21);
+    let penalty: bool = (miss.message.label == 907) && (miss.round.score == 0);
+    let expires: bool = notice.visible(held.message,held.clock) && (!notice.visible(end.message,end.clock));
+    return from_assertion(equals_bool(true,penalty && (expires && (loaded.message.label == 910)),435));
+}
+
+test notice_during_pause() -> (result: TestResult) {
+    let hunt: app.App = app.update(app.start(12345),0.0,640.0,360.0,0,40);
+    let aimed: app.App = app.update(hunt,800.0,700.0,284.0,0,0);
+    let shot: app.App = app.update(aimed,0.0,406.0,530.0,1,0);
+    let paused: app.App = app.update(shot,0.0,406.0,530.0,0,41);
+    let waited: app.App = app.update(paused,1000.0,406.0,530.0,0,0);
+    let resumed: app.App = app.update(waited,0.0,406.0,530.0,0,41);
+    let hit: bool = (shot.message.label == 905) && ((shot.message.species == 0) && (shot.message.amount == 105));
+    let same: bool = (resumed.message.amount == 105) && notice.visible(resumed.message,resumed.clock);
+    return from_assertion(equals_bool(true,hit && same,436));
 }

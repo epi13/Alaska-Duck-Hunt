@@ -872,3 +872,17 @@ Last updated: 2026-12-26
   22 extracted replays, dummy startup and 81 asset comparisons. The edited
   and revisited Custom Hunt frames matched byte for byte. Both keyboard and
   pointer reset matched a fresh launch and the scratch profile stayed empty.
+
+### Shot notices and scoring by posture
+
+- Restored the authored posture factors from the browser scoring profile,
+  including the special upright crane bonus. The renderer uses the actual
+  resolved shot award and species for a 700 ms notice. Misses and reload
+  outcomes have separate labels. Pausing freezes the notice timer.
+- Independently recomputed 12 recorded target awards using observed species,
+  pre-strike pose, distance, speed and combo. The resting mallard earns 105
+  instead of 131, reducing its result including the accuracy bonus from
+  431 to 405. All remaining replay changes are the 40-byte message record.
+- Passed 33 rules and 72 desktop tests, make check, native-package, 22
+  extracted replays, dummy startup and 81 asset comparisons. Inspected
+  the hit notice and matched its local and packaged renders byte for byte.

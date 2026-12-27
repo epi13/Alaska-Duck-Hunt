@@ -656,3 +656,11 @@
 902 C   Campaign
 903 C   All areas
 904 Reset defaults
+905 Clean hit
+906 Upright crane bonus
+907 Miss
+908 Protected
+909 Non-target
+910 Reloaded
+911 Empty   /   Press R
+912 No reloads remaining
