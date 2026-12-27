@@ -10,7 +10,7 @@ BUILD ?= build/native
 PROGRAM := $(BUILD)/modules
 SDK ?= /usr
 SDL_LIBS ?= -l:libSDL3.so.0 -l:libSDL3_image.so.0 -l:libSDL3_ttf.so.0 -l:libsndfile.so.1
-MODULES := $(wildcard mncs/hunt/*.mncs mncs/desktop/*.mncs) $(ENGINE)/engine/platform/surface.mncs $(ENGINE)/engine/math/picking.mncs $(ENGINE)/engine/simulation/motion.mncs $(STDLIB)/core/random.mncs
+MODULES := $(wildcard mncs/hunt/*.mncs mncs/desktop/*.mncs) $(ENGINE)/engine/platform/surface.mncs $(ENGINE)/engine/math/picking.mncs $(ENGINE)/engine/simulation/motion.mncs $(STDLIB)/core/random.mncs $(STDLIB)/std/clock.mncs
 .PHONY: native play check verify-inputs test
 check: verify-inputs test native-check
 verify-inputs:
@@ -33,12 +33,13 @@ native: $(BUILD)/alaska
 play: native
 	$(BUILD)/alaska native/resources.txt
 $(BUILD)/backend.json: $(MODULES) Makefile
-	mkdir -p $(PROGRAM)/{hunt,desktop} $(PROGRAM)/engine/{platform,math,simulation} $(PROGRAM)/mncs/core
+	mkdir -p $(PROGRAM)/{hunt,desktop} $(PROGRAM)/engine/{platform,math,simulation} $(PROGRAM)/mncs/{core,std}
 	cp mncs/hunt/*.mncs $(PROGRAM)/hunt/
 	cp mncs/desktop/*.mncs $(PROGRAM)/desktop/
 	cp $(ENGINE)/engine/platform/surface.mncs $(PROGRAM)/engine/platform/
 	cp $(ENGINE)/engine/math/picking.mncs $(PROGRAM)/engine/math/
 	cp $(ENGINE)/engine/simulation/motion.mncs $(PROGRAM)/engine/simulation/
+	cp $(STDLIB)/std/clock.mncs $(PROGRAM)/mncs/std/
 	cp $(STDLIB)/core/random.mncs $(PROGRAM)/mncs/core/
 	$(MNCS) compile $(PROGRAM)/desktop/app.mncs --target mncs-c11 --emit backend --output-dir $(BUILD) --quiet >$(BUILD)/compile.log
 	jq -e '.status == "PASS"' $@ >/dev/null

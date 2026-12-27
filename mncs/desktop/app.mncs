@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use mncs.std.clock.v1 as calendar;
 use desktop.pool as pool;
 use desktop.encounter as huntdog;
 use desktop.habitats as habitat;
@@ -31,6 +32,14 @@ fn frame(records: history.History, audio: i64, encounter: huntdog.Encounter, cho
          round: session.Round, group: flight.Group, sound: i32) -> (result: App) {
     return App { levels: mix.silent(), records: records, entry: 0, audio: audio, encounter: encounter, choice: choice, screen: screen, seed: seed, clock: clock, x: x, y: y,
                  round: round, group: group, sound: sound };
+}
+// A negative input is not a Unix timestamp. Zero marks an invalid day.
+fn utc_date(seconds: i64) -> (result: i64) {
+    if (seconds < 0) || (seconds >= 253402300800) { return 0; }
+    return calendar.utc_date((seconds as u64) *% 1000) as i64;
+}
+fn valid_date(date: i64) -> (result: bool) {
+    return calendar.valid_date(date as u64);
 }
 fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
     let choice: opts.Choice = opts.select_mode(1,date,(saved & 4095) as i32);

@@ -722,3 +722,18 @@ Last updated: 2026-12-26
   8,560 bytes. Counted bird atlas draws through SDL's dummy driver at
   limits 1, 12, 18 and 30. The packaged Snow Goose stress run reached
   30 in a single frame. The SDL provider still requires C.
+
+### Native UTC calendar
+
+- The SDL provider now supplies Unix seconds. The game uses the MNCS
+  stdlib calendar for UTC conversion and replay date validation. The
+  C11 backend still rejects clock_read with CGC301 and CGC302. The probe
+  and remaining provider dependency are recorded in STDLIB-P-007.
+- Compared the first and last millisecond of all 2,932,897 supported days
+  against the system UTC reference. All matched. All 24 clock corpus
+  cases returned expected results and effects. The research-bytecode
+  report remains UNKNOWN due to unresolved obligations.
+- Passed 60 stdlib integrity tests, 33 game rules and 58 desktop tests,
+  make check, native-package, 17 extracted replays and 81 asset checks.
+  Simulated leap-day midnight through the packaged live SDL loop and
+  verified the Daily briefing date changed. Invalid replay dates failed.

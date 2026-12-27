@@ -676,3 +676,10 @@ test full_flock() -> (result: TestResult) {
     let isolated: bool = (birds.index(struck.j.third.state) == 20) && (birds.index(struck.f.third.state) != 20);
     return from_assertion(equals_bool(true,full && (wrap && (isolated && (picked.slot == 29))),421));
 }
+
+test daily_calendar() -> (result: TestResult) {
+    let midnight: bool = (app.utc_date(951782399) == 20000228) && (app.utc_date(951782400) == 20000229);
+    let century: bool = (!app.valid_date(21000229)) && app.valid_date(24000229);
+    let bounds: bool = (app.utc_date(0 - 1) == 0) && (app.utc_date(253402300800) == 0);
+    return from_assertion(equals_bool(true,midnight && (century && bounds),422));
+}
