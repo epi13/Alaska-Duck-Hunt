@@ -1,0 +1,67 @@
+mncs 0.13;
+module hunt.core;
+use engine.math.picking as pick;
+use hunt.rules as rules;
+use hunt.birds as birds;
+
+use mncs.core.random.v1 as rng;
+use engine.simulation.motion as motion;
+fn mix(state: i64) -> (result: i64) { return rng.mulberry32(state); }
+
+fn hash_step(hash: i64, unit: i64) -> (result: i64) {
+    return ((hash ^ unit) *% 16777619) & 4294967295;
+}
+fn clamp(x: f64, low: f64, high: f64) -> (result: f64) {
+    return select(x < low, low, select(x > high, high, x));
+}
+
+// Preserve binary64 evaluation order through the browser rounding boundary.
+fn points(base: f64, posture: f64, distance: f64, speed: f64, combo: f64) -> (result: f64) {
+    let range: f64 = 0.85 + clamp(distance, 0.0, 1.0) * 0.35;
+    let difficulty: f64 = 0.9 + clamp(speed, 0.5, 1.5) * 0.2;
+    let streak: f64 = 1.0 + clamp(combo * 0.08, 0.0, 1.25);
+    return base * posture * range * difficulty * streak;
+}
+
+fn penalize(score: i64, penalty: i64) -> (result: i64) {
+    return select(score > penalty, score -% penalty, 0);
+}
+
+// Profile codes follow the exhaustive FlightProfile binding in bird-behavior.
+fn horizontal(profile: i64, t: f64, direction: f64, speed: f64, accel: f64) -> (result: f64) {
+    let base: f64 = direction * motion.accelerated(speed, accel, t, 2.5);
+    if profile == 3 { return base * 0.88; }
+    if profile == 4 { return base * 0.84; }
+    if profile == 5 { return base * 0.78; }
+    if profile == 6 { return base * 0.62; }
+    if profile == 7 { return base * cos(t * 0.7); }
+    if profile == 8 { return base * 0.55; }
+    return base;
+}
+
+fn vertical(profile: i64, t: f64, elapsed: f64, phase: f64, offset: f64, rise: f64) -> (result: f64) {
+    let path: f64 = motion.oscillation(t, 1.35, phase, offset);
+    let up: f64 = 0.0 - rise;
+    if profile == 1 { return up * 0.35 + sin(t * 5.8 + phase) * 95.0 + path; }
+    if profile == 2 { return sin(t * 2.1 + phase) * 18.0 + path; }
+    if profile == 3 { return up * 0.18 + path; }
+    if profile == 4 { return up * 0.28 + sin(t + phase) * 12.0 + path; }
+    if profile == 5 { return select(elapsed < 850.0, up, rise * 0.12); }
+    if profile == 6 { return up * 0.22 + sin(t * 0.8 + phase) * 16.0 + path; }
+    if profile == 7 { return sin(t * 1.4 + phase) * 48.0 + path; }
+    if profile == 8 { return select(elapsed < 600.0, up * 0.85, rise * 0.28); }
+    return up * 0.16 + sin(t * 1.6 + phase) * 16.0 + path;
+}
+
+fn launchx(speed: f64, run: f64, progress: f64) -> (result: f64) {
+    return speed * (run + progress * (0.84 - run));
+}
+
+fn launchy(rise: f64, lift: f64, run: f64, progress: f64) -> (result: f64) {
+    return (0.0 - rise) * lift * select(run >= 0.38, progress * 1.8, 1.0 - progress * 0.36);
+}
+
+fn correction(y: f64, height: f64, altitude: f64, formation: f64, rise: f64) -> (result: f64) {
+    let target: f64 = height * (0.84 - altitude * 0.76 + formation);
+    return motion.steering(y, target, 1.2, rise);
+}

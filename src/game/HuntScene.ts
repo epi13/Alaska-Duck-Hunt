@@ -1,3 +1,4 @@
+import { penalize, weapon, percentage, exceeded } from '../core/hunt';
 import Phaser from 'phaser';
 import { evaluateRound, type RoundConfig, type RoundResultStats } from '../core/modes/round-config';
 import { SeededRandom } from '../core/rng';
@@ -235,18 +236,18 @@ export class HuntScene extends Phaser.Scene {
       .setDepth(100);
   }
 
+  private weaponAction(reload: boolean) {
+    const { magazineSize, reloadAllowed } = this.config.ammunition;
+    return weapon(this.paused, this.ended, reload, this.ammo, magazineSize, reloadAllowed, this.reloadsRemaining);
+  }
+
   fire(x: number, y: number) {
-    if (this.paused || this.ended) return;
-    if (this.ammo <= 0) {
+    const action = this.weaponAction(false);
+    if (action === 'ignore') return;
+    if (action !== 'fire') {
       this.events.emit('weapon-empty');
-      this.events.emit(
-        'notice',
-        this.config.ammunition.reloadAllowed && this.reloadsRemaining !== 0
-          ? 'EMPTY — PRESS R'
-          : 'AMMUNITION EXHAUSTED',
-      );
-      if (!this.config.ammunition.reloadAllowed || this.reloadsRemaining === 0)
-        this.finishRound('ammunition');
+      this.events.emit('notice', action === 'empty' ? 'EMPTY — PRESS R' : 'AMMUNITION EXHAUSTED');
+      if (action === 'exhausted') this.finishRound('ammunition');
       return;
     }
     this.ammo -= 1;
@@ -258,7 +259,7 @@ export class HuntScene extends Phaser.Scene {
     if (!bird || !scoredState || !bird.strike()) {
       this.combo = 0;
       this.misses += 1;
-      this.score = Math.max(0, this.score - this.config.scoring.missPenalty);
+      this.score = penalize(this.score, this.config.scoring.missPenalty);
       this.events.emit('score-result', { result: 'miss', x, y, depth: 1, occlusion: 0 });
       this.events.emit('notice', `MISS −${this.config.scoring.missPenalty}`);
       this.emitHud();
@@ -279,7 +280,7 @@ export class HuntScene extends Phaser.Scene {
     if (scoring?.role === 'protected' || role === 'protected') {
       this.combo = 0;
       this.protectedHits += 1;
-      this.score = Math.max(0, this.score - this.config.scoring.protectedPenalty);
+      this.score = penalize(this.score, this.config.scoring.protectedPenalty);
       this.events.emit('score-result', {
         result: 'protected',
         x: bird.x,
@@ -295,7 +296,7 @@ export class HuntScene extends Phaser.Scene {
     } else if (!this.config.targetSpeciesIds.includes(bird.plan.speciesId)) {
       this.combo = 0;
       this.nonTargetHits += 1;
-      this.score = Math.max(0, this.score - this.config.scoring.nonTargetPenalty);
+      this.score = penalize(this.score, this.config.scoring.nonTargetPenalty);
       this.events.emit('score-result', {
         result: 'protected',
         x: bird.x,
@@ -396,13 +397,13 @@ export class HuntScene extends Phaser.Scene {
   }
 
   private reload() {
-    if (this.paused || this.ended) return;
-    if (!this.config.ammunition.reloadAllowed || this.reloadsRemaining === 0) {
+    const action = this.weaponAction(true);
+    if (action === 'ignore') return;
+    if (action === 'denied') {
       this.events.emit('weapon-empty');
       this.events.emit('notice', 'NO RELOADS REMAINING');
       return;
     }
-    if (this.ammo === this.config.ammunition.magazineSize) return;
     if (this.reloadsRemaining !== 'unlimited') this.reloadsRemaining -= 1;
     this.ammo = this.config.ammunition.magazineSize;
     this.events.emit('weapon-reloaded');
@@ -429,8 +430,7 @@ export class HuntScene extends Phaser.Scene {
     if (
       this.config.endless &&
       this.config.passRequirements.maxMistakes !== undefined &&
-      this.misses + this.nonTargetHits + this.protectedHits >=
-        this.config.passRequirements.maxMistakes
+      exceeded(this.misses, this.nonTargetHits, this.protectedHits, this.config.passRequirements.maxMistakes)
     )
       this.finishRound('mistakes');
   }
@@ -438,9 +438,9 @@ export class HuntScene extends Phaser.Scene {
   private finishRound(endReason: 'time' | 'objective' | 'mistakes' | 'ammunition') {
     if (this.ended) return;
     this.ended = true;
-    const accuracy = this.shots ? Math.round((this.hits / this.shots) * 100) : 0;
+    const accuracy = percentage(this.hits, this.shots);
     const identified = this.hits + this.nonTargetHits + this.protectedHits;
-    const identificationAccuracy = identified ? Math.round((this.hits / identified) * 100) : 0;
+    const identificationAccuracy = percentage(this.hits, identified);
     if (endReason === 'objective' && this.config.scoring.timeBonusPerSecond > 0)
       this.score += Math.round(Math.max(0, this.timeLeft) * this.config.scoring.timeBonusPerSecond);
     if (accuracy >= this.config.passRequirements.minAccuracy)

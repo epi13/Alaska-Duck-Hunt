@@ -1,3 +1,4 @@
+import { rating, unmet } from '../hunt';
 import type { PassRequirements, RoundResultStats } from '../modes/round-config';
 
 export const CAMPAIGN_LOCATION_IDS = [
@@ -177,24 +178,6 @@ export function canPlayCampaignLocation(progress: CampaignProgress, locationId: 
   return id !== undefined && recoverCampaignProgress(progress).unlockedLocations.includes(id);
 }
 
-function campaignRating(mission: CampaignMission, stats: RoundResultStats): CampaignRating {
-  const scoreRatio = stats.score / Math.max(1, mission.requirements.minScore);
-  if (
-    scoreRatio >= 1.5 &&
-    stats.accuracy >= Math.max(80, mission.requirements.minAccuracy + 15) &&
-    stats.protectedHits === 0
-  )
-    return 'S';
-  if (
-    scoreRatio >= 1.25 &&
-    stats.accuracy >= mission.requirements.minAccuracy + 10 &&
-    stats.protectedHits === 0
-  )
-    return 'A';
-  if (scoreRatio >= 1 && stats.accuracy >= mission.requirements.minAccuracy) return 'B';
-  return 'C';
-}
-
 export function evaluateCampaignMission(
   missions: readonly CampaignMission[],
   locationId: string,
@@ -202,17 +185,18 @@ export function evaluateCampaignMission(
 ): CampaignMissionEvaluation {
   const mission = campaignMission(missions, locationId);
   const failures: string[] = [];
-  if (stats.score < mission.requirements.minScore)
+  const missing = unmet(mission.requirements, stats);
+  if (missing.score)
     failures.push(`${mission.requirements.minScore.toLocaleString()} score`);
-  if (stats.hits < mission.requirements.minHits)
+  if (missing.hits)
     failures.push(`${mission.requirements.minHits} target hits`);
-  if (stats.accuracy < mission.requirements.minAccuracy)
+  if (missing.accuracy)
     failures.push(`${mission.requirements.minAccuracy}% shot accuracy`);
-  if (stats.identificationAccuracy < mission.requirements.minIdentificationAccuracy)
+  if (missing.identification)
     failures.push(`${mission.requirements.minIdentificationAccuracy}% identification accuracy`);
-  if (stats.protectedHits > mission.requirements.maxProtectedHits)
+  if (missing.protectedHits)
     failures.push('avoid all protected birds');
-  return { passed: failures.length === 0, failures, rating: campaignRating(mission, stats) };
+  return { passed: failures.length === 0, failures, rating: rating(mission.requirements, stats) };
 }
 
 function isBetterResult(candidate: CampaignBestResult, existing?: CampaignBestResult) {

@@ -1,3 +1,4 @@
+import { boundLift, flushPhase } from '../hunt';
 export type HuskyMotionState =
   | 'idle'
   | 'sniff'
@@ -39,16 +40,16 @@ export function huskyPatrolMotion(nowMs: number, phaseOffsetMs: number): HuskyMo
   return patrolPhases[2];
 }
 
+const flushPhases: readonly (HuskyMotionPhase | undefined)[] = [
+  undefined,
+  { state: 'boundCover', speedFactor: 1.25 },
+  { state: 'flushReaction', speedFactor: 0 },
+  { state: 'stopWatch', speedFactor: 0 },
+  { state: 'run', speedFactor: 1.35 },
+];
+
 export function huskyFlushMotion(elapsedMs: number): HuskyMotionPhase | undefined {
-  if (elapsedMs < 0) return undefined;
-  if (elapsedMs < 280) return { state: 'boundCover', speedFactor: 1.25 };
-  if (elapsedMs < 540) return { state: 'flushReaction', speedFactor: 0 };
-  if (elapsedMs < 900) return { state: 'stopWatch', speedFactor: 0 };
-  if (elapsedMs < 1_300) return { state: 'run', speedFactor: 1.35 };
-  return undefined;
+  return flushPhases[flushPhase(elapsedMs)];
 }
 
-export function huskyBoundLift(elapsedMs: number, reducedMotion: boolean): number {
-  if (reducedMotion || elapsedMs < 0 || elapsedMs >= 280) return 0;
-  return Math.sin((elapsedMs / 280) * Math.PI) * 18;
-}
+export const huskyBoundLift = boundLift;

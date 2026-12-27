@@ -1,0 +1,63 @@
+mncs 0.13;
+module hunt.rules;
+
+// Independent flags allow presentation to list every unmet requirement.
+fn failures(score: f64, minimum: f64, hits: f64, required: f64,
+            accuracy: f64, aim: f64, identification: f64, recognition: f64,
+            protected: f64, allowance: f64, misses: f64, other: f64,
+            bounded: bool, mistakes: f64) -> (result: i32) {
+    let a: i32 = select(score < minimum, 1, 0);
+    let b: i32 = select(hits < required, 2, 0);
+    let c: i32 = select(accuracy < aim, 4, 0);
+    let d: i32 = select(identification < recognition, 8, 0);
+    let e: i32 = select(protected > allowance, 16, 0);
+    let f: i32 = select(bounded && exceeded(misses, other, protected, mistakes), 32, 0);
+    return a | b | c | d | e | f;
+}
+
+enum Rating { C, B, A, S }
+
+fn rating(score: f64, minimum: f64, accuracy: f64, aim: f64, protected: f64) -> (result: Rating) {
+    let ratio: f64 = score / select(minimum > 1.0, minimum, 1.0);
+    if protected == 0.0 {
+        if (ratio >= 1.5) && ((accuracy >= 80.0) && (accuracy >= (aim + 15.0))) { return Rating.S; }
+        if (ratio >= 1.25) && (accuracy >= (aim + 10.0)) { return Rating.A; }
+    }
+    return select((ratio >= 1.0) && (accuracy >= aim), Rating.B, Rating.C);
+}
+
+fn flush(elapsed: f64) -> (result: i32) {
+    if elapsed < 0.0 { return 0; }
+    if elapsed < 280.0 { return 1; }
+    if elapsed < 540.0 { return 2; }
+    if elapsed < 900.0 { return 3; }
+    if elapsed < 1300.0 { return 4; }
+    return 0;
+}
+
+fn bound(elapsed: f64, reduced: bool) -> (result: f64) {
+    if reduced || (flush(elapsed) != 1) { return 0.0; }
+    return sin((elapsed / 280.0) * 3.141592653589793) * 18.0;
+}
+
+enum Weapon { Ignore, Fire, Empty, Exhausted, Reload, Denied }
+
+fn weapon(paused: bool, ended: bool, reload: bool, ammo: i32, capacity: i32, enabled: bool, reserve: i32) -> (result: Weapon) {
+    if paused || ended { return Weapon.Ignore; }
+    let available: bool = enabled && (reserve != 0);
+    if reload {
+        if !available { return Weapon.Denied; }
+        return select(ammo == capacity, Weapon.Ignore, Weapon.Reload);
+    }
+    if ammo > 0 { return Weapon.Fire; }
+    return select(available, Weapon.Empty, Weapon.Exhausted);
+}
+
+fn percent(hits: f64, total: f64) -> (result: f64) {
+    if total == 0.0 { return 0.0; }
+    return (hits / total) * 100.0;
+}
+
+fn exceeded(missed: f64, other: f64, protected: f64, maximum: f64) -> (result: bool) {
+    return (missed + other + protected) >= maximum;
+}

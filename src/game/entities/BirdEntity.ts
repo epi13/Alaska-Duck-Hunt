@@ -1,3 +1,4 @@
+import { containsPoint } from '../../core/hunt';
 import Phaser from 'phaser';
 import { cruiseMotion, disturbanceDelay, flockAlarmDelay, isTargetableState, launches, launchVector } from '../../core/birds/bird-behavior';
 import { animationStartFrame, isLoopingBirdAnimation, shouldStartAnimation } from '../../core/birds/bird-animation';
@@ -193,9 +194,7 @@ export class BirdEntity extends Phaser.GameObjects.Sprite {
     const { x: centerX, y: centerY } = this.hitCenter;
     const radiusX = width * Math.abs(this.scaleX) * .5;
     const radiusY = height * Math.abs(this.scaleY) * .5;
-    const dx = (x - centerX) / radiusX;
-    const dy = (y - centerY) / radiusY;
-    return dx * dx + dy * dy <= 1;
+    return containsPoint(x - centerX, y - centerY, radiusX, radiusY);
   }
 
   get hitCenter() {

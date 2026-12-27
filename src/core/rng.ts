@@ -1,3 +1,5 @@
+import { hashStep, mix } from './hunt';
+
 /** A compact deterministic PRNG suitable for reproducible gameplay (not cryptography). */
 export class SeededRandom {
   private state: number;
@@ -9,10 +11,8 @@ export class SeededRandom {
 
   next(): number {
     // Mulberry32: stable across JS engines because all operations are 32-bit.
-    let value = (this.state += 0x6d2b79f5);
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+    this.state += 0x6d2b79f5;
+    return mix(this.state) / 4_294_967_296;
   }
 
   int(min: number, maxInclusive: number): number {
@@ -46,8 +46,7 @@ export class SeededRandom {
 export function hashSeed(value: string): number {
   let hash = 2_166_136_261;
   for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16_777_619);
+    hash = hashStep(hash, value.charCodeAt(index));
   }
   return hash >>> 0;
 }

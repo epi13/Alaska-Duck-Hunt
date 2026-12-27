@@ -1,5 +1,6 @@
+import { targetable, altitudeCorrection, horizontal, vertical, launchx, launchy } from '../hunt';
 import type { BirdPlan, TakeoffStyle } from './bird-plan';
-import type { BirdState } from './bird-state';
+import { BIRD_STATES, type BirdState } from './bird-state';
 
 export interface Disturbance {
   dogX: number;
@@ -17,8 +18,7 @@ export function disturbanceDelay(plan: BirdPlan, event: Disturbance): number | u
 }
 
 export function isTargetableState(state: BirdState, occlusion: number): boolean {
-  if (occlusion >= 0.72) return false;
-  return !['concealed', 'revealing', 'hit', 'falling', 'escaped'].includes(state);
+  return Boolean(targetable(BIRD_STATES.indexOf(state), occlusion));
 }
 
 export interface FlightVector {
@@ -26,34 +26,19 @@ export interface FlightVector {
   y: number;
 }
 
+const profiles: Record<BirdPlan['flightProfile'], bigint> = {
+  directFlight: 0n, dartingFlight: 1n, lowCoastalFlight: 2n,
+  heavyMarineFlight: 3n, gooseFormationFlight: 4n, shortFlushFlight: 5n,
+  craneFlight: 6n, circlingReturn: 7n, localRelocation: 8n,
+};
+
 export function flightVector(plan: BirdPlan, elapsedMs: number): FlightVector {
   const t = Math.max(0, elapsedMs + plan.glideTimingOffsetMs) / 1_000;
-  const direction = plan.direction;
-  const baseX = direction * (plan.speed + plan.acceleration * Math.min(2.5, t));
-  const localPath = Math.sin(t * 1.35 + plan.movementPhase) * plan.localPathOffset;
-  switch (plan.flightProfile) {
-    case 'dartingFlight':
-      return {
-        x: baseX,
-        y: -plan.climbRate * 0.35 + Math.sin(t * 5.8 + plan.movementPhase) * 95 + localPath,
-      };
-    case 'lowCoastalFlight':
-      return { x: baseX, y: Math.sin(t * 2.1 + plan.movementPhase) * 18 + localPath };
-    case 'heavyMarineFlight':
-      return { x: baseX * 0.88, y: -plan.climbRate * 0.18 + localPath };
-    case 'gooseFormationFlight':
-      return { x: baseX * 0.84, y: -plan.climbRate * 0.28 + Math.sin(t + plan.movementPhase) * 12 + localPath };
-    case 'shortFlushFlight':
-      return { x: baseX * 0.78, y: elapsedMs < 850 ? -plan.climbRate : plan.climbRate * 0.12 };
-    case 'craneFlight':
-      return { x: baseX * 0.62, y: -plan.climbRate * 0.22 + Math.sin(t * 0.8 + plan.movementPhase) * 16 + localPath };
-    case 'circlingReturn':
-      return { x: baseX * Math.cos(t * 0.7), y: Math.sin(t * 1.4 + plan.movementPhase) * 48 + localPath };
-    case 'localRelocation':
-      return { x: baseX * 0.55, y: elapsedMs < 600 ? -plan.climbRate * 0.85 : plan.climbRate * 0.28 };
-    default:
-      return { x: baseX, y: -plan.climbRate * 0.16 + Math.sin(t * 1.6 + plan.movementPhase) * 16 + localPath };
-  }
+  const profile = profiles[plan.flightProfile];
+  return {
+    x: horizontal(profile, t, plan.direction, plan.speed, plan.acceleration),
+    y: vertical(profile, t, elapsedMs, plan.movementPhase, plan.localPathOffset, plan.climbRate),
+  };
 }
 
 interface Launch {
@@ -77,16 +62,15 @@ export function launchVector(plan: BirdPlan, elapsedMs: number): FlightVector {
   const launch = launches[plan.takeoffStyle];
   const progress = Math.min(1, elapsedMs / launch.duration);
   return {
-    x: plan.direction * plan.speed * (launch.run + progress * (0.84 - launch.run)),
-    y: -plan.climbRate * launch.lift * (launch.run >= 0.38 ? progress * 1.8 : 1 - progress * 0.36),
+    x: launchx(plan.direction * plan.speed, launch.run, progress),
+    y: launchy(plan.climbRate, launch.lift, launch.run, progress),
   };
 }
 
 export function cruiseMotion(plan: BirdPlan, elapsedMs: number, y: number, height: number) {
   const velocity = flightVector(plan, elapsedMs);
   // Altitude is measured up from the ground, not down from the canvas top.
-  const target = height * (0.84 - plan.preferredAltitude * 0.76 + plan.formationOffsetY);
-  const correction = Math.max(-plan.climbRate, Math.min(plan.climbRate, (target - y) * 1.2));
+  const correction = altitudeCorrection(y, height, plan.preferredAltitude, plan.formationOffsetY, plan.climbRate);
   const beatMs = 930 + (plan.idleDelay ?? 0) * 2 + (plan.flightProfile === 'dartingFlight' ? 460 : 0);
   const phase = (elapsedMs + plan.glideTimingOffsetMs) % (beatMs + plan.glideDurationMs);
   const gliding = phase >= beatMs && correction > -0.85 * plan.climbRate;

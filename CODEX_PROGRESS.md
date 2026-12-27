@@ -1,6 +1,13 @@
 # Codex Progress
 
-Last updated: 2026-12-14
+Last updated: 2026-12-26
+
+## MNCS gameplay port (2026-12-26)
+
+- Started at 7a0b0d6. The browser now instantiates the compiled MNCS module synchronously from the offline bundle. Phaser retains the supplied art, effects and input surface.
+- Moved seed mixing, bird transitions, nine flight profiles, takeoff, altitude steering, hit testing, dog flush timing, weapon decisions, scoring, mission thresholds and ratings into the live path. The game uses the motion and picking modules from mncs-engine e08fd8a and the Mulberry32 transform from mncs-stdlib 177e138.
+- Checked all 690 state/event/reveal combinations against the original implementation. A separate comparison against 7a0b0d6 matched 69,120 flight, launch and cruise outputs across both directions and five launch styles.
+- The initial production browser run passed 51 checks with six development-only skips. The evolving development run reloaded pages during testing, so use a stable build for browser evidence.
 
 ## Layered regional artwork (2026-12-14)
 

@@ -1,3 +1,4 @@
+import { points } from '../core/hunt';
 import type { BirdState } from '../core/birds/bird-state';
 
 export interface BirdScoringProfile {
@@ -90,13 +91,8 @@ export function scoreBird(input: BirdScoreInput): BirdScoreResult {
     return { points: 0, protectedPenalty: profile.protectedPenalty };
   }
   const stateMultiplier = profile.stateMultipliers[input.state] ?? 1;
-  const distanceMultiplier = 0.85 + Math.min(1, Math.max(0, input.distance)) * 0.35;
-  const difficultyMultiplier = 0.9 + Math.min(1.5, Math.max(0.5, input.speedRatio)) * 0.2;
-  const comboMultiplier = 1 + Math.min(1.25, Math.max(0, input.combo) * 0.08);
   return {
-    points: Math.round(
-      profile.baseScore * stateMultiplier * distanceMultiplier * difficultyMultiplier * comboMultiplier,
-    ),
+    points: Math.round(points(profile.baseScore, stateMultiplier, input.distance, input.speedRatio, input.combo)),
     protectedPenalty: 0,
     label: profile.specialLabels?.[input.state],
   };

@@ -17,7 +17,8 @@
     "generate:ui": "tsx scripts/generate-ui-assets.ts",
     "pack:birds": "tsx scripts/pack-bird-atlases.ts",
     "validate:assets": "tsx scripts/validate-assets.ts",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "compile:mncs": "node scripts/compile-mncs.js"
   },
   "dependencies": {
     "phaser": "^3.90.0"

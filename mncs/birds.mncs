@@ -1,0 +1,71 @@
+mncs 0.13;
+module hunt.birds;
+
+// The tag order is the browser ABI. The transition corpus covers every pair.
+enum State {
+    Concealed, Resting, Foraging, Walking, Swimming, Diving, Perched,
+    Alert, Revealing, StandingBonus, PreTakeoff, Takeoff, Flying, Distant,
+    Banking, Climbing, Descending, Landing, Settled, Returning, Hit, Falling, Escaped
+}
+
+enum Event {
+    Idle, Disturbed, RevealDone, AlertDone, Ready, Launched, Bank, Climb,
+    Descend, Land, Settle, ReturnFlight, Strike, FallDone, Escape
+}
+
+fn index(s: State) -> (result: i64) {
+    return match s {
+        Concealed => 0, Resting => 1, Foraging => 2, Walking => 3, Swimming => 4,
+        Diving => 5, Perched => 6, Alert => 7, Revealing => 8, StandingBonus => 9,
+        PreTakeoff => 10, Takeoff => 11, Flying => 12, Distant => 13, Banking => 14,
+        Climbing => 15, Descending => 16, Landing => 17, Settled => 18, Returning => 19,
+        Hit => 20, Falling => 21, Escaped => 22,
+    };
+}
+
+fn flushable(s: State) -> (result: bool) {
+    let n: i64 = index(s);
+    return (n <= 6) || (n == 18);
+}
+
+fn targetable(s: State, cover: f64) -> (result: bool) {
+    let n: i64 = index(s);
+    return (cover < 0.72) && ((n > 0) && ((n != 8) && (n < 20)));
+}
+
+fn idle(s: State, n: i64) -> (result: State) {
+    if n == 1 { return State.Foraging; }
+    if n == 2 { return State.Walking; }
+    if n == 3 { return State.Resting; }
+    if n == 4 { return State.Diving; }
+    if n == 5 { return State.Swimming; }
+    return s;
+}
+
+fn advance(s: State, event: Event, reveal: bool) -> (result: State) {
+    let n: i64 = index(s);
+    let flying: bool = n == 12;
+    let banking: bool = n == 14;
+    let climbing: bool = n == 15;
+    let descending: bool = n == 16;
+    let returning: bool = n == 19;
+    let active: bool = flying || banking;
+    let disturbed: State = select(reveal && (n == 0), State.Revealing, State.Alert);
+    return match event {
+        Idle => idle(s, n),
+        Disturbed => select(flushable(s), disturbed, s),
+        RevealDone => select(n == 8, State.StandingBonus, s),
+        AlertDone => select((n == 7) || (n == 9), State.PreTakeoff, s),
+        Ready => select(n == 10, State.Takeoff, s),
+        Launched => select(n == 11, State.Flying, s),
+        Bank => select(flying || (climbing || descending), State.Banking, s),
+        Climb => select(active, State.Climbing, s),
+        Descend => select(active || (climbing || returning), State.Descending, s),
+        Land => select(active || (descending || returning), State.Landing, s),
+        Settle => select(n == 17, State.Settled, s),
+        ReturnFlight => select(flying || (n == 22), State.Returning, s),
+        Strike => select(n == 0, s, State.Hit),
+        FallDone => State.Escaped,
+        Escape => State.Escaped,
+    };
+}

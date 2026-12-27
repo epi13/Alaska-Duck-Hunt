@@ -1,3 +1,4 @@
+import { unmet } from '../hunt';
 import type { Weather } from '../round-generator';
 
 export type GameMode =
@@ -145,20 +146,18 @@ export function validateRoundConfig(config: RoundConfig): readonly string[] {
 
 export function evaluateRound(config: RoundConfig, stats: RoundResultStats): RoundEvaluation {
   const failures: string[] = [];
-  if (stats.score < config.passRequirements.minScore)
+  const missing = unmet(config.passRequirements, stats);
+  if (missing.score)
     failures.push(`Score ${config.passRequirements.minScore}`);
-  if (stats.hits < config.passRequirements.minHits)
+  if (missing.hits)
     failures.push(`${config.passRequirements.minHits} valid hits`);
-  if (stats.accuracy < config.passRequirements.minAccuracy)
+  if (missing.accuracy)
     failures.push(`${config.passRequirements.minAccuracy}% shot accuracy`);
-  if (stats.identificationAccuracy < config.passRequirements.minIdentificationAccuracy)
+  if (missing.identification)
     failures.push(`${config.passRequirements.minIdentificationAccuracy}% identification accuracy`);
-  if (stats.protectedHits > config.passRequirements.maxProtectedHits)
+  if (missing.protectedHits)
     failures.push('No protected-bird hits');
-  if (
-    config.passRequirements.maxMistakes !== undefined &&
-    stats.misses + stats.nonTargetHits + stats.protectedHits >= config.passRequirements.maxMistakes
-  )
+  if (missing.mistakes)
     failures.push(`Fewer than ${config.passRequirements.maxMistakes} mistakes`);
   return { passed: failures.length === 0, failures };
 }
