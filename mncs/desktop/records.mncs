@@ -9,11 +9,12 @@ record Scores {
     timed: i64, practice: i64, daily: i64, custom: i64
 }
 record History {
+    sight: i64,
     today: i64, journal: campaign.Journal,
     hunts: i64, shots: i64, hits: i64, misses: i64, accuracy: i64, logged: i64, scores: Scores
 }
 fn empty() -> (result: History) {
-    return History { today: 0, journal: campaign.empty(), hunts: 0, shots: 0, hits: 0, misses: 0, accuracy: 0, logged: 0,
+    return History { sight: 0, today: 0, journal: campaign.empty(), hunts: 0, shots: 0, hits: 0, misses: 0, accuracy: 0, logged: 0,
         scores: Scores { campaign: 0, classic: 0, endless: 0, species: 0, identification: 0,
             timed: 0, practice: 0, daily: 0, custom: 0 } };
 }
@@ -43,7 +44,7 @@ fn put(s: Scores, mode: i32, value: i64) -> (result: Scores) {
 }
 fn identify(h: History, id: i32) -> (result: History) {
     if (id < 0) || (id >= 16) { return h; }
-    return History { today: h.today, journal: h.journal, hunts: h.hunts, shots: h.shots, hits: h.hits, misses: h.misses, accuracy: h.accuracy,
+    return History { sight: h.sight, today: h.today, journal: h.journal, hunts: h.hunts, shots: h.shots, hits: h.hits, misses: h.misses, accuracy: h.accuracy,
         logged: h.logged | (1 << (id as u64)), scores: h.scores };
 }
 fn count(mask: i64) -> (result: i64) {
@@ -63,7 +64,7 @@ fn outcome(v: i64) -> (result: i64) { return v >> 46; }
 fn finish(h: History, mode: i32, area: i32, completed: i32, r: session.Round, summary: session.Summary, passed: bool) -> (result: History) {
     let value: i64 = best(summary.score,score(h.scores,mode));
     let journal: campaign.Journal = select(mode == 0,campaign.consider(h.journal,area,completed,r,summary),h.journal);
-    return History { today: select(mode == 7,attempt(summary,passed),h.today), journal: journal, hunts: h.hunts +| 1, shots: h.shots +| (r.shots as i64), hits: h.hits +| (r.hits as i64),
+    return History { sight: h.sight, today: select(mode == 7,attempt(summary,passed),h.today), journal: journal, hunts: h.hunts +| 1, shots: h.shots +| (r.shots as i64), hits: h.hits +| (r.hits as i64),
         misses: h.misses +| (r.misses as i64), accuracy: best(h.accuracy,summary.accuracy),
         logged: h.logged, scores: put(h.scores,mode,value) };
 }
@@ -75,7 +76,7 @@ fn word(h: History, i: i32) -> (result: i64) {
     if i == 3 { return h.hits; }
     if i == 4 { return h.misses; }
     if i == 5 { return h.accuracy; }
-    if i == 6 { return h.logged; }
+    if i == 6 { return h.logged | (h.sight << 23); }
     if i >= 16 { return campaign.get(h.journal,i -| 16); }
     return score(h.scores,i -| 7);
 }
@@ -85,7 +86,7 @@ fn restore(h: History, i: i32, value: i64) -> (result: History) {
         if (outcome(value) < 1) || (outcome(value) > 2) { return h; }
         if (aim(value) > 100) || (recognition(value) > 100) { return h; }
     }
-    return History { today: select(i == (0 - 1),value,h.today), journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
+    return History { sight: select(i == 6,(value >> 23) & 255,h.sight), today: select(i == (0 - 1),value,h.today), journal: campaign.put(h.journal,i -| 16,value), hunts: select(i == 1,value,h.hunts), shots: select(i == 2,value,h.shots),
         hits: select(i == 3,value,h.hits), misses: select(i == 4,value,h.misses),
         accuracy: select((i == 5) && (value <= 100),value,h.accuracy),
         logged: select(i == 6,value & 65535,h.logged), scores: put(h.scores,i -| 7,value) };

@@ -1,0 +1,44 @@
+mncs 0.13;
+module desktop.reticle;
+use engine.platform.surface as ui;
+
+// Low seven bits encode slider + 1, zero inherits 50. Bit seven
+// enables a dark outline behind the yellow foreground.
+fn size(bits: i64) -> (result: i64) {
+    let code: i64 = bits & 127;
+    return select((code == 0) || (code > 101),50,code -| 1);
+}
+fn contrast(bits: i64) -> (result: bool) { return (bits & 128) != 0; }
+fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
+    if ui.inside(x,y,932.0,619.0,152.0,44.0) { return bits ^ 128; }
+    if ui.inside(x,y,450.0,631.0,401.0,42.0) {
+        let percent: i64 = ((x - 450.0) / 4.0 + 0.5) as i64;
+        return (bits & 128) | (percent +| 1);
+    }
+    return bits;
+}
+fn controls(bits: i64, i: i32) -> (result: ui.Paint) {
+    let high: bool = contrast(bits);
+    if i == 0 { return ui.text(467,230.0,639.0,0.0,21.0,4294237439); }
+    if i == 1 { return ui.fill(450.0,647.0,400.0,10.0,1432511999); }
+    if i == 2 { return ui.fill(450.0,647.0,(size(bits) as f64) * 4.0,10.0,4289800703); }
+    if i == 3 { return ui.number(size(bits),855.0,639.0,80.0,21.0,4294237439); }
+    if i == 4 { return ui.fill(932.0,619.0,152.0,44.0,select(high,4289800703,1432511999)); }
+    if i == 5 { return ui.text(select(high,469,468),932.0,630.0,152.0,17.0,select(high,338377215,4294237439)); }
+    return ui.end();
+}
+// Four arms plus at most 124 ring runs per layer. Keep the center
+// transparent so the target remains visible at the actual aim point.
+fn draw(bits: i64, x: f64, y: f64, slot: i32) -> (result: ui.Paint) {
+    let high: bool = contrast(bits);
+    if slot >= select(high,256,128) { return ui.end(); }
+    let outline: bool = high && (slot < 128);
+    let i: i32 = slot % 128;
+    let scale: f64 = 0.6 + (size(bits) as f64) * 0.008;
+    let ink: i64 = select(outline,118825458,select(high,4293158399,4108898303));
+    let stroke: f64 = select(outline,7.0,3.0) * scale;
+    if i >= 4 { return ui.ring(x,y,18.0 * scale,stroke,ink,i -| 4); }
+    let start: f64 = select((i % 2) == 0,0.0 - 30.0,10.0) * scale;
+    if i < 2 { return ui.fill(x + start,y - stroke * 0.5,20.0 * scale,stroke,ink); }
+    return ui.fill(x - stroke * 0.5,y + start,stroke,20.0 * scale,ink);
+}

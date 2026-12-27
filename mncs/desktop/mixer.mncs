@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.mixer;
+use desktop.reticle as sight;
 use engine.platform.surface as ui;
 use hunt.core as core;
 
@@ -60,9 +61,9 @@ fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
     let digit: i64 = (((x - 450.0) / 8.0 + 0.5) as i64) +| 1;
     return bits +% ((digit -| ((bits / place) & 63)) *% place);
 }
-fn panel(bits: i64, i: i32) -> (result: ui.Paint) {
+fn panel(bits: i64, prefs: i64, i: i32) -> (result: ui.Paint) {
     if i == 0 { return ui.image(1,0.0,0.0,1280.0,720.0); }
-    if i == 1 { return ui.fill(170.0,42.0,940.0,632.0,338377210); }
+    if i == 1 { return ui.fill(170.0,42.0,940.0,644.0,338377210); }
     if i == 2 { return ui.text(450,0.0,76.0,1280.0,35.0,4294237439); }
     if i < 45 {
         let bus: i32 = (i -| 3) / 6;
@@ -85,8 +86,8 @@ fn panel(bits: i64, i: i32) -> (result: ui.Paint) {
     if i == 50 { return ui.fill(450.0,603.0,400.0,10.0,1432511999); }
     if i == 51 { return ui.fill(450.0,603.0,(aim_level(bits) as f64) * 4.0,10.0,4289800703); }
     if i == 52 { return ui.number(aim_level(bits),855.0,595.0,80.0,21.0,4294237439); }
-    if i == 53 { return ui.text(464,0.0,638.0,1280.0,20.0,4289800703); }
-    return ui.end();
+    if i == 53 { return ui.text(464,854.0,82.0,238.0,19.0,4289800703); }
+    return sight.controls(prefs,i -| 54);
 }
 fn level_command(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {
     if !enabled { return ui.audio(id,channel,0.0); }

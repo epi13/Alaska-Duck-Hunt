@@ -6,6 +6,7 @@ use desktop.campaign as campaign;
 use desktop.records as history;
 use desktop.guide as guide;
 use desktop.mixer as mix;
+use desktop.reticle as sight;
 use desktop.scenery as scenery;
 use desktop.options as opts;
 use desktop.flight as flight;
@@ -43,7 +44,7 @@ fn save_word(s: App, index: i32) -> (result: i64) {
         return select(ready,1,0);
     }
     // The field guide uses the low sixteen bits of word six.
-    if index == 6 { return s.records.logged | ((s.audio >> 51) << 16); }
+    if index == 6 { return history.word(s.records,6) | ((s.audio >> 51) << 16); }
     return history.word(s.records,index);
 }
 fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
@@ -51,7 +52,7 @@ fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
         let c: opts.Choice = opts.redate(s.choice,value);
         return with_levels(frame(history.restore(s.records,0 - 1,0),s.audio,s.encounter,c,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
     }
-    let bits: i64 = select((index == 6) && (value >= 0),mix.restore_aim(s.audio,value >> 16),s.audio);
+    let bits: i64 = select((index == 6) && (value >= 0),mix.restore_aim(s.audio,(value >> 16) & 127),s.audio);
     return with_levels(frame(history.restore(s.records,index,value),bits,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
 }
 fn page(s: Screen) -> (result: i32) {
@@ -146,9 +147,11 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
         return navigate(s,Screen.Guide,s.choice,x,y);
     }
     if p == 7 {
-        if back || (click && ui.inside(x,y,425.0,635.0,430.0,39.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
+        if back || (click && ui.inside(x,y,854.0,65.0,238.0,54.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let bits: i64 = select(click,mix.change(s.audio,x,y),s.audio);
-        return frame(s.records,bits,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,select(click,13,0));
+        let setting: i64 = select(click,sight.change(s.records.sight,x,y),s.records.sight);
+        let prefs: history.History = history.restore(s.records,6,s.records.logged | (setting << 23));
+        return frame(prefs,bits,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,select(click,13,0));
     }
     if (p == 0) && ((key == 22) || (click && ui.inside(x,y,1040.0,30.0,200.0,52.0))) {
         return navigate(s,Screen.Settings,s.choice,x,y);
@@ -394,15 +397,13 @@ fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     if i == 23 { return ui.text(30,227.0,663.0,0.0,16.0,2831997695); }
     if (i == 24) && (s.round.reserve < 0) { return ui.text(208,306.0,666.0,64.0,12.0,4294237439); }
     if i == 24 { return ui.number(s.round.reserve as i64,330.0,659.0,0.0,22.0,4294237439); }
-    if i == 25 { return ui.fill(s.x - 17.0,s.y - 1.0,34.0,2.0,338377215); }
-    if i == 26 { return ui.fill(s.x - 1.0,s.y - 17.0,2.0,34.0,338377215); }
-    if i == 27 { return ui.fill(s.x - 3.0,s.y - 3.0,6.0,6.0,4289800703); }
     if (i >= 28) && ((i <= 31) && ((s.choice.mode == 0) && (s.round.ammo > 0))) {
         if i == 28 { return ui.fill(493.0,647.0,294.0,48.0,338377206); }
         return huntdog.cue(s.encounter,s.clock,i -| 29,s.group.visible > 0.0);
     }
     if (i == 28) && (s.round.ammo == 0) { return ui.text(42,0.0,630.0,1280.0,27.0,4289800703); }
-    return ui.end();
+    if i < 32 { return ui.skip(); }
+    return sight.draw(s.records.sight,s.x,s.y,i -| 32);
 }
 fn overlay(s: App, i: i32) -> (result: ui.Paint) {
     let paused: bool = page(s.screen) == 2;
@@ -487,7 +488,7 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
-    if p == 7 { return mix.panel(s.audio,i); }
+    if p == 7 { return mix.panel(s.audio,s.records.sight,i); }
     if p == 0 { return title(s,i); }
     if p == 1 { return scene(s,i); }
     if p == 4 { return ui.exit(); }

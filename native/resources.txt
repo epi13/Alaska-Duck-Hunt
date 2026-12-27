@@ -258,6 +258,9 @@
 464 Esc   /   Back to title
 465 Settings   [S]
 466 Aim sensitivity
+467 Reticle size
+468 Contrast   Off
+469 Contrast   On
 470 Field guide   [G]
 471 FIELD GUIDE
 472 Previous

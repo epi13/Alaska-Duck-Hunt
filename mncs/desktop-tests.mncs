@@ -1,5 +1,6 @@
 mncs 0.19;
 module desktop.tests;
+use desktop.reticle as sight;
 use desktop.app as app;
 use desktop.weather as air;
 use desktop.atlas as atlas;
@@ -557,4 +558,18 @@ test saved_aim_speed() -> (result: TestResult) {
     let profile: bool = (loaded.records.logged == 32769) && (app.checkpoint(fast) == app.checkpoint(title));
     let slow: bool = (mix.aim_level(mix.change(fast.audio,450.0,608.0)) == 0) && (mix.aim_level(title.audio) == 50);
     return from_assertion(equals_bool(true,speed && (profile && slow),413));
+}
+
+test sight_profile() -> (result: TestResult) {
+    let panel: app.App = app.update(app.restore_word(app.start(42),6,32769),0.0,0.0,0.0,0,22);
+    let speed: app.App = app.update(panel,0.0,850.0,608.0,1,0);
+    let big: app.App = app.update(speed,0.0,850.0,652.0,1,0);
+    let high: app.App = app.update(big,0.0,990.0,640.0,1,0);
+    let loaded: app.App = app.restore_word(app.start(42),6,app.save_word(high,6));
+    let bits: i64 = loaded.records.sight;
+    let kept: bool = (loaded.records.logged == 32769) && (mix.aim_level(loaded.audio) == 100);
+    let scale: bool = (sight.size(bits) == 100) && (sight.size(0) == 50);
+    let arm: ui.Paint = sight.draw(bits,640.0,360.0,128);
+    let color: bool = sight.contrast(bits) && (arm.color != sight.draw(bits,640.0,360.0,0).color);
+    return from_assertion(equals_bool(true,(kept && scale) && (color && (arm.x == 598.0)),414));
 }

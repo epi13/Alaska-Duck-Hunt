@@ -50,6 +50,9 @@ Returning to the title from pause discards the suspended hunt audio.
 Press S on the title screen to open Audio & Motion. Aim sensitivity adjusts
 WASD and arrow keys from 180 to 540 pixels per second. The default of 50
 moves at 360 pixels per second. Pointer aiming stays absolute.
+Reticle size scales the sight from 60% to 140%. Turn on Contrast for a
+yellow sight with a dark outline against bright skies. Both options are
+visual only and leave the shot position and hit area unchanged.
 Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
 while silencing the channel. M during a hunt toggles master mute. Reduced

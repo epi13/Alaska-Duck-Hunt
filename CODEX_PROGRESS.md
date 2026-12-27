@@ -667,3 +667,15 @@ Last updated: 2026-12-26
   Saved and restored settings screens were byte-identical. Simulated D
   and left arrow input in the live SDL dummy loop with 120 ms stalls
   moved 36 pixels at default and 54 at maximum, then returned to center.
+
+### Native reticle controls
+
+- Restored the open ring and separated arms with engine 752f495. The size
+  slider and high-contrast outline persist in profile word six alongside
+  sensitivity and species observations. Legacy profiles use the default size.
+- Verified three sizes in the same Classic scene and compared each settings
+  image before and after restarting. All three matched byte for byte.
+- Passed 15 engine surface, 33 rules and 50 desktop tests, make check,
+  native-package and 81 asset comparisons. All 548 extracted replay frames
+  matched prior gameplay fields. The sight field grew live state by eight
+  bytes. The SDL adapter still requires C.
