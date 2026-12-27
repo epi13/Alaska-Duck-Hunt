@@ -894,3 +894,24 @@ test about_navigation() -> (result: TestResult) {
     let closed: bool = (app.page(home.screen) == 0) && (app.page(back.screen) == 0);
     return from_assertion(equals_bool(true,opened && closed,440));
 }
+
+test keyboard_menu() -> (result: TestResult) {
+    let first: app.App = app.update(app.start(42),0.0,0.0,0.0,0,43);
+    let idle: app.App = app.update(first,16.0,0.0,0.0,0,0);
+    let second: app.App = app.update(idle,0.0,0.0,0.0,0,81);
+    let modes: app.App = app.update(second,0.0,0.0,0.0,0,40);
+    let visible: bool = (idle.entry == 1) && (app.draw(idle,42).width == 376.0);
+    return from_assertion(equals_bool(true,visible && (app.page(modes.screen) == 5),441));
+}
+
+test keyboard_settings() -> (result: TestResult) {
+    let menu: app.App = app.update(app.start(42),0.0,0.0,0.0,0,22);
+    let back: app.App = app.update(menu,0.0,0.0,0.0,0,82);
+    let slider: app.App = app.update(back,0.0,0.0,0.0,0,43);
+    let louder: app.App = app.update(slider,0.0,0.0,0.0,0,79);
+    let mute: app.App = app.update(louder,0.0,0.0,0.0,0,43);
+    let muted: app.App = app.update(mute,0.0,0.0,0.0,0,44);
+    let changed: bool = (mix.level(louder.audio,0) > 65) && mix.muted(muted.audio,0);
+    let wrapped: bool = (back.entry == 22) && (slider.entry == 1);
+    return from_assertion(equals_bool(true,changed && wrapped,442));
+}

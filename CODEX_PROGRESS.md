@@ -921,3 +921,13 @@ Last updated: 2026-12-26
   comparisons. Keyboard and pointer produced identical packaged renders.
   Checked the complete panel and compared all four packaged documents
   against the working tree. Tested both return paths and idle clicks.
+
+### Title and settings keyboard focus
+
+- Added Tab and vertical navigation with a white underline. Enter and
+  Space activate buttons. Horizontal arrows adjust sliders using the
+  same hit regions and rounding as pointer input. No SDL changes needed.
+- Passed make check, native-package, 22 extracted replays and 81 asset
+  comparisons. Exercised all eight title destinations and 22 settings
+  controls in the package. After clearing focus the keyboard and pointer
+  settings renders matched byte for byte. Inspected the contrast focus.

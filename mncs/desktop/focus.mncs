@@ -1,0 +1,48 @@
+mncs 0.13;
+module desktop.focus;
+use desktop.mixer as mix;
+use desktop.reticle as sight;
+use engine.platform.surface as ui;
+use hunt.core as core;
+
+// Zero leaves pointer navigation and the default Enter action intact.
+record Control { x: f64, y: f64, width: f64, height: f64, slider: bool }
+fn box(x: f64, y: f64, w: f64, h: f64) -> (result: Control) {
+    return Control { x: x, y: y, width: w, height: h, slider: false };
+}
+fn bar(y: f64) -> (result: Control) {
+    return Control { x: 450.0, y: y, width: 400.0, height: 30.0, slider: true };
+}
+fn target(page: i32, n: i32) -> (result: Control) {
+    if page == 0 {
+        if n == 1 { return box(452.0,434.0,376.0,66.0); }
+        if n == 2 { return box(452.0,510.0,376.0,56.0); }
+        return box(select(n <= 5,40.0,1040.0),30.0 + (((n -| 3) % 3) as f64) * 64.0,200.0,52.0);
+    }
+    if n <= 14 {
+        let y: f64 = 146.0 + (((n -| 1) / 2) as f64) * 52.0;
+        if (n % 2) == 1 { return bar(y + 10.0); }
+        return box(946.0,y + 4.0,124.0,40.0);
+    }
+    if n <= 18 { return box(230.0 + ((n -| 15) as f64) * 210.0,530.0,200.0,50.0); }
+    if n == 19 { return bar(593.0); }
+    if n == 20 { return bar(637.0); }
+    if n == 21 { return box(932.0,619.0,152.0,44.0); }
+    return box(854.0,65.0,238.0,54.0);
+}
+fn move(page: i32, n: i32, key: i32) -> (result: i32) {
+    let count: i32 = select(page == 0,8,22);
+    if key == 82 { return select(n <= 1,count,n -| 1); }
+    if (key == 43) || (key == 81) { return select(n >= count,1,n +| 1); }
+    return n;
+}
+fn slider_x(n: i32, key: i32, bits: i64, prefs: i64) -> (result: f64) {
+    let level: i64 = select(n == 20,sight.size(prefs),select(n == 19,mix.aim_level(bits),mix.level(bits,(n -| 1) / 2)));
+    let step: f64 = select(n <= 14,2.0,1.0);
+    return 450.0 + 4.0 * core.clamp((level as f64) + select(key == 79,step,0.0 - step),0.0,100.0);
+}
+fn mark(page: i32, n: i32) -> (result: ui.Paint) {
+    if n == 0 { return ui.end(); }
+    let b: Control = target(page,n);
+    return ui.fill(b.x,b.y + b.height + 1.0,b.width,4.0,4294967295);
+}

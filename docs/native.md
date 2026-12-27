@@ -9,6 +9,10 @@ R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
 
+On the title and settings screens, Tab or Down moves the white underline
+forward. Up moves it back. Press Enter or Space to activate a button,
+or use Left and Right to adjust a selected slider.
+
 Press I or click Credits & legal on the title screen for the game credits,
 the fictional rules notice and the date of the source review. The game
 folder includes regulatory-sources.md with the original agency links.

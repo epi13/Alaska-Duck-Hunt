@@ -1,5 +1,6 @@
 mncs 0.13;
 module desktop.app;
+use desktop.focus as nav;
 use desktop.about as about;
 use desktop.feathers as feathers;
 use hunt.flock as flock;
@@ -701,6 +702,8 @@ fn draw(s: App, index: i32) -> (result: ui.Paint) {
     if p == 10 { return campaign.panel(s.records.journal,s.choice.completed,i); }
     if p == 9 { return history.panel(s.records,i); }
     if p == 8 { return guide.draw(s.entry,s.clock,mix.motion(s.audio),i); }
+    if (p == 0) && (i == 25) { return nav.mark(p,s.entry); }
+    if (p == 7) && (i == 64) { return nav.mark(p,s.entry); }
     if p == 7 { return mix.panel(s.audio,s.records.sight,i); }
     if p == 0 { return title(s,i); }
     if p == 1 { return camera(s,i); }
@@ -825,8 +828,24 @@ fn feedback(old: App, s: App) -> (result: App) {
     if s.sound == 12 { return notify(s,old.particles,notice.simple(select(s.round.reserve == 0,912,911),s.clock)); }
     return notify(s,old.particles,old.message);
 }
+fn menu_input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
+    let p: i32 = page(s.screen);
+    if ((p != 0) && (p != 7)) || (button != 0) { return advance(s,dt,x,y,button,key); }
+    let n: i32 = nav.move(p,s.entry,key);
+    let b: nav.Control = nav.target(p,n);
+    let adjust: bool = b.slider && ((key == 79) || (key == 80));
+    let activate: bool = !b.slider && ((key == 40) || (key == 44));
+    let click: bool = (n > 0) && (adjust || activate);
+    let px: f64 = select(adjust,nav.slider_x(n,key,s.audio,s.records.sight),b.x + b.width / 2.0);
+    let a: App = advance(s,dt,select(click,px,x),select(click,b.y + b.height / 2.0,y),
+        select(click,1,0),select(click,0,key));
+    if (page(a.screen) != p) || (n == 0) { return a; }
+    return App { particles: a.particles, message: a.message, levels: a.levels, records: a.records, entry: n,
+        audio: a.audio, encounter: a.encounter, choice: a.choice, screen: a.screen, seed: a.seed,
+        clock: a.clock, x: a.x, y: a.y, round: a.round, group: a.group, sound: a.sound };
+}
 fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
-    let advanced: App = advance(s,dt,x,y,button,key);
+    let advanced: App = menu_input(s,dt,x,y,button,key);
     let mute: bool = (key == 16) && (page(s.screen) != 0);
     let changed: App = select(mute,toggle_master(advanced),advanced);
     let state: App = feedback(s,changed);
