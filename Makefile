@@ -13,6 +13,7 @@ MODULES := $(wildcard mncs/hunt/*.mncs mncs/desktop/*.mncs) $(ENGINE)/engine/pla
 .PHONY: native play check verify-inputs test
 check: verify-inputs test native-check
 verify-inputs:
+	@test ! -e public/assets || { echo "Move public/assets into the shared assets tree"; exit 1; }
 	@sha256sum --quiet -c native/assets.sha256
 	@find assets -type f -print | LC_ALL=C sort | diff -u <(cut -c67- native/assets.sha256 | LC_ALL=C sort) -
 	@awk 'NR == 1 {next} $$1 !~ /^[0-9]+$$/ || $$1 < 1 || $$1 >= 2048 || ids[$$1]++ || NF < 2 || ($$2 ~ /^(public|assets)\// && $$2 !~ /^assets\/runtime\//) {print "invalid resource", NR; bad=1} END {exit bad}' native/resources.txt
@@ -100,6 +101,7 @@ native-check: native
 .PHONY: native-package
 native-package: verify-inputs native-check
 	@set -e; stage=$$(mktemp -d $(BUILD)/stage.XXXXXXXX); \
+	trap 'rm -rf -- "$$stage"' EXIT; \
 	dir="$$stage/Alaska-Duck-Hunt"; mkdir "$$dir"; \
 	cp $(BUILD)/alaska LICENSE AUDIO_SOURCES_AND_LICENSES.md native/resources.txt "$$dir/"; \
 	cp docs/native.md "$$dir/README.md"; \

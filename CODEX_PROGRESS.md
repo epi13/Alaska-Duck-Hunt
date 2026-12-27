@@ -599,3 +599,12 @@ Last updated: 2026-12-26
   passed with unchanged inputs. Depth adjustments moved the Mat-Su
   passing result to 1,014 points and the failed result to 256. All 81
   runtime assets matched. The SDL adapter remains a C dependency.
+
+### Keep one asset tree after packaging
+
+- Reject a second public/assets tree during input verification. Clean up
+  the temporary packaging directory on exit, including failed builds.
+- Verified the duplicate-folder guard in isolation. Ran make check and
+  native-package and confirmed no new staging directory remained. All
+  16 extracted replays passed and all 81 packaged assets matched the
+  source files byte for byte.
