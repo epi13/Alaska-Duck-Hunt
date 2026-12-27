@@ -7,7 +7,7 @@ cover in guided missions. The Linux port is playable and still in progress.
 ## Play
 
 Extract the Linux x86-64 archive and run `./alaska`. Press Enter to start
-Classic, C for the campaign map, M for all nine modes, P for player records (then C for Campaign grades), G for the field guide, L for the controller simulator or S for audio and motion. Aim with the
+Classic, C for the campaign map, M for all nine modes, P for player records (then C for Campaign grades), G for the field guide, I for credits and legal information, L for the controller simulator or S for audio and motion. Aim with the
 pointer, click or press Space to fire, use R or right-click to reload and
 Escape to pause. F toggles fullscreen. [Full instructions and limitations](docs/native.md)
 

@@ -909,3 +909,15 @@ Last updated: 2026-12-26
   settings renders. The shake-off and reduced-flashing shots match each
   other and differ from default, then match default at 45 ms. Reduced
   motion also kept the sky stationary. All four gameplay traces match.
+
+### Native credits and regulatory notice
+
+- Restored credits and the fictional rules notice together on the title
+  screen's I shortcut. The source date comes from regulatory-sources.md.
+  The panel references the shipped files because LICENSE contains Apache
+  2.0 while the project README and audio notes mention MIT. No licensing
+  terms were changed.
+- Passed make check, native-package, 22 extracted replays and 81 asset
+  comparisons. Keyboard and pointer produced identical packaged renders.
+  Checked the complete panel and compared all four packaged documents
+  against the working tree. Tested both return paths and idle clicks.

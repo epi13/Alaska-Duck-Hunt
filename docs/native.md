@@ -9,6 +9,11 @@ R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
 
+Press I or click Credits & legal on the title screen for the game credits,
+the fictional rules notice and the date of the source review. The game
+folder includes regulatory-sources.md with the original agency links.
+Press Escape or click Back to title to return.
+
 Press L or click Controller on the title screen to open the Controller Lab.
 Move over the landscape to aim. The readout shows each axis from 0 to
 65535 and the time since the last action in milliseconds. C recenters
@@ -101,7 +106,10 @@ Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
 while silencing the channel. M toggles master mute outside the title screen, including while paused. Reduced
 ambience scales that channel to 45%. Reduced motion hides the title bird
-and stops weather drift, husky stride animation and foreground sway. Escape returns to the title.
+and stops weather drift, husky stride animation, foreground sway and
+feather bursts. Shots briefly shake the world while the sight stays fixed.
+Turn off Screen shake or enable Reduced motion or Reduced flashing to
+keep the view steady. Escape returns to the title.
 These preferences share the campaign checkpoint. Existing campaign-only
 checkpoints use the original mixer defaults.
 

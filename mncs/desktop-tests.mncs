@@ -882,3 +882,15 @@ test recoil_duration() -> (result: TestResult) {
     let done: app.App = app.update(last,1.0,10.0,10.0,0,0);
     return from_assertion(equals_bool(true,app.recoil(shot) && (app.recoil(last) && !app.recoil(done)),439));
 }
+
+test about_navigation() -> (result: TestResult) {
+    let title: app.App = app.start(42);
+    let info: app.App = app.update(title,0.0,0.0,0.0,0,12);
+    let home: app.App = app.update(info,0.0,0.0,0.0,0,41);
+    let clicked: app.App = app.update(home,0.0,135.0,184.0,1,0);
+    let idle: app.App = app.update(clicked,100.0,640.0,450.0,1,0);
+    let back: app.App = app.update(idle,0.0,1050.0,70.0,1,0);
+    let opened: bool = (app.page(info.screen) == 14) && (app.page(idle.screen) == 14);
+    let closed: bool = (app.page(home.screen) == 0) && (app.page(back.screen) == 0);
+    return from_assertion(equals_bool(true,opened && closed,440));
+}

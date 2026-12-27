@@ -668,3 +668,18 @@
 914 Screen shake   On
 915 Reduced flashing   Off
 916 Reduced flashing   On
+917 I   Credits & legal
+918 MADE IN ALASKA
+919 Credits
+920 Alaska Duck Hunt features original game design, pixel art, writing and procedural audio.
+921 Research for the Alaskan Husky companion drew on National Park Service material
+922 about Denali's working sled dogs. No proprietary character art is included.
+923 See LICENSE and AUDIO_SOURCES_AND_LICENSES.md in the game folder.
+924 PLAY RESPONSIBLY
+925 Legal & regulatory notice
+926 This game is for education and entertainment. It does not provide legal hunting advice.
+927 Seasons, round limits, ammunition, objectives and scoring are fictional.
+928 Protected-bird scenarios teach identification and do not cover every legal restriction.
+929 Rules vary by year, area, species, emergency order, land manager, residency, permit and method.
+930 Before hunting, check current Alaska Department of Fish and Game and federal regulations.
+931 Sources checked 2026-07-20   /   ADF&G and U.S. Fish & Wildlife Service   /   regulatory-sources.md
