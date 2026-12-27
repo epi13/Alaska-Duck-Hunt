@@ -1,0 +1,430 @@
+mncs 0.13;
+module desktop.scenery;
+use engine.platform.surface as ui;
+use hunt.cover as cover;
+
+// Regional art in increasing display depth. Site -1 denotes base scenery.
+// Atlas rectangles use the ink bounds, not the nominal 256px grid.
+record Wind { clock: f64, gust: f64, active: i32, power: f64, guided: bool }
+fn paint(w: Wind, site: i32, atlas: i32, sx: i32, sy: i32, sw: i32, sh: i32,
+         x: f64, y: f64, width: f64, height: f64, alpha: i32, angle: f64,
+         amplitude: f64, speed: f64, phase: f64) -> (result: ui.Paint) {
+    if (site >= 0) && (!w.guided) { return ui.skip(); }
+    let strength: f64 = select((site >= 0) && (w.active == site),w.power,0.0);
+    let sway: f64 = sin(w.clock * speed + phase) * amplitude * w.gust;
+    let shake: f64 = sin(w.clock * 0.017 + phase) * strength * amplitude * 1.7;
+    return ui.anchored(atlas,x,y,width,height,sx,sy,sw,sh,angle + sway + shake,alpha);
+}
+fn draw(area: i32, slot: i32, guided: bool, clock: f64, active: i32, signal: f64) -> (result: ui.Paint) {
+    let power: f64 = cover.intensity(clock - signal);
+    let shake: f64 = select((signal > 0.0) && (power > 0.0),power,0.0);
+    let breeze: f64 = select(guided,0.55 + 0.28 * sin(clock / 845.0),0.0);
+    if area == 0 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 0.85 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,300,319,55,165,205,512.0,604.8,33.48048,41.59696,158,0.0,0.6,0.0007,3.7305275); } // matsu-far-sedge
+        if slot == 1 { return paint(w,0 - 1,300,54,51,179,216,486.4,604.8,64.150736,77.410944,242,0.0 - 2.0,1.2,0.0011,2.5377892); } // matsu-pond-reeds
+        if slot == 2 { return paint(w,0 - 1,300,326,302,126,184,64.0,640.8,61.85088,90.32192,242,0.0,0.6,0.0007,2.3020827); } // matsu-spruce
+        if slot == 3 { return paint(w,0 - 1,300,810,608,0 - 139,115,921.6,552.24,71.724,59.34,242,0.0,1.2,0.0011,5.7817394); } // matsu-water-sedge
+        if slot == 4 { return paint(w,0,300,54,51,179,216,570.88,606.24,101.6004,122.6016,242,0.0,2.0,0.0016,2.9697474); } // matsu-cover-pond-reeds
+        if slot == 5 { return paint(w,0 - 1,300,291,856,197,93,1049.6,561.6,121.9824,31.67208,242,0.0,0.6,0.0007,2.8411955); } // matsu-pond-edge
+        if slot == 6 { return paint(w,0 - 1,300,293,550,191,174,209.92,606.96,83.7726,76.3164,242,3.0,0.0,0.0,1.0908291); } // matsu-fallen-root
+        if slot == 7 { return paint(w,1,300,319,55,0 - 165,205,385.28,609.84,90.816,112.832,242,0.0,2.0,0.0016,5.4463555); } // matsu-cover-left-sedge
+        if slot == 8 { return paint(w,2,300,810,608,139,115,723.4247805,587.0739512,76.5056,63.296,242,0.0,2.0,0.0016,4.4622399); } // matsu-cover-pond-bend
+        if slot == 9 { return paint(w,0 - 1,300,566,335,133,149,921.6,633.6,87.930024,98.508072,242,0.0,0.6,0.0007,4.4478379); } // matsu-meadow-willow
+        if slot == 10 { return paint(w,0 - 1,300,810,110,0 - 144,148,1152.0,648.0,116.69184,119.93328,242,2.0,2.0,0.0016,4.155437); } // matsu-near-grass
+    }
+    if area == 1 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.35 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,301,562,79,140,175,844.8,590.4,24.96256,31.2032,158,0.0,1.2,0.0011,1.5274761); } // cook-far-saltgrass
+        if slot == 1 { return paint(w,0 - 1,301,45,76,141,172,358.4,604.8,56.503776,68.926592,242,0.0 - 3.0,2.0,0.0016,5.9259131); } // cook-channel-bulrush
+        if slot == 2 { return paint(w,0 - 1,301,42,646,149,84,921.6,591.12,61.91248,34.90368,242,0.0,0.0,0.0,2.0181403); } // cook-mudflat-rocks
+        if slot == 3 { return paint(w,0 - 1,301,24,900,207,40,435.2,504.0,121.0536,11.696,242,0.0,0.6,0.0007,1.9077955); } // cook-tide-edge-west
+        if slot == 4 { return paint(w,3,301,824,66,122,185,478.72,613.44,75.5424,114.552,242,0.0,2.0,0.0016,1.1161695); } // cook-cover-salt-sedge
+        if slot == 5 { return paint(w,0 - 1,301,767,899,0 - 239,64,1075.2,554.4,147.9888,19.8144,242,0.0,0.6,0.0007,0.080609); } // cook-tide-edge-east
+        if slot == 6 { return paint(w,4,301,562,79,0 - 140,175,591.4439344,529.7193443,63.812,79.765,242,0.0,2.0,0.0016,0.9023615); } // cook-cover-tide-rim
+        if slot == 7 { return paint(w,0 - 1,301,279,627,0 - 188,107,998.4,590.4,98.6248,56.1322,242,0.0 - 2.0,0.0,0.0,5.1342465); } // cook-driftwood
+        if slot == 8 { return paint(w,5,301,24,900,207,40,732.16,480.96,144.1962,14.76792,242,0.0,0.6,0.0007,4.0449968); } // cook-cover-tidal-shallows
+        if slot == 9 { return paint(w,0 - 1,301,824,66,0 - 122,185,230.4,655.2,90.6338,137.4365,242,0.0,2.0,0.0016,2.1559371); } // cook-near-sedge
+        if slot == 10 { return paint(w,0 - 1,301,297,44,149,210,1049.6,655.2,118.97352,167.6808,242,3.0,2.0,0.0016,0.9814992); } // cook-near-beach-rye
+    }
+    if area == 2 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.28 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,301,824,66,122,185,921.6,561.6,19.9104,30.192,158,0.0,1.2,0.0011,5.8364572); } // copper-far-sedge-island
+        if slot == 1 { return paint(w,0 - 1,301,824,66,122,185,482.56,570.24,41.650068,63.15789,242,0.0,0.6,0.0007,1.2510836); } // copper-silt-sedge
+        if slot == 2 { return paint(w,0 - 1,301,297,44,149,210,256.0,604.8,53.399216,75.26064,242,0.0,2.0,0.0016,2.2186028); } // copper-west-grass
+        if slot == 3 { return paint(w,0 - 1,301,24,900,0 - 207,40,512.0,460.8,106.812,9.9072,242,0.0,0.6,0.0007,4.124708); } // copper-river-cover
+        if slot == 4 { return paint(w,0 - 1,301,523,900,202,57,857.6,504.0,121.604,17.84328,242,0.0,0.6,0.0007,3.2820568); } // copper-channel-cover
+        if slot == 5 { return paint(w,6,301,45,76,141,172,734.72,595.44,89.7324,109.4608,242,0.0,2.0,0.0016,5.9419935); } // copper-cover-delta-sedge
+        if slot == 6 { return paint(w,7,301,523,900,0 - 202,57,603.008,547.704,133.7644,20.005062,242,0.0,0.6,0.0007,5.8369029); } // copper-cover-channel-bend
+        if slot == 7 { return paint(w,8,301,824,66,122,185,920.32,579.6,71.3456,108.188,242,0.0,2.0,0.0016,2.5708037); } // copper-cover-island-cove
+        if slot == 8 { return paint(w,0 - 1,301,45,76,141,172,934.4,619.2,97.999512,119.545504,242,0.0 - 2.0,2.0,0.0016,4.413556); } // copper-sedge-screen
+        if slot == 9 { return paint(w,0 - 1,301,559,366,0 - 139,152,1126.4,633.6,103.589472,113.277696,242,0.0,1.2,0.0011,1.4151249); } // copper-dry-willow
+        if slot == 10 { return paint(w,0 - 1,301,562,79,140,175,537.6,655.2,110.92928,138.6616,242,2.0,2.0,0.0016,1.8590274); } // copper-near-grass
+    }
+    if area == 3 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 0.95 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,302,305,76,141,178,870.4,561.6,23.0112,29.0496,158,0.0,2.0,0.0016,0.4386633); } // yk-far-cottongrass
+        if slot == 1 { return paint(w,0 - 1,302,814,65,121,191,320.0,568.8,41.2973,65.1883,242,0.0,2.0,0.0016,6.0313407); } // yk-mudflat-sedge
+        if slot == 2 { return paint(w,0 - 1,302,553,395,141,99,921.6,604.8,49.0539,34.4421,242,0.0,1.2,0.0011,3.4915081); } // yk-peat-shrub
+        if slot == 3 { return paint(w,0 - 1,302,770,901,0 - 211,56,972.8,453.6,112.5052,14.332416,242,0.0,0.6,0.0007,5.3552103); } // yk-channel-peat
+        if slot == 4 { return paint(w,0 - 1,302,42,918,201,24,473.6,518.4,114.0876,6.8112,242,0.0,0.6,0.0007,1.5555382); } // yk-slough-edge-west
+        if slot == 5 { return paint(w,9,302,814,65,121,191,734.72,586.8,67.639,106.769,242,0.0,2.0,0.0016,3.6751078); } // yk-cover-peat-sedge
+        if slot == 6 { return paint(w,10,302,814,65,0 - 121,191,546.56,562.32,50.9894,80.4874,242,0.0,2.0,0.0016,1.1313426); } // yk-cover-silt-rim
+        if slot == 7 { return paint(w,11,302,770,901,211,56,723.2,467.28,139.7242,19.654096,242,0.0,0.6,0.0007,5.6473924); } // yk-cover-tidal-slough
+        if slot == 8 { return paint(w,0 - 1,302,62,355,0 - 140,142,876.8,653.04,90.384,91.6752,242,0.0,1.2,0.0011,1.5934343); } // yk-willow-screen
+        if slot == 9 { return paint(w,0 - 1,302,300,395,155,99,1049.6,648.0,109.1944,69.74352,242,0.0,0.0,0.0,0.5193244); } // yk-near-lichen
+        if slot == 10 { return paint(w,0 - 1,302,72,78,121,175,230.4,655.2,93.008828,134.5169,242,0.0 - 2.0,2.0,0.0016,2.9248002); } // yk-near-tussock
+    }
+    if area == 4 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 0.73 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,303,111,52,53,198,281.6,561.6,12.378256,46.243296,158,0.0,0.6,0.0007,2.6018025); } // interior-far-spruce
+        if slot == 1 { return paint(w,0 - 1,303,870,74,43,176,665.6,554.4,13.680192,55.993344,242,0.0,1.2,0.0011,3.2466443); } // interior-bank-sedge
+        if slot == 2 { return paint(w,0 - 1,303,615,51,44,199,435.2,590.4,17.419952,78.785692,242,0.0,1.2,0.0011,0.9550877); } // interior-young-birch
+        if slot == 3 { return paint(w,12,303,335,347,106,132,520.96,630.0,72.0164,89.6808,242,0.0,2.0,0.0016,3.6614423); } // interior-cover-spruce-screen
+        if slot == 4 { return paint(w,0 - 1,303,287,853,204,84,1011.2,576.0,126.3168,27.046656,242,0.0,0.6,0.0007,3.1293896); } // interior-slough-edge
+        if slot == 5 { return paint(w,0 - 1,303,544,621,172,94,345.6,540.0,110.94,60.63,242,0.0 - 3.0,0.0,0.0,3.6831357); } // interior-fallen-log
+        if slot == 6 { return paint(w,13,303,870,74,0 - 43,176,625.92,599.76,24.4068,99.8976,242,0.0,2.0,0.0016,1.3976863); } // interior-cover-slough-sedge
+        if slot == 7 { return paint(w,0 - 1,303,544,621,0 - 172,94,166.4,561.6,119.545504,65.333008,242,0.0,0.0,0.0,4.3753944); } // interior-forest-root
+        if slot == 8 { return paint(w,0 - 1,303,335,347,106,132,403.2,671.04,76.541752,95.316144,242,0.0,1.2,0.0011,0.4627726); } // interior-near-willow
+        if slot == 9 { return paint(w,0 - 1,303,844,563,87,152,1075.2,648.0,69.98454,122.27184,242,2.0,2.0,0.0016,5.7232183); } // interior-near-sedge
+    }
+    if area == 5 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.27 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,305,311,71,143,158,921.6,576.0,22.48818,24.84708,158,0.0,2.0,0.0016,4.0206928); } // arctic-far-cotton
+        if slot == 1 { return paint(w,0 - 1,305,66,70,145,159,390.4,534.96,46.13088,50.584896,242,0.0,1.2,0.0011,3.3573981); } // arctic-mud-sedge
+        if slot == 2 { return paint(w,0 - 1,305,801,355,151,112,921.6,590.4,49.953216,37.051392,242,0.0,1.2,0.0011,6.1420273); } // arctic-dwarf-willow
+        if slot == 3 { return paint(w,0 - 1,305,549,116,163,113,230.4,590.4,55.988544,38.814144,242,0.0,1.2,0.0011,2.3572021); } // arctic-snow-sedge
+        if slot == 4 { return paint(w,0 - 1,305,270,841,221,95,883.2,489.6,129.2408,27.778,242,0.0,0.6,0.0007,1.3790022); } // arctic-pond-edge
+        if slot == 5 { return paint(w,15,305,66,70,145,159,698.88,552.96,66.091,72.4722,242,0.0,2.0,0.0016,1.7312751); } // arctic-cover-low-sedge
+        if slot == 6 { return paint(w,16,305,801,355,0 - 151,112,806.4,614.16,74.0202,54.9024,242,0.0,2.0,0.0016,3.1824547); } // arctic-cover-tundra-ledge
+        if slot == 7 { return paint(w,17,305,270,841,221,95,743.68,451.44,133.042,30.3107,242,0.0,0.6,0.0007,3.774917); } // arctic-cover-pond-channel
+        if slot == 8 { return paint(w,0 - 1,305,311,71,0 - 143,158,872.96,668.16,92.3208,102.0048,242,0.0,2.0,0.0016,0.7085483); } // arctic-near-sedge
+        if slot == 9 { return paint(w,0 - 1,305,540,610,174,95,998.4,648.0,118.61928,64.7634,242,0.0,0.0,0.0,3.4698205); } // arctic-near-lichen
+        if slot == 10 { return paint(w,0 - 1,305,66,70,145,159,281.6,655.2,109.3474,119.90508,242,0.0 - 2.0,2.0,0.0016,1.3111272); } // arctic-near-tussock
+    }
+    if area == 6 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.55 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,306,319,70,135,140,358.4,568.8,24.9696,25.8944,158,0.0,2.0,0.0016,1.8102045); } // aleutian-far-coastal-grass
+        if slot == 1 { return paint(w,0 - 1,306,45,594,179,112,1154.56,537.84,76.487416,47.858048,242,0.0,0.0,0.0,5.4126276); } // aleutian-basalt-stack
+        if slot == 2 { return paint(w,0 - 1,306,28,857,209,74,422.4,489.6,122.2232,23.80136,242,0.0,0.6,0.0007,0.3433845); } // aleutian-surf-cover
+        if slot == 3 { return paint(w,0 - 1,306,277,624,201,84,1049.6,608.4,62.2296,26.0064,242,2.0,0.6,0.0007,3.4665873); } // aleutian-kelp
+        if slot == 4 { return paint(w,18,306,45,594,179,112,741.12,514.8,126.2308,78.9824,242,0.0,0.0,0.0,0.0589249); } // aleutian-cover-basalt-screen
+        if slot == 5 { return paint(w,0 - 1,306,540,573,0 - 187,135,999.68,622.8,86.8428,62.694,242,0.0 - 3.0,0.0,0.0,2.049975); } // aleutian-driftwood
+        if slot == 6 { return paint(w,20,306,45,594,179,112,956.16,530.64,120.0732,75.1296,242,0.0,0.0,0.0,0.8995346); } // aleutian-cover-outer-rock
+        if slot == 7 { return paint(w,0 - 1,306,44,364,170,85,428.8,658.08,100.8644,50.4322,242,0.0,2.0,0.0016,4.3576382); } // aleutian-meadow-heath
+        if slot == 8 { return paint(w,0 - 1,306,794,314,182,137,1100.8,633.6,142.093952,106.960832,242,0.0,0.0,0.0,5.386497); } // aleutian-near-rock
+        if slot == 9 { return paint(w,0 - 1,306,45,43,179,167,230.4,655.2,143.99118,134.33814,242,0.0 - 4.0,2.0,0.0016,4.4821196); } // aleutian-near-grass
+    }
+    if area == 7 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 0.97 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,304,347,65,84,172,230.4,532.8,20.06424,41.08392,158,0.0,0.6,0.0007,1.7944194); } // southeast-far-hemlock
+        if slot == 1 { return paint(w,0 - 1,304,530,345,179,136,435.2,561.6,69.085408,52.489472,242,0.0,1.2,0.0011,5.5768302); } // southeast-bank-fern
+        if slot == 2 { return paint(w,0 - 1,304,59,589,158,126,1049.6,576.0,71.393248,56.933856,242,0.0,0.0,0.0,3.9204699); } // southeast-moss-rock
+        if slot == 3 { return paint(w,0 - 1,304,281,861,212,92,857.6,561.6,127.624,27.692,242,0.0,0.6,0.0007,2.6853596); } // southeast-estuary-edge
+        if slot == 4 { return paint(w,21,304,308,319,155,161,569.6,599.76,99.975,103.845,242,0.0,2.0,0.0016,3.0841634); } // southeast-cover-fern-shadow
+        if slot == 5 { return paint(w,0 - 1,304,530,345,179,136,117.76,555.84,104.6792,79.5328,242,3.0,0.6,0.0007,0.4874904); } // southeast-hemlock-bank
+        if slot == 6 { return paint(w,23,304,281,861,212,92,856.4778082,566.4032877,102.0992,23.482816,242,0.0,0.6,0.0007,3.5574476); } // southeast-cover-tidal-fringe
+        if slot == 7 { return paint(w,0 - 1,304,530,345,0 - 179,136,368.64,664.56,126.348224,95.996416,242,0.0,1.2,0.0011,0.3427764); } // southeast-near-fern
+        if slot == 8 { return paint(w,0 - 1,304,308,319,155,161,204.8,648.0,118.26376,122.841712,242,0.0,1.2,0.0011,4.3905738); } // southeast-near-devils-club
+        if slot == 9 { return paint(w,0 - 1,304,782,348,163,133,1178.88,634.32,132.08868,107.77788,242,0.0,0.0,0.0,3.7862653); } // southeast-near-leaves
+    }
+    if area == 8 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.1 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,302,305,76,141,178,921.6,576.0,22.45284,28.34472,158,0.0,2.0,0.0016,0.1048358); } // tundra-far-cottongrass
+        if slot == 1 { return paint(w,0 - 1,302,553,395,141,99,1024.0,604.8,48.1233,33.7887,242,0.0,1.2,0.0011,1.249643); } // tundra-peat-shrub
+        if slot == 2 { return paint(w,0 - 1,302,547,128,163,129,217.6,590.4,55.988544,44.309952,242,0.0,1.2,0.0011,6.11389); } // tundra-snow-flower
+        if slot == 3 { return paint(w,0 - 1,302,42,918,0 - 201,24,921.6,424.8,103.716,5.69664,242,0.0,0.6,0.0007,0.7371589); } // tundra-channel-edge-prop
+        if slot == 4 { return paint(w,0 - 1,302,529,904,195,49,691.2,540.0,114.036,14.3276,242,0.0,0.6,0.0007,4.0267085); } // tundra-peat-edge
+        if slot == 5 { return paint(w,24,302,814,65,121,191,720.64,582.48,58.2736,91.9856,242,0.0,2.0,0.0016,5.4744725); } // tundra-cover-lake-sedge
+        if slot == 6 { return paint(w,25,302,300,395,0 - 155,99,817.92,624.96,79.98,51.084,242,0.0,2.0,0.0016,5.5574398); } // tundra-cover-hummock-lip
+        if slot == 7 { return paint(w,26,302,529,904,195,49,696.32,444.96,125.775,16.75065,242,0.0,0.6,0.0007,0.3116521); } // tundra-cover-back-pond
+        if slot == 8 { return paint(w,0 - 1,302,62,355,0 - 140,142,913.92,676.08,88.49512,89.759336,242,0.0,2.0,0.0016,2.8962482); } // tundra-near-willow
+        if slot == 9 { return paint(w,0 - 1,302,300,395,155,99,1011.2,648.0,108.376,69.2208,242,0.0,0.0,0.0,3.5027192); } // tundra-near-lichen
+        if slot == 10 { return paint(w,0 - 1,302,72,78,121,175,256.0,655.2,93.008828,134.5169,242,0.0 - 3.0,2.0,0.0016,0.6400156); } // tundra-near-tussock
+    }
+    if area == 9 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.43 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,305,541,382,180,85,281.6,475.2,27.2376,12.8622,158,0.0,0.0,0.0,4.1261107); } // alpine-far-lichen
+        if slot == 1 { return paint(w,0 - 1,305,311,71,143,158,363.52,468.72,20.688525,22.85865,242,0.0,2.0,0.0016,1.0998312); } // alpine-snow-cotton
+        if slot == 2 { return paint(w,0 - 1,305,284,610,191,93,780.8,475.2,43.024278,20.948994,242,0.0,0.0,0.0,1.0103879); } // alpine-scree-rock
+        if slot == 3 { return paint(w,27,305,801,355,151,112,563.2,574.56,88.3048,65.4976,242,0.0,2.0,0.0016,4.9005454); } // alpine-cover-heath
+        if slot == 4 { return paint(w,0 - 1,305,541,382,180,85,537.6,576.0,95.976,45.322,242,0.0,2.0,0.0016,5.3785575); } // alpine-mountain-flowers
+        if slot == 5 { return paint(w,28,305,284,610,0 - 191,93,746.24,597.6,119.9098,58.3854,242,0.0,0.0,0.0,0.7662581); } // alpine-cover-lower-scree
+        if slot == 6 { return paint(w,0 - 1,305,50,589,175,115,949.76,514.08,73.745,48.461,242,0.0,0.0,0.0,3.7850391); } // alpine-lower-rock
+        if slot == 7 { return paint(w,29,305,801,355,151,112,870.4,580.32,72.7216,53.9392,242,0.0,2.0,0.0016,1.1928371); } // alpine-cover-leeward
+        if slot == 8 { return paint(w,0 - 1,305,801,355,151,112,230.4,633.6,102.162372,75.776064,242,0.0 - 2.0,2.0,0.0016,2.5145557); } // alpine-near-heath
+        if slot == 9 { return paint(w,0 - 1,305,791,607,177,96,704.0,655.2,127.810284,69.320832,242,0.0,0.0,0.0,0.5952909); } // alpine-near-moss
+        if slot == 10 { return paint(w,0 - 1,305,50,589,175,115,1075.2,633.6,140.7735,92.5083,242,0.0,0.0,0.0,3.452885); } // alpine-near-boulder
+    }
+    if area == 10 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.14 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,307,819,68,103,217,947.2,511.2,22.10586,46.57254,158,0.0,0.6,0.0007,5.8760597); } // willow-far-spruce
+        if slot == 1 { return paint(w,0 - 1,307,79,90,167,179,371.2,547.2,56.411264,60.464768,242,0.0,1.2,0.0011,3.2461775); } // willow-snow-shrub
+        if slot == 2 { return paint(w,0 - 1,307,336,65,0 - 101,214,716.8,547.2,37.229004,78.881256,242,0.0,2.0,0.0016,0.1654287); } // willow-bare-stems
+        if slot == 3 { return paint(w,30,307,631,667,139,107,614.4,598.32,92.0458,70.8554,242,0.0,0.0,0.0,5.9885377); } // willow-cover-snow-drift
+        if slot == 4 { return paint(w,0 - 1,307,544,126,153,147,282.88,549.36,90.7902,87.2298,242,3.0,0.0,0.0,0.4874368); } // willow-left-perch
+        if slot == 5 { return paint(w,0 - 1,307,544,126,0 - 153,147,1113.6,540.0,97.3692,93.5508,242,0.0 - 3.0,0.0,0.0,6.0773556); } // willow-right-perch
+        if slot == 6 { return paint(w,31,307,336,65,0 - 101,214,719.36,588.24,62.5392,132.5088,242,0.0,2.0,0.0016,5.4573268); } // willow-cover-bare-willow
+        if slot == 7 { return paint(w,32,307,318,359,123,190,464.64,602.64,80.3928,124.184,242,0.0,2.0,0.0016,3.9245529); } // willow-cover-low-alder
+        if slot == 8 { return paint(w,0 - 1,307,318,359,123,190,230.4,633.6,88.15164,136.1692,242,0.0 - 2.0,2.0,0.0016,5.4628198); } // willow-near-alder
+        if slot == 9 { return paint(w,0 - 1,307,238,634,134,139,947.2,633.6,103.840352,107.714992,242,0.0,0.0,0.0,1.4206015); } // willow-near-snow-rock
+        if slot == 10 { return paint(w,0 - 1,307,631,667,139,107,337.92,667.44,87.60892,67.43996,242,0.0,0.0,0.0,5.8994958); } // willow-near-snow-mound
+    }
+    if area == 11 {
+        let w: Wind = Wind { clock: clock, gust: 1.0 + 1.2 * breeze, active: active, power: shake, guided: guided };
+        if slot == 0 { return paint(w,0 - 1,303,363,55,55,195,921.6,583.2,10.04938,35.62962,158,0.0,1.2,0.0011,2.16735); } // river-far-willow
+        if slot == 1 { return paint(w,0 - 1,303,332,600,102,112,364.8,576.72,34.476,37.856,242,0.0,0.0,0.0,2.1337989); } // river-silt-rock
+        if slot == 2 { return paint(w,0 - 1,303,870,74,43,176,870.4,604.8,15.410512,63.075584,242,0.0,1.2,0.0011,1.7161721); } // river-bank-horsetail
+        if slot == 3 { return paint(w,0 - 1,303,35,874,210,48,921.6,439.2,111.972,12.284928,242,0.0,0.6,0.0007,1.9771748); } // river-channel-cover
+        if slot == 4 { return paint(w,0 - 1,303,287,853,0 - 204,84,896.0,496.8,119.2992,25.544064,242,0.0,0.6,0.0007,5.0517355); } // river-bank-cover
+        if slot == 5 { return paint(w,33,303,335,347,106,132,712.96,583.2,67.4584,84.0048,242,0.0,2.0,0.0016,4.7157064); } // river-cover-bank-willow
+        if slot == 6 { return paint(w,0 - 1,303,544,621,172,94,267.52,547.2,106.5024,58.2048,242,2.0,0.0,0.0,2.9703848); } // river-drift-log
+        if slot == 7 { return paint(w,34,303,544,621,0 - 172,94,565.76,557.28,107.9816,59.0132,242,0.0,0.0,0.0,6.0920817); } // river-cover-silt-root
+        if slot == 8 { return paint(w,35,303,287,853,204,84,714.24,452.88,143.8608,31.395504,242,0.0,0.6,0.0007,0.4043649); } // river-cover-backwater-run
+        if slot == 9 { return paint(w,0 - 1,303,335,347,0 - 106,132,1024.0,648.0,75.96808,94.60176,242,0.0,1.2,0.0011,2.4395938); } // river-near-willow
+        if slot == 10 { return paint(w,0 - 1,303,844,563,87,152,256.0,655.2,68.429328,119.554688,242,0.0 - 2.0,2.0,0.0016,4.4574343); } // river-near-grass
+    }
+    return ui.skip();
+}
+
+// Return the insertion point between sorted props. A forced pass behind
+// wins over a pass in front. Coordinates refer to the dog's paws.
+fn dog_slot(area: i32, guided: bool, x: f64, y: f64) -> (result: i32) {
+    if area == 0 {
+        if ui.inside(x,y,1075.2,531.36,153.6,129.6) && (y <= 648.0) { return 10; }
+        if ui.inside(x,y,851.2,523.44,140.8,122.4) && (y <= 633.6) { return 9; }
+        if guided && (ui.inside(x,y,649.8247805,500.9043512,147.2,97.92) && (y <= 587.0739512)) { return 8; }
+        if guided && (ui.inside(x,y,311.68,523.6704,147.2,97.92) && (y <= 609.84)) { return 7; }
+        if ui.inside(x,y,126.72,571.32,166.4,39.6) && (y <= 606.96) { return 6; }
+        if ui.inside(x,y,934.4,538.92,230.4,25.2) && (y <= 561.6) { return 5; }
+        if guided && (ui.inside(x,y,497.28,520.0704,147.2,97.92) && (y <= 606.24)) { return 4; }
+        if ui.inside(x,y,870.4,487.44,102.4,72.0) && (y <= 552.24) { return 3; }
+        if ui.inside(x,y,12.8,511.2,102.4,144.0) { return 2; }
+        if ui.inside(x,y,444.8,507.6,83.2,108.0) && (y <= 604.8) { return 1; }
+        if ui.inside(x,y,1075.2,531.36,153.6,129.6) && (y > 648.0) { return 11; }
+        if ui.inside(x,y,851.2,523.44,140.8,122.4) && (y > 633.6) { return 10; }
+        if guided && (ui.inside(x,y,649.8247805,500.9043512,147.2,97.92) && (y > 587.0739512)) { return 9; }
+        if guided && (ui.inside(x,y,311.68,523.6704,147.2,97.92) && (y > 609.84)) { return 8; }
+        if ui.inside(x,y,126.72,571.32,166.4,39.6) && (y > 606.96) { return 7; }
+        if ui.inside(x,y,934.4,538.92,230.4,25.2) && (y > 561.6) { return 6; }
+        if guided && (ui.inside(x,y,497.28,520.0704,147.2,97.92) && (y > 606.24)) { return 5; }
+        if ui.inside(x,y,870.4,487.44,102.4,72.0) && (y > 552.24) { return 4; }
+        return 3;
+    }
+    if area == 1 {
+        if ui.inside(x,y,979.2,525.6,140.8,144.0) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,166.4,538.56,128.0,129.6) && (y <= 655.2) { return 9; }
+        if guided && (ui.inside(x,y,636.16,450.5472,192.0,34.56) && (y <= 480.96)) { return 8; }
+        if ui.inside(x,y,908.8,554.76,179.2,39.6) && (y <= 590.4) { return 7; }
+        if guided && (ui.inside(x,y,517.8439344,443.5497443,147.2,97.92) && (y <= 529.7193443)) { return 6; }
+        if ui.inside(x,y,960.0,531.72,230.4,25.2) && (y <= 554.4) { return 5; }
+        if guided && (ui.inside(x,y,405.12,527.2704,147.2,97.92) && (y <= 613.44)) { return 4; }
+        if ui.inside(x,y,326.4,481.32,217.6,25.2) && (y <= 504.0) { return 3; }
+        if ui.inside(x,y,313.6,501.12,89.6,115.2) && (y <= 604.8) { return 1; }
+        if ui.inside(x,y,979.2,525.6,140.8,144.0) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,166.4,538.56,128.0,129.6) && (y > 655.2) { return 10; }
+        if guided && (ui.inside(x,y,636.16,450.5472,192.0,34.56) && (y > 480.96)) { return 9; }
+        if ui.inside(x,y,908.8,554.76,179.2,39.6) && (y > 590.4) { return 8; }
+        if guided && (ui.inside(x,y,517.8439344,443.5497443,147.2,97.92) && (y > 529.7193443)) { return 7; }
+        if ui.inside(x,y,960.0,531.72,230.4,25.2) && (y > 554.4) { return 6; }
+        if guided && (ui.inside(x,y,405.12,527.2704,147.2,97.92) && (y > 613.44)) { return 5; }
+        if ui.inside(x,y,326.4,481.32,217.6,25.2) && (y > 504.0) { return 4; }
+        return 3;
+    }
+    if area == 2 {
+        if ui.inside(x,y,460.8,532.08,153.6,136.8) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,1062.4,523.44,128.0,122.4) && (y <= 633.6) { return 9; }
+        if ui.inside(x,y,870.4,496.08,128.0,136.8) && (y <= 619.2) { return 8; }
+        if guided && (ui.inside(x,y,846.72,493.4304,147.2,97.92) && (y <= 579.6)) { return 7; }
+        if guided && (ui.inside(x,y,507.008,517.2912,192.0,34.56) && (y <= 547.704)) { return 6; }
+        if guided && (ui.inside(x,y,661.12,509.2704,147.2,97.92) && (y <= 595.44)) { return 5; }
+        if ui.inside(x,y,748.8,479.376,217.6,27.36) && (y <= 504.0) { return 4; }
+        if ui.inside(x,y,416.0,440.064,192.0,23.04) && (y <= 460.8) { return 3; }
+        if ui.inside(x,y,214.4,514.08,83.2,100.8) && (y <= 604.8) { return 2; }
+        if ui.inside(x,y,460.8,532.08,153.6,136.8) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,1062.4,523.44,128.0,122.4) && (y > 633.6) { return 10; }
+        if ui.inside(x,y,870.4,496.08,128.0,136.8) && (y > 619.2) { return 9; }
+        if guided && (ui.inside(x,y,846.72,493.4304,147.2,97.92) && (y > 579.6)) { return 8; }
+        if guided && (ui.inside(x,y,507.008,517.2912,192.0,34.56) && (y > 547.704)) { return 7; }
+        if guided && (ui.inside(x,y,661.12,509.2704,147.2,97.92) && (y > 595.44)) { return 6; }
+        if ui.inside(x,y,748.8,479.376,217.6,27.36) && (y > 504.0) { return 5; }
+        return 4;
+    }
+    if area == 3 {
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,979.2,583.2,140.8,72.0) && (y <= 648.0) { return 9; }
+        if ui.inside(x,y,819.2,555.84,115.2,108.0) && (y <= 653.04) { return 8; }
+        if guided && (ui.inside(x,y,627.2,436.8672,192.0,34.56) && (y <= 467.28)) { return 7; }
+        if guided && (ui.inside(x,y,472.96,476.1504,147.2,97.92) && (y <= 562.32)) { return 6; }
+        if guided && (ui.inside(x,y,661.12,500.6304,147.2,97.92) && (y <= 586.8)) { return 5; }
+        if ui.inside(x,y,371.2,495.72,204.8,25.2) && (y <= 518.4) { return 4; }
+        if ui.inside(x,y,876.8,432.216,192.0,23.76) && (y <= 453.6) { return 3; }
+        if ui.inside(x,y,876.8,540.0,89.6,72.0) && (y <= 604.8) { return 2; }
+        if ui.inside(x,y,281.6,491.04,76.8,86.4) && (y <= 568.8) { return 1; }
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,979.2,583.2,140.8,72.0) && (y > 648.0) { return 10; }
+        if ui.inside(x,y,819.2,555.84,115.2,108.0) && (y > 653.04) { return 9; }
+        if guided && (ui.inside(x,y,627.2,436.8672,192.0,34.56) && (y > 467.28)) { return 8; }
+        if guided && (ui.inside(x,y,472.96,476.1504,147.2,97.92) && (y > 562.32)) { return 7; }
+        if guided && (ui.inside(x,y,661.12,500.6304,147.2,97.92) && (y > 586.8)) { return 6; }
+        if ui.inside(x,y,371.2,495.72,204.8,25.2) && (y > 518.4) { return 5; }
+        return 4;
+    }
+    if area == 4 {
+        if ui.inside(x,y,998.4,518.4,153.6,144.0) && (y <= 648.0) { return 9; }
+        if ui.inside(x,y,339.2,547.92,128.0,136.8) && (y <= 671.04) { return 8; }
+        if ui.inside(x,y,83.2,503.28,166.4,64.8) && (y <= 561.6) { return 7; }
+        if guided && (ui.inside(x,y,552.32,513.5904,147.2,97.92) && (y <= 599.76)) { return 6; }
+        if ui.inside(x,y,249.6,501.12,192.0,43.2) && (y <= 540.0) { return 5; }
+        if ui.inside(x,y,896.0,551.376,230.4,27.36) && (y <= 576.0) { return 4; }
+        if guided && (ui.inside(x,y,447.36,543.8304,147.2,97.92) && (y <= 630.0)) { return 3; }
+        if ui.inside(x,y,393.6,480.24,83.2,122.4) && (y <= 590.4) { return 2; }
+        if ui.inside(x,y,627.2,476.64,76.8,86.4) && (y <= 554.4) { return 1; }
+        if ui.inside(x,y,252.8,477.36,57.6,93.6) { return 0; }
+        if ui.inside(x,y,998.4,518.4,153.6,144.0) && (y > 648.0) { return 10; }
+        if ui.inside(x,y,339.2,547.92,128.0,136.8) && (y > 671.04) { return 9; }
+        if ui.inside(x,y,83.2,503.28,166.4,64.8) && (y > 561.6) { return 8; }
+        if guided && (ui.inside(x,y,552.32,513.5904,147.2,97.92) && (y > 599.76)) { return 7; }
+        if ui.inside(x,y,249.6,501.12,192.0,43.2) && (y > 540.0) { return 6; }
+        if ui.inside(x,y,896.0,551.376,230.4,27.36) && (y > 576.0) { return 5; }
+        if guided && (ui.inside(x,y,447.36,543.8304,147.2,97.92) && (y > 630.0)) { return 4; }
+        return 3;
+    }
+    if area == 5 {
+        if ui.inside(x,y,211.2,538.56,140.8,129.6) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,928.0,589.68,140.8,64.8) && (y <= 648.0) { return 9; }
+        if ui.inside(x,y,815.36,564.48,115.2,115.2) && (y <= 668.16) { return 8; }
+        if guided && (ui.inside(x,y,647.68,421.0272,192.0,34.56) && (y <= 451.44)) { return 7; }
+        if guided && (ui.inside(x,y,732.8,527.9904,147.2,97.92) && (y <= 614.16)) { return 6; }
+        if guided && (ui.inside(x,y,625.28,466.7904,147.2,97.92) && (y <= 552.96)) { return 5; }
+        if ui.inside(x,y,774.4,466.92,217.6,25.2) && (y <= 489.6) { return 4; }
+        if ui.inside(x,y,192.0,525.6,76.8,72.0) && (y <= 590.4) { return 3; }
+        if ui.inside(x,y,880.0,522.36,83.2,75.6) && (y <= 590.4) { return 2; }
+        if ui.inside(x,y,211.2,538.56,140.8,129.6) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,928.0,589.68,140.8,64.8) && (y > 648.0) { return 10; }
+        if ui.inside(x,y,815.36,564.48,115.2,115.2) && (y > 668.16) { return 9; }
+        if guided && (ui.inside(x,y,647.68,421.0272,192.0,34.56) && (y > 451.44)) { return 8; }
+        if guided && (ui.inside(x,y,732.8,527.9904,147.2,97.92) && (y > 614.16)) { return 7; }
+        if guided && (ui.inside(x,y,625.28,466.7904,147.2,97.92) && (y > 552.96)) { return 6; }
+        if ui.inside(x,y,774.4,466.92,217.6,25.2) && (y > 489.6) { return 5; }
+        return 4;
+    }
+    if area == 6 {
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y <= 655.2) { return 9; }
+        if ui.inside(x,y,1024.0,555.84,153.6,86.4) && (y <= 633.6) { return 8; }
+        if ui.inside(x,y,377.6,560.88,102.4,108.0) && (y <= 658.08) { return 7; }
+        if guided && (ui.inside(x,y,882.56,472.9824,147.2,65.52) && (y <= 530.64)) { return 6; }
+        if ui.inside(x,y,903.68,580.68,192.0,46.8) && (y <= 622.8) { return 5; }
+        if guided && (ui.inside(x,y,667.52,457.1424,147.2,65.52) && (y <= 514.8)) { return 4; }
+        if ui.inside(x,y,966.4,576.0,166.4,36.0) && (y <= 608.4) { return 3; }
+        if ui.inside(x,y,313.6,463.68,217.6,28.8) && (y <= 489.6) { return 2; }
+        if ui.inside(x,y,1096.96,473.04,115.2,72.0) && (y <= 537.84) { return 1; }
+        if ui.inside(x,y,160.0,525.6,140.8,144.0) && (y > 655.2) { return 10; }
+        if ui.inside(x,y,1024.0,555.84,153.6,86.4) && (y > 633.6) { return 9; }
+        if ui.inside(x,y,377.6,560.88,102.4,108.0) && (y > 658.08) { return 8; }
+        if guided && (ui.inside(x,y,882.56,472.9824,147.2,65.52) && (y > 530.64)) { return 7; }
+        if ui.inside(x,y,903.68,580.68,192.0,46.8) && (y > 622.8) { return 6; }
+        if guided && (ui.inside(x,y,667.52,457.1424,147.2,65.52) && (y > 514.8)) { return 5; }
+        return 4;
+    }
+    if area == 7 {
+        if ui.inside(x,y,1102.08,556.56,153.6,86.4) && (y <= 634.32) { return 9; }
+        if ui.inside(x,y,128.0,511.92,153.6,151.2) { return 8; }
+        if ui.inside(x,y,298.24,560.88,140.8,115.2) && (y <= 664.56) { return 7; }
+        if guided && (ui.inside(x,y,760.4778082,535.9904877,192.0,34.56) && (y <= 566.4032877)) { return 6; }
+        if ui.inside(x,y,70.4,498.816,94.72,63.36) && (y <= 555.84) { return 5; }
+        if guided && (ui.inside(x,y,496.0,513.5904,147.2,97.92) && (y <= 599.76)) { return 4; }
+        if ui.inside(x,y,748.8,536.976,217.6,27.36) && (y <= 561.6) { return 3; }
+        if ui.inside(x,y,992.0,524.16,115.2,57.6) && (y <= 576.0) { return 2; }
+        if ui.inside(x,y,387.2,477.36,96.0,93.6) && (y <= 561.6) { return 1; }
+        if ui.inside(x,y,201.6,442.08,57.6,100.8) { return 0; }
+        if ui.inside(x,y,1102.08,556.56,153.6,86.4) && (y > 634.32) { return 10; }
+        if ui.inside(x,y,298.24,560.88,140.8,115.2) && (y > 664.56) { return 8; }
+        if guided && (ui.inside(x,y,760.4778082,535.9904877,192.0,34.56) && (y > 566.4032877)) { return 7; }
+        if ui.inside(x,y,70.4,498.816,94.72,63.36) && (y > 555.84) { return 6; }
+        if guided && (ui.inside(x,y,496.0,513.5904,147.2,97.92) && (y > 599.76)) { return 5; }
+        if ui.inside(x,y,748.8,536.976,217.6,27.36) && (y > 561.6) { return 4; }
+        return 3;
+    }
+    if area == 8 {
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,940.8,583.2,140.8,72.0) && (y <= 648.0) { return 9; }
+        if ui.inside(x,y,856.32,578.88,115.2,108.0) && (y <= 676.08) { return 8; }
+        if guided && (ui.inside(x,y,600.32,414.5472,192.0,34.56) && (y <= 444.96)) { return 7; }
+        if guided && (ui.inside(x,y,744.32,538.7904,147.2,97.92) && (y <= 624.96)) { return 6; }
+        if guided && (ui.inside(x,y,647.04,496.3104,147.2,97.92) && (y <= 582.48)) { return 5; }
+        if ui.inside(x,y,582.4,516.024,217.6,26.64) && (y <= 540.0) { return 4; }
+        if ui.inside(x,y,825.6,404.064,192.0,23.04) && (y <= 424.8) { return 3; }
+        if ui.inside(x,y,179.2,525.6,76.8,72.0) && (y <= 590.4) { return 2; }
+        if ui.inside(x,y,979.2,533.52,89.6,79.2) && (y <= 604.8) { return 1; }
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,940.8,583.2,140.8,72.0) && (y > 648.0) { return 10; }
+        if ui.inside(x,y,856.32,578.88,115.2,108.0) && (y > 676.08) { return 9; }
+        if guided && (ui.inside(x,y,600.32,414.5472,192.0,34.56) && (y > 444.96)) { return 8; }
+        if guided && (ui.inside(x,y,744.32,538.7904,147.2,97.92) && (y > 624.96)) { return 7; }
+        if guided && (ui.inside(x,y,647.04,496.3104,147.2,97.92) && (y > 582.48)) { return 6; }
+        if ui.inside(x,y,582.4,516.024,217.6,26.64) && (y > 540.0) { return 5; }
+        return 4;
+    }
+    if area == 9 {
+        if ui.inside(x,y,992.0,549.36,166.4,93.6) && (y <= 633.6) { return 10; }
+        if ui.inside(x,y,627.2,603.36,153.6,57.6) && (y <= 655.2) { return 9; }
+        if ui.inside(x,y,166.4,542.88,128.0,100.8) && (y <= 633.6) { return 8; }
+        if guided && (ui.inside(x,y,796.8,494.1504,147.2,97.92) && (y <= 580.32)) { return 7; }
+        if ui.inside(x,y,879.36,455.76,140.8,64.8) && (y <= 514.08) { return 6; }
+        if guided && (ui.inside(x,y,672.64,539.9424,147.2,65.52) && (y <= 597.6)) { return 5; }
+        if ui.inside(x,y,486.4,498.24,102.4,86.4) && (y <= 576.0) { return 4; }
+        if guided && (ui.inside(x,y,489.6,488.3904,147.2,97.92) && (y <= 574.56)) { return 3; }
+        if ui.inside(x,y,328.32,403.92,70.4,72.0) && (y <= 468.72) { return 1; }
+        if ui.inside(x,y,992.0,549.36,166.4,93.6) && (y > 633.6) { return 11; }
+        if ui.inside(x,y,627.2,603.36,153.6,57.6) && (y > 655.2) { return 10; }
+        if ui.inside(x,y,166.4,542.88,128.0,100.8) && (y > 633.6) { return 9; }
+        if guided && (ui.inside(x,y,796.8,494.1504,147.2,97.92) && (y > 580.32)) { return 8; }
+        if ui.inside(x,y,879.36,455.76,140.8,64.8) && (y > 514.08) { return 7; }
+        if guided && (ui.inside(x,y,672.64,539.9424,147.2,65.52) && (y > 597.6)) { return 6; }
+        if ui.inside(x,y,486.4,498.24,102.4,86.4) && (y > 576.0) { return 5; }
+        if guided && (ui.inside(x,y,489.6,488.3904,147.2,97.92) && (y > 574.56)) { return 4; }
+        return 3;
+    }
+    if area == 10 {
+        if ui.inside(x,y,254.72,596.16,166.4,79.2) && (y <= 667.44) { return 10; }
+        if ui.inside(x,y,870.4,549.36,153.6,93.6) && (y <= 633.6) { return 9; }
+        if ui.inside(x,y,166.4,510.48,128.0,136.8) { return 8; }
+        if guided && (ui.inside(x,y,391.04,516.4704,147.2,97.92) && (y <= 602.64)) { return 7; }
+        if guided && (ui.inside(x,y,645.76,502.0704,147.2,97.92) && (y <= 588.24)) { return 6; }
+        if ui.inside(x,y,1024.0,497.88,179.2,46.8) && (y <= 540.0) { return 5; }
+        if ui.inside(x,y,193.28,510.48,179.2,43.2) && (y <= 549.36) { return 4; }
+        if guided && (ui.inside(x,y,540.8,540.6624,147.2,65.52) && (y <= 598.32)) { return 3; }
+        if ui.inside(x,y,675.2,450.0,83.2,108.0) && (y <= 547.2) { return 2; }
+        if ui.inside(x,y,326.4,462.96,89.6,93.6) && (y <= 547.2) { return 1; }
+        if ui.inside(x,y,918.4,420.48,57.6,100.8) { return 0; }
+        if ui.inside(x,y,254.72,596.16,166.4,79.2) && (y > 667.44) { return 11; }
+        if ui.inside(x,y,870.4,549.36,153.6,93.6) && (y > 633.6) { return 10; }
+        if guided && (ui.inside(x,y,391.04,516.4704,147.2,97.92) && (y > 602.64)) { return 8; }
+        if guided && (ui.inside(x,y,645.76,502.0704,147.2,97.92) && (y > 588.24)) { return 7; }
+        if ui.inside(x,y,1024.0,497.88,179.2,46.8) && (y > 540.0) { return 6; }
+        if ui.inside(x,y,193.28,510.48,179.2,43.2) && (y > 549.36) { return 5; }
+        if guided && (ui.inside(x,y,540.8,540.6624,147.2,65.52) && (y > 598.32)) { return 4; }
+        return 3;
+    }
+    if area == 11 {
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y <= 655.2) { return 10; }
+        if ui.inside(x,y,960.0,531.36,128.0,129.6) && (y <= 648.0) { return 9; }
+        if guided && (ui.inside(x,y,618.24,422.4672,192.0,34.56) && (y <= 452.88)) { return 8; }
+        if guided && (ui.inside(x,y,492.16,499.6224,147.2,65.52) && (y <= 557.28)) { return 7; }
+        if ui.inside(x,y,171.52,508.32,192.0,43.2) && (y <= 547.2) { return 6; }
+        if guided && (ui.inside(x,y,639.36,497.0304,147.2,97.92) && (y <= 583.2)) { return 5; }
+        if ui.inside(x,y,787.2,472.176,217.6,27.36) && (y <= 496.8) { return 4; }
+        if ui.inside(x,y,825.6,418.464,192.0,23.04) && (y <= 439.2) { return 3; }
+        if ui.inside(x,y,828.8,520.56,83.2,93.6) && (y <= 604.8) { return 2; }
+        if ui.inside(x,y,185.6,525.6,140.8,144.0) && (y > 655.2) { return 11; }
+        if ui.inside(x,y,960.0,531.36,128.0,129.6) && (y > 648.0) { return 10; }
+        if guided && (ui.inside(x,y,618.24,422.4672,192.0,34.56) && (y > 452.88)) { return 9; }
+        if guided && (ui.inside(x,y,492.16,499.6224,147.2,65.52) && (y > 557.28)) { return 8; }
+        if ui.inside(x,y,171.52,508.32,192.0,43.2) && (y > 547.2) { return 7; }
+        if guided && (ui.inside(x,y,639.36,497.0304,147.2,97.92) && (y > 583.2)) { return 6; }
+        if ui.inside(x,y,787.2,472.176,217.6,27.36) && (y > 496.8) { return 5; }
+        return 4;
+    }
+    return 0;
+}

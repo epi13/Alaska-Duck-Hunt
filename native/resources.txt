@@ -195,3 +195,11 @@
 223 Watch the water
 224 Scent picked up
 225 Birds away
+300 public/assets/habitat/regions/southcentral-wetland.png
+301 public/assets/habitat/regions/coastal-delta.png
+302 public/assets/habitat/regions/western-tundra.png
+303 public/assets/habitat/regions/boreal-interior.png
+304 public/assets/habitat/regions/southeast-rainforest.png
+305 public/assets/habitat/regions/arctic-alpine.png
+306 public/assets/habitat/regions/aleutian-coast.png
+307 public/assets/habitat/regions/winter-willow.png

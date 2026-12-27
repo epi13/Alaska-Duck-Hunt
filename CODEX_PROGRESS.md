@@ -316,3 +316,16 @@ Last updated: 2026-12-26
   Three SDL traces matched from a freshly extracted package. Guided covers
   an early miss, pause, successful flush, repeat shot and the next pocket.
 - Fixed the SDL provider's layout projection for persistent Boolean fields.
+
+## Native regional foreground and patrols (2026-12-26)
+
+- Ported 96 general placements and 33 mission-only props using all eight
+  supplied regional atlases. Open water remains free of floating plants.
+  Wind uses the original prop phases, gusts and signal-driven rustle.
+- Added anchored rotation and opacity to the engine surface and SDL renderer.
+  The husky follows the authored dry paths in all modes, including the patrol
+  pace cycle, endpoint turns and prop depth rules. Bird emergence still uses
+  a 250 ms depth window. Exact occlusion and ground shadows remain open.
+- Three engine surface tests and nine desktop tests passed. Replayed Classic,
+  all modes and guided events from the extracted Linux package and rendered
+  all twelve areas through Custom Hunt.

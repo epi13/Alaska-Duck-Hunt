@@ -3,6 +3,8 @@ module desktop.tests;
 use desktop.app as app;
 use desktop.encounter as encounters;
 use desktop.habitats as habitats;
+use desktop.scenery as scenery;
+use engine.platform.surface as ui;
 use desktop.options as opts;
 use mncs.test.assertions;
 use mncs.test.suite;
@@ -71,4 +73,22 @@ test habitat_roles() -> (result: TestResult) {
     let decoy: bool = (!goose.valid) && (goose.species == 9);
     let fallback: bool = alpine.valid && (alpine.species == 14);
     return from_assertion(equals_bool(true,decoy && fallback,307));
+}
+
+test patrol_bounds() -> (result: TestResult) {
+    let first: encounters.Encounter = encounters.start(false);
+    let right: encounters.Encounter = encounters.patrol(first,12345,10000.0,10000.0);
+    let left: encounters.Encounter = encounters.patrol(right,12345,19800.0,9800.0);
+    let turn: bool = (right.step.progress == 0.95) && (right.step.heading < 0);
+    let back: bool = (left.step.progress == 0.05) && (left.step.heading > 0);
+    return from_assertion(equals_bool(true,turn && back,308));
+}
+
+test regional_planting() -> (result: TestResult) {
+    let ordinary: ui.Paint = scenery.draw(0,4,false,1100.0,0,1050.0);
+    let calm: ui.Paint = scenery.draw(0,4,true,1100.0,1,1050.0);
+    let shaken: ui.Paint = scenery.draw(0,4,true,1100.0,0,1050.0);
+    let regional: bool = (ordinary.resource == 0) && (calm.resource == 300);
+    let anchored: bool = (calm.x == shaken.x) && (calm.y == shaken.y);
+    return from_assertion(equals_bool(true,regional && (anchored && (calm.value != shaken.value)),309));
 }

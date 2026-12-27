@@ -2,6 +2,7 @@ mncs 0.13;
 module desktop.app;
 use desktop.encounter as huntdog;
 use desktop.habitats as habitat;
+use desktop.scenery as scenery;
 use desktop.options as opts;
 use desktop.catalog as book;
 use hunt.birds as birds;
@@ -79,7 +80,7 @@ fn pick(s: App, x: f64, y: f64) -> (result: Target) {
 }
 fn begin(c: opts.Choice, seed: i64, x: f64, y: f64) -> (result: App) {
     let preset: book.Preset = book.preset(c.mode);
-    return frame(huntdog.initial(),c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,preset.reserve),0,13);
+    return frame(huntdog.start(c.mode == 0),c,Screen.Hunt,seed,0.0,x,y,session.start(c.ammo,preset.reserve),0,13);
 }
 fn result(s: App, r: session.Round, now: f64, sound: i32) -> (result: App) {
     let choice: opts.Choice = opts.completed(s.choice,opts.passed(s.choice,r,now));
@@ -165,7 +166,7 @@ fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: Ap
     let deadline: f64 = (s.choice.seconds as f64) * 1000.0;
     if (s.choice.mode != 2) && (timer >= deadline) { return result(s,s.round,deadline,0); }
     let guided: bool = s.choice.mode == 0;
-    let encounter: huntdog.Encounter = select(guided,huntdog.advance(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence),s.encounter);
+    let encounter: huntdog.Encounter = huntdog.tick(s.encounter,s.choice.area,s.seed,timer,dt,opts.settings(s.choice).cadence,guided);
     let same: bool = select(guided,encounter.wave == s.encounter.wave,wave(s.choice,timer) == wave(s.choice,s.clock));
     let down: i32 = select(same,s.down,0);
     let current: App = frame(encounter,s.choice,Screen.Hunt,s.seed,timer,x,y,s.round,down,0);
@@ -298,23 +299,33 @@ fn sky(weather: i32, clock: f64, index: i32) -> (result: ui.Paint) {
 fn scene(s: App, slot: i32) -> (result: ui.Paint) {
     let weather: i32 = s.choice.weather;
     let count: i32 = select(weather == 0,0,select(weather == 3,1,select(weather == 4,22,116)));
-    if (slot >= 5) && (slot < (5 +| count)) { return sky(weather,s.clock,slot -| 5); }
-    let i: i32 = select(slot < 5,slot,slot -| count);
-    if i == 0 { return ui.image(50 +| s.choice.area,0.0,0.0,1280.0,720.0); }
-    if i <= 3 {
+    let area: i32 = s.choice.area;
+    let guided: bool = s.choice.mode == 0;
+    if slot == 0 { return ui.image(50 +| area,0.0,0.0,1280.0,720.0); }
+    // Draw emerging birds through the cover, then airborne birds above it.
+    if (slot <= 3) || ((slot >= 16) && (slot <= 18)) {
+        let i: i32 = select(slot <= 3,slot,slot -| 15);
         let t: Target = target(s,i -| 1);
+        let release: f64 = select(i == 1,s.encounter.release,s.encounter.partner);
+        let rising: bool = guided && ((s.clock - release) < 250.0);
+        if rising != (slot <= 3) { return ui.skip(); }
         if !t.shown { return ui.skip(); }
         let cell: i32 = (((s.clock * book.cadence(t.species) / 1000.0) as i32) +% i) % 4;
         let sx: i32 = select(cell == 0,0,select(cell == 1,384,select(cell == 2,256,128)));
         let east: bool = select(s.choice.mode == 0,habitat.pocket(s.encounter.pick.site).x < 640.0,(wave(s.choice,s.clock) % 2) == 0);
         return ui.sprite(110 +| t.species,t.x - 55.0,t.y - 55.0,110.0,110.0,sx,256,select(book.left(t.species) == east,0 - 128,128),128);
     }
-    if i == 4 {
-        if s.choice.mode == 0 { return huntdog.husky(s.encounter,s.choice.area,s.clock); }
-        let x: f64 = 78.0 + 480.0 * (1.0 - cos(s.clock * 0.00038));
-        let sx: i32 = (((s.clock / 175.0) as i32) % 2) *% 128;
-        return ui.sprite(4,x,505.0,128.0,128.0,sx,128,select(sin(s.clock * 0.00038) < 0.0,0 - 128,128),128);
+    if slot <= 15 {
+        let pos: habitat.Point = habitat.path(area,s.encounter.step.progress);
+        let dog: i32 = scenery.dog_slot(area,guided,pos.x,pos.y);
+        let index: i32 = slot -| 4;
+        if index != dog {
+            return scenery.draw(area,select(index < dog,index,index -| 1),guided,s.clock,s.encounter.pick.site,s.encounter.signal);
+        }
+        return huntdog.husky(s.encounter,area,s.clock,guided);
     }
+    if slot < (19 +| count) { return sky(weather,s.clock,slot -| 19); }
+    let i: i32 = slot -| 14 -| count;
     if i == 5 { return ui.fill(20.0,18.0,222.0,80.0,338377206); }
     if i == 6 { return ui.text(27,40.0,26.0,0.0,16.0,2831997695); }
     if i == 7 { return ui.number(s.round.score,40.0,46.0,0.0,31.0,4289800703); }

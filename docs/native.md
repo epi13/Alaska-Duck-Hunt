@@ -17,10 +17,11 @@ for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
 All nine presets and twelve locations are available in this checkpoint.
 The native route has no Node, TypeScript, Phaser, browser or WebAssembly
-dependency. Guided hunts now use the mapped husky patrols and cover pockets. Watch
-for scent or water signals before firing. Full bird behavior, foreground
-cover artwork, profile
-history, control settings and the audio mix still need migration.
+dependency. All modes use mapped husky patrols and the regional foreground
+art. In guided hunts, watch for scent or water signals before firing.
+Full bird behavior, profile history, control settings and the audio mix
+still need migration. Bird emergence uses a timed depth change. Exact
+per-bird occlusion, contact shadows and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.
 
 The game module in mncs/desktop/app.mncs imports hunt and engine modules.

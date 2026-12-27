@@ -10,10 +10,28 @@ record Encounter {
     wave: i32, pick: map.Pick, count: i32, step: dog.Step,
     start: f64, signal: f64, release: f64, due: f64, partner: f64
 }
-fn initial() -> (result: Encounter) {
+fn start(guided: bool) -> (result: Encounter) {
     return Encounter { wave: 0, pick: map.Pick { site: 0 - 1, species: 0 - 1, valid: false },
-        count: 0, step: dog.Step { progress: 0.5, heading: 1, near: false, pose: dog.Pose.Idle },
-        start: 0.0, signal: 0.0, release: 0.0, due: 350.0, partner: 0.0 };
+        count: 0, step: dog.Step { progress: select(guided,0.5,0.05), heading: 1, near: false, pose: dog.Pose.Idle },
+        start: 0.0, signal: 0.0, release: 0.0, due: select(guided,350.0,0.0), partner: 0.0 };
+}
+fn initial() -> (result: Encounter) { return start(true); }
+
+// The 101 visibility samples of each authored patrol at 1280x720
+// give the same 5% and 95% endpoints after the husky margin.
+fn patrol(e: Encounter, seed: i64, now: f64, dt: f64) -> (result: Encounter) {
+    let offset: i64 = (flock.draw(seed,2) * dog.cycle()) as i64;
+    let time: i64 = ((now as i64) +% offset) % (dog.cycle() as i64);
+    let pose: dog.Pose = dog.patrol(time as f64);
+    let moved: dog.Step = dog.walk(e.step.progress,e.step.heading,dog.pace(pose),dt,0.05,0.95);
+    let step: dog.Step = dog.Step { progress: moved.progress, heading: moved.heading, near: false, pose: pose };
+    let turn: f64 = select(moved.heading != e.step.heading,now + 280.0,e.due);
+    return Encounter { wave: 0, pick: e.pick, count: 0, step: step, start: 0.0,
+        signal: 0.0, release: 0.0, due: turn, partner: 0.0 };
+}
+fn tick(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64, guided: bool) -> (result: Encounter) {
+    if guided { return advance(e,area,seed,now,dt,cadence); }
+    return patrol(e,seed,now,dt);
 }
 fn advance(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64) -> (result: Encounter) {
     let released: bool = e.release > 0.0;
@@ -38,13 +56,14 @@ fn advance(e: Encounter, area: i32, seed: i64, now: f64, dt: f64, cadence: f64) 
         due: select(code == 2,due,e.due),
         partner: select(code == 2,cover.stagger(now,1,flock.draw(stream,3)),e.partner) };
 }
-fn husky(e: Encounter, area: i32, now: f64) -> (result: ui.Paint) {
+fn husky(e: Encounter, area: i32, now: f64, guided: bool) -> (result: ui.Paint) {
     let p: map.Point = map.path(area,e.step.progress);
     let stride: i32 = ((now / 160.0) as i32) % 2;
-    let cell: i32 = match e.step.pose {
+    let frame: i32 = match e.step.pose {
         Idle => 0, Sniff => 1, Walk => 2 +| stride, Trot => 4 +| stride,
         Cautious => 8, Alert => 9, Look => 10, Watch => 14, React => 13,
     };
+    let cell: i32 = select((!guided) && (now < e.due),11,frame);
     return ui.sprite(4,p.x - p.size * 0.5,p.y - p.size * 0.875,p.size,p.size,
         (cell % 4) *% 128,(cell / 4) *% 128,e.step.heading *% 128,128);
 }
