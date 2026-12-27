@@ -583,3 +583,19 @@ Last updated: 2026-12-26
 - Campaign still uses scripted start anchors. Followers and returning
   birds project onto their original region, without searching neighboring
   regions of the same surface. Scale remains fixed after spawn.
+
+## Campaign cover projection (2026-12-26)
+
+- Bound all 36 cover sites to the original habitat regions. Projected
+  leaders and partners must be within 0.055 normalized units of their
+  intended positions. Partners must stay at least 17 world pixels away.
+  A water cue on rock or shoreline no longer forces a swimming pose.
+  Campaign birds use depth-based scale and depart without landing.
+- Matched 108 compiled projections against the authored geometry. Tested
+  1,200 opening encounters across all 12 areas and repeated them with
+  two birds requested. All 3,600 staged birds stayed hidden until release
+  and became visible on takeoff.
+- All 33 rules and 45 desktop tests passed. The 16 extracted replays
+  passed with unchanged inputs. Depth adjustments moved the Mat-Su
+  passing result to 1,014 points and the failed result to 256. All 81
+  runtime assets matched. The SDL adapter remains a C dependency.

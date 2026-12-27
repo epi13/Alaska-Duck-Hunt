@@ -72,8 +72,9 @@ Some make a circling return before their final departure.
 Free hunts sample full habitat polygons and follow the bends of shore
 and perch paths. Birds are sized by the depth of their starting point.
 Flocks try alternate positions to avoid crowding. Movement and landing
-stay on the selected region. Campaign starts still use scripted cover
-anchors. Some controls, voice fades, contact shadows and distant scenery
+stay on the selected region. Campaign birds start on the mapped surface
+nearest their cover cue. Pairs need at least 17 pixels of separation.
+Some controls, voice fades, contact shadows and distant scenery
 remain incomplete.
 The browser references are commit 1300973 and the newer artwork and
 motion revision c6ff4d7. Native flight uses the revised species rhythms

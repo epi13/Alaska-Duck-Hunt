@@ -5,7 +5,7 @@ use hunt.cover as cover;
 // Authored coordinates projected onto the 1280 by 720 playfield.
 // Each patrol segment is parameterized by its normalized arc length.
 record Point { x: f64, y: f64, size: f64 }
-record Site { x: f64, y: f64, water: bool, goal: f64 }
+record Site { region: i32, wet: bool, grass: bool, conceal: bool, x: f64, y: f64, water: bool, goal: f64 }
 record Pick { site: i32, species: i32, valid: bool }
 fn segment(t: f64, start: f64, end: f64, x: f64, y: f64, dx: f64, dy: f64, a: f64, b: f64) -> (result: Point) {
     let u: f64 = (t - start) / (end - start);
@@ -101,42 +101,42 @@ fn path(area: i32, t: f64) -> (result: Point) {
     return segment(t,0.771837549,1.0,0.77,0.91,0.23,0.0 - 0.03,0.72,0.96);
 }
 fn pocket(id: i32) -> (result: Site) {
-    if id == 0 { return Site { x: 570.88, y: 594.72, water: false, goal: 0.44375 }; } // matsu pond reeds
-    if id == 1 { return Site { x: 385.28, y: 598.32, water: false, goal: 0.29375 }; } // matsu sedge clumps
-    if id == 2 { return Site { x: 723.2, y: 581.76, water: false, goal: 0.55625 }; } // matsu pond bend
-    if id == 3 { return Site { x: 478.72, y: 601.92, water: false, goal: 0.36875 }; } // cook saltmarsh sedge
-    if id == 4 { return Site { x: 591.36, y: 524.88, water: false, goal: 0.48125 }; } // cook tide line
-    if id == 5 { return Site { x: 732.16, y: 469.44, water: true, goal: 0.55625 }; } // cook shallow tide channel
-    if id == 6 { return Site { x: 734.72, y: 583.92, water: false, goal: 0.575 }; } // copper delta sedge
-    if id == 7 { return Site { x: 602.88, y: 542.88, water: true, goal: 0.48125 }; } // copper braided channel edge
-    if id == 8 { return Site { x: 920.32, y: 568.08, water: false, goal: 0.70625 }; } // copper sedge island
-    if id == 9 { return Site { x: 734.72, y: 575.28, water: false, goal: 0.575 }; } // yk peat-bank sedge
-    if id == 10 { return Site { x: 546.56, y: 550.8, water: false, goal: 0.44375 }; } // yk mudflat fringe
-    if id == 11 { return Site { x: 723.2, y: 455.76, water: true, goal: 0.575 }; } // yk tidal slough
-    if id == 12 { return Site { x: 520.96, y: 618.48, water: false, goal: 0.40625 }; } // interior spruce understory
-    if id == 13 { return Site { x: 625.92, y: 588.24, water: false, goal: 0.5 }; } // interior slough-bank sedge
-    if id == 14 { return Site { x: 728.32, y: 444.24, water: true, goal: 0.55625 }; } // interior spruce slough
-    if id == 15 { return Site { x: 698.88, y: 541.44, water: false, goal: 0.55625 }; } // arctic low pond sedge
-    if id == 16 { return Site { x: 806.4, y: 602.64, water: false, goal: 0.63125 }; } // arctic dwarf willow edge
-    if id == 17 { return Site { x: 743.68, y: 439.92, water: true, goal: 0.575 }; } // arctic tundra pond channel
-    if id == 18 { return Site { x: 741.12, y: 503.28, water: true, goal: 0.55625 }; } // aleutian basalt outcrop
-    if id == 19 { return Site { x: 631.04, y: 469.44, water: true, goal: 0.48125 }; } // aleutian outside the breakers
-    if id == 20 { return Site { x: 956.16, y: 519.12, water: true, goal: 0.7625 }; } // aleutian rocky headland
-    if id == 21 { return Site { x: 569.6, y: 588.24, water: false, goal: 0.44375 }; } // southeast rainforest fern bank
-    if id == 22 { return Site { x: 663.04, y: 503.28, water: true, goal: 0.51875 }; } // southeast estuary inlet
-    if id == 23 { return Site { x: 856.32, y: 561.6, water: false, goal: 0.65 }; } // southeast tidal fringe
-    if id == 24 { return Site { x: 720.64, y: 570.96, water: false, goal: 0.575 }; } // tundra lake sedge
-    if id == 25 { return Site { x: 817.92, y: 613.44, water: false, goal: 0.63125 }; } // tundra tundra hummock
-    if id == 26 { return Site { x: 696.32, y: 433.44, water: true, goal: 0.575 }; } // tundra back pond
-    if id == 27 { return Site { x: 563.2, y: 563.04, water: false, goal: 0.44375 }; } // alpine lower heath
-    if id == 28 { return Site { x: 746.24, y: 586.08, water: false, goal: 0.575 }; } // alpine rock and low willow
-    if id == 29 { return Site { x: 870.4, y: 568.8, water: false, goal: 0.6875 }; } // alpine leeward dwarf shrubs
-    if id == 30 { return Site { x: 614.4, y: 586.8, water: false, goal: 0.48125 }; } // willow low snowdrift
-    if id == 31 { return Site { x: 719.36, y: 576.72, water: false, goal: 0.55625 }; } // willow bare willow stems
-    if id == 32 { return Site { x: 464.64, y: 591.12, water: false, goal: 0.36875 }; } // willow snowy brush
-    if id == 33 { return Site { x: 712.96, y: 571.68, water: false, goal: 0.55625 }; } // river floodplain willow
-    if id == 34 { return Site { x: 565.76, y: 545.76, water: false, goal: 0.4625 }; } // river silt-bank driftwood
-    return Site { x: 714.24, y: 441.36, water: true, goal: 0.575 }; // river quiet backwater
+    if id == 0 { return Site { region: 4, wet: false, grass: true, conceal: true, x: 570.88, y: 594.72, water: false, goal: 0.44375 }; } // matsu pond reeds
+    if id == 1 { return Site { region: 4, wet: false, grass: true, conceal: true, x: 385.28, y: 598.32, water: false, goal: 0.29375 }; } // matsu sedge clumps
+    if id == 2 { return Site { region: 2, wet: false, grass: false, conceal: false, x: 723.2, y: 581.76, water: false, goal: 0.55625 }; } // matsu pond bend
+    if id == 3 { return Site { region: 12, wet: false, grass: true, conceal: true, x: 478.72, y: 601.92, water: false, goal: 0.36875 }; } // cook saltmarsh sedge
+    if id == 4 { return Site { region: 10, wet: false, grass: false, conceal: false, x: 591.36, y: 524.88, water: false, goal: 0.48125 }; } // cook tide line
+    if id == 5 { return Site { region: 9, wet: true, grass: false, conceal: false, x: 732.16, y: 469.44, water: true, goal: 0.55625 }; } // cook shallow tide channel
+    if id == 6 { return Site { region: 19, wet: false, grass: true, conceal: true, x: 734.72, y: 583.92, water: false, goal: 0.575 }; } // copper delta sedge
+    if id == 7 { return Site { region: 16, wet: false, grass: false, conceal: false, x: 602.88, y: 542.88, water: true, goal: 0.48125 }; } // copper braided channel edge
+    if id == 8 { return Site { region: 19, wet: false, grass: true, conceal: true, x: 920.32, y: 568.08, water: false, goal: 0.70625 }; } // copper sedge island
+    if id == 9 { return Site { region: 27, wet: false, grass: true, conceal: true, x: 734.72, y: 575.28, water: false, goal: 0.575 }; } // yk peat-bank sedge
+    if id == 10 { return Site { region: 26, wet: false, grass: false, conceal: false, x: 546.56, y: 550.8, water: false, goal: 0.44375 }; } // yk mudflat fringe
+    if id == 11 { return Site { region: 23, wet: true, grass: false, conceal: false, x: 723.2, y: 455.76, water: true, goal: 0.575 }; } // yk tidal slough
+    if id == 12 { return Site { region: 36, wet: false, grass: false, conceal: true, x: 520.96, y: 618.48, water: false, goal: 0.40625 }; } // interior spruce understory
+    if id == 13 { return Site { region: 34, wet: false, grass: true, conceal: true, x: 625.92, y: 588.24, water: false, goal: 0.5 }; } // interior slough-bank sedge
+    if id == 14 { return Site { region: 30, wet: true, grass: false, conceal: false, x: 728.32, y: 444.24, water: true, goal: 0.55625 }; } // interior spruce slough
+    if id == 15 { return Site { region: 44, wet: false, grass: true, conceal: true, x: 698.88, y: 541.44, water: false, goal: 0.55625 }; } // arctic low pond sedge
+    if id == 16 { return Site { region: 46, wet: false, grass: false, conceal: true, x: 806.4, y: 602.64, water: false, goal: 0.63125 }; } // arctic dwarf willow edge
+    if id == 17 { return Site { region: 40, wet: true, grass: false, conceal: false, x: 743.68, y: 439.92, water: true, goal: 0.575 }; } // arctic tundra pond channel
+    if id == 18 { return Site { region: 51, wet: false, grass: false, conceal: false, x: 741.12, y: 503.28, water: true, goal: 0.55625 }; } // aleutian basalt outcrop
+    if id == 19 { return Site { region: 48, wet: true, grass: false, conceal: false, x: 631.04, y: 469.44, water: true, goal: 0.48125 }; } // aleutian outside the breakers
+    if id == 20 { return Site { region: 51, wet: false, grass: false, conceal: false, x: 956.16, y: 519.12, water: true, goal: 0.7625 }; } // aleutian rocky headland
+    if id == 21 { return Site { region: 60, wet: false, grass: true, conceal: true, x: 569.6, y: 588.24, water: false, goal: 0.44375 }; } // southeast rainforest fern bank
+    if id == 22 { return Site { region: 55, wet: true, grass: false, conceal: false, x: 663.04, y: 503.28, water: true, goal: 0.51875 }; } // southeast estuary inlet
+    if id == 23 { return Site { region: 57, wet: false, grass: false, conceal: false, x: 856.32, y: 561.6, water: false, goal: 0.65 }; } // southeast tidal fringe
+    if id == 24 { return Site { region: 68, wet: false, grass: true, conceal: true, x: 720.64, y: 570.96, water: false, goal: 0.575 }; } // tundra lake sedge
+    if id == 25 { return Site { region: 70, wet: false, grass: false, conceal: true, x: 817.92, y: 613.44, water: false, goal: 0.63125 }; } // tundra tundra hummock
+    if id == 26 { return Site { region: 64, wet: true, grass: false, conceal: false, x: 696.32, y: 433.44, water: true, goal: 0.575 }; } // tundra back pond
+    if id == 27 { return Site { region: 72, wet: false, grass: false, conceal: true, x: 563.2, y: 563.04, water: false, goal: 0.44375 }; } // alpine lower heath
+    if id == 28 { return Site { region: 72, wet: false, grass: false, conceal: true, x: 746.24, y: 586.08, water: false, goal: 0.575 }; } // alpine rock and low willow
+    if id == 29 { return Site { region: 72, wet: false, grass: false, conceal: true, x: 870.4, y: 568.8, water: false, goal: 0.6875 }; } // alpine leeward dwarf shrubs
+    if id == 30 { return Site { region: 75, wet: false, grass: false, conceal: true, x: 614.4, y: 586.8, water: false, goal: 0.48125 }; } // willow low snowdrift
+    if id == 31 { return Site { region: 75, wet: false, grass: false, conceal: true, x: 719.36, y: 576.72, water: false, goal: 0.55625 }; } // willow bare willow stems
+    if id == 32 { return Site { region: 75, wet: false, grass: false, conceal: true, x: 464.64, y: 591.12, water: false, goal: 0.36875 }; } // willow snowy brush
+    if id == 33 { return Site { region: 85, wet: false, grass: true, conceal: true, x: 712.96, y: 571.68, water: false, goal: 0.55625 }; } // river floodplain willow
+    if id == 34 { return Site { region: 84, wet: false, grass: false, conceal: false, x: 565.76, y: 545.76, water: false, goal: 0.4625 }; } // river silt-bank driftwood
+    return Site { region: 81, wet: true, grass: false, conceal: false, x: 714.24, y: 441.36, water: true, goal: 0.575 }; // river quiet backwater
 }
 // Filtered by surface, region, family and mission role. Weights depend
 // on both the previous site and previous species.

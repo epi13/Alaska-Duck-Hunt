@@ -484,3 +484,33 @@ test mapped_flock() -> (result: TestResult) {
     let placed: bool = (p.distance2 < 0.000000000001) && (q.distance2 < 0.000000000001);
     return from_assertion(equals_bool(true,placed && (separation >= 27.72),356));
 }
+
+test campaign_projection() -> (result: TestResult) {
+    let bend: habitats.Site = habitats.pocket(2);
+    let lead: flight.Spot = flight.stage(0,bend,flight.none(),false,1);
+    let partner: flight.Spot = flight.stage(0,bend,lead,true,1);
+    let on_path: bool = (lead.x > 723.4247) && (lead.x < 723.4249);
+    let follows: bool = (partner.y > 589.2701) && (partner.y < 589.2703);
+    let distinct: bool = (partner.space > 0.0) && ((lead.x - partner.x) > 17.0);
+    return from_assertion(equals_bool(true,on_path && (follows && distinct),357));
+}
+
+test campaign_partner_limits() -> (result: TestResult) {
+    let marsh: habitats.Site = habitats.pocket(3);
+    let lead: flight.Spot = flight.stage(1,marsh,flight.none(),false,1);
+    let clear: flight.Spot = flight.stage(1,marsh,lead,true,1);
+    let blocked: flight.Spot = flight.stage(1,marsh,lead,true,0 - 1);
+    let crowded: flight.Spot = flight.stage(1,marsh,clear,true,1);
+    let kept: bool = (lead.space > 0.0) && (clear.space > 0.0);
+    return from_assertion(equals_bool(true,kept && ((blocked.space < 0.0) && (crowded.space < 0.0)),358));
+}
+
+test campaign_surface() -> (result: TestResult) {
+    let rock: habitats.Site = habitats.pocket(18);
+    let channel: habitats.Site = habitats.pocket(7);
+    let pool: habitats.Site = habitats.pocket(5);
+    let shore: bool = (rock.water && (!rock.wet)) && (channel.water && (!channel.wet));
+    let wet: bool = pool.water && pool.wet;
+    let grass: bool = habitats.pocket(0).grass && habitats.pocket(30).conceal;
+    return from_assertion(equals_bool(true,(shore && wet) && grass,359));
+}

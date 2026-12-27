@@ -309,8 +309,21 @@ fn choose(g: Group, leader: Spot, batch: Batch, habitat: ground.Habitat, slot: i
     let plan: SlotPlan = SlotPlan { area: batch.choice.area, key: habitat.key, leader: leader, gap: gap, dx: m.x, dy: m.y, rank: slot };
     return follower(g,plan);
 }
-fn placement(g: Group, leader: Spot, batch: Batch, habitat: ground.Habitat, slot: i32, m: flock.Member, x: f64, y: f64) -> (result: Spot) {
-    if batch.choice.mode == 0 { return Spot { x: x, y: y, space: 1.0 }; }
+// The cover cue controls the dog. The mapped surface controls locomotion.
+fn stage(area: i32, site: map.Site, leader: Spot, partner: bool, direction: i32) -> (result: Spot) {
+    let x: f64 = site.x / 1280.0;
+    let y: f64 = site.y / 720.0;
+    let px: f64 = select(partner,cover.partner_x(x,direction),x);
+    let py: f64 = select(partner,cover.partner_y(y),y);
+    let p: picking.Projection = regions.project(site.region,px,py);
+    if (p.distance2 > 0.003025) || (!regions.allowed(area,p)) { return none(); }
+    let wx: f64 = p.x * 1280.0;
+    let wy: f64 = p.y * 720.0;
+    if partner && (!cover.separated(distance(wx - leader.x,wy - leader.y))) { return none(); }
+    return Spot { x: wx, y: wy, space: 1.0 };
+}
+fn placement(g: Group, leader: Spot, batch: Batch, habitat: ground.Habitat, slot: i32, m: flock.Member, site: map.Site, direction: i32) -> (result: Spot) {
+    if batch.choice.mode == 0 { return stage(batch.choice.area,site,leader,slot > 0,direction); }
     return choose(g,leader,batch,habitat,slot,m);
 }
 fn spawn(g: Group, leader_spot: Spot, batch: Batch, slot: i32, index: i32) -> (result: Actor) {
@@ -334,18 +347,16 @@ fn spawn(g: Group, leader_spot: Spot, batch: Batch, slot: i32, index: i32) -> (r
     let leader: i32 = select((id == 14) && (c.area == 10),1,(flock.draw(base,5) * 2.0) as i32);
     let variant: i32 = select(m.variant < 0,select(m.variant == (0 - 1),leader,1 -| leader),m.variant);
     let col: i32 = variant *% 8 +| select(m.alternate,4,0);
-    let sx: f64 = select(slot == 0,site.x,cover.partner_x(site.x / 1280.0,direction) * 1280.0);
-    let sy: f64 = select(slot == 0,site.y,cover.partner_y(site.y / 720.0) * 720.0);
     let span: ground.Habitat = ground.region(c.area,id,flock.draw(base,16));
-    let spot: Spot = placement(g,leader_spot,batch,span,slot,m,sx,sy);
+    let spot: Spot = placement(g,leader_spot,batch,span,slot,m,site,direction);
     if spot.space < 0.0 { return absent(); }
     let px: f64 = spot.x;
     let py: f64 = spot.y;
-    let size: f64 = p.scale * m.scale * select(guided,1.0,regions.scale(span.key,py / 720.0));
+    let size: f64 = p.scale * m.scale * regions.scale(select(guided,site.region,span.key),py / 720.0);
     let rest: birds.State = ground.initial(id,span,flock.draw(seed,18));
-    let hidden: birds.State = birds.hidden_state(site.water,!site.water,id == 12);
+    let hidden: birds.State = birds.hidden_state(site.wet,!site.water,select(id == 12,site.grass,site.conceal));
     let facing: i32 = select(guided,direction,birds.orient(px,1280.0,speed,direction));
-    let water: bool = select(guided,site.water,span.water);
+    let water: bool = select(guided,site.wet,span.water);
     let perch: bool = (!guided) && span.perch;
     let initial: birds.State = select(guided,hidden,rest);
     let lift: f64 = contact.lift(id,birds.index(initial),water,perch,size);
@@ -541,7 +552,7 @@ fn move(a: Actor, state: birds.State, p: Profile, age: f64, dt: f64) -> (result:
     let glide: bool = (!banking) && birds.glide(select(phase < 0.0,phase + cycle,phase),beat,adjust,rise);
     let vy: f64 = core.cruise(a.y,720.0,path,adjust,glide);
     let plan: Journey = journey(a.species,a.seed);
-    return birds.airborne(state,a.x,a.y,1280.0,vx,vy,dt,age,plan.duration,plan.land,
+    return birds.airborne(state,a.x,a.y,1280.0,vx,vy,dt,age,plan.duration,plan.land && (!a.guided),
         a.course.departures,a.course.returning,glide,kind == 1);
 }
 fn region_key(a: Actor) -> (result: i32) {
