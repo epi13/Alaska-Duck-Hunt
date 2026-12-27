@@ -655,3 +655,4 @@
 901 1800 pts   /   8 hits   /   65% aim   /   75% ID
 902 C   Campaign
 903 C   All areas
+904 Reset defaults

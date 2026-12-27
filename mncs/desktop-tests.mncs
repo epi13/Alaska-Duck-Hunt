@@ -792,3 +792,29 @@ test flyways() -> (result: TestResult) {
     let bounds: bool = (campaign.tile(442.0,140.0) < 0) && ((campaign.move(0,80) == 11) && campaign.available(4095,11));
     return from_assertion(equals_bool(true,focus && (prior && (settings && bounds)),431));
 }
+
+test session_presets() -> (result: TestResult) {
+    let menu: app.App = app.update(app.start(12345),0.0,0.0,0.0,0,16);
+    let setup: app.App = app.update(menu,0.0,0.0,0.0,0,38);
+    let changed: app.App = app.update(setup,0.0,780.0,365.0,1,0);
+    let modes: app.App = app.update(changed,0.0,0.0,0.0,0,41);
+    let timed: app.App = app.update(modes,0.0,0.0,0.0,0,35);
+    let back: app.App = app.update(timed,0.0,0.0,0.0,0,41);
+    let again: app.App = app.update(back,0.0,0.0,0.0,0,38);
+    let reset: app.App = app.update(again,0.0,0.0,0.0,0,42);
+    let kept: bool = (again.choice.ammo == changed.choice.ammo) && (changed.choice.ammo != setup.choice.ammo);
+    let fresh: bool = (reset.choice.ammo == setup.choice.ammo) && (timed.choice.mode == 5);
+    let day: opts.Choice = opts.recall(changed.records.presets,8,20270101,7);
+    return from_assertion(equals_bool(true,kept && (fresh && ((day.date == 20270101) && (day.completed == 7))),432));
+}
+
+test custom_memory() -> (result: TestResult) {
+    let target: opts.Choice = opts.with_pool(opts.select_mode(8,20261226,0),5);
+    let custom: opts.Choice = opts.change(opts.change(opts.change(target,5),11),13);
+    let bank: opts.Presets = opts.remember(opts.defaults(),custom);
+    let loaded: opts.Choice = opts.recall(bank,8,20261227,1);
+    let classic: opts.Choice = opts.recall(bank,1,20261227,1);
+    let same: bool = (loaded.pool == 5) && ((loaded.custom == 1) && (loaded.capacity == custom.capacity));
+    let safe: bool = (classic.pool == 0) && (loaded.difficulty == custom.difficulty);
+    return from_assertion(equals_bool(true,same && safe,433));
+}

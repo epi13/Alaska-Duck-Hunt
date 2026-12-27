@@ -859,3 +859,16 @@ Last updated: 2026-12-26
   profile, selected every card in the extracted executable and checked all
   twelve briefing names, weather labels and durations against the catalog.
   The profile remained byte-identical.
+
+### Session mode settings
+
+- Restored independent setup memory for the seven editable modes. Reopening
+  a preset uses the live UTC date and campaign mask. Backspace and Reset
+  defaults affect only the selected mode. Campaign and Daily remain dynamic.
+- The seven in-memory choices increase the retained root from 8560 to 9296
+  bytes. Verified that only this final field changed in all 577 existing
+  replay rows. The on-disk profile stays at 224 bytes.
+- Passed 33 rules and 69 desktop tests, make check, native-package,
+  22 extracted replays, dummy startup and 81 asset comparisons. The edited
+  and revisited Custom Hunt frames matched byte for byte. Both keyboard and
+  pointer reset matched a fresh launch and the scratch profile stayed empty.

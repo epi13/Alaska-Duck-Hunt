@@ -218,3 +218,29 @@ fn mission_at(c: Choice, area: i32) -> (result: Choice) {
         mode: 0, area: area, focus: 0 - 1, weather: site.weather, date: c.date,
         seconds: site.duration as i32, ammo: base.ammo, completed: c.completed };
 }
+
+// Editable presets live only for the current session. Never reuse the date
+// or campaign mask captured when a player last changed a mode.
+record Presets {
+    classic: Choice, endless: Choice, species: Choice, identification: Choice,
+    timed: Choice, practice: Choice, custom: Choice
+}
+fn defaults() -> (result: Presets) {
+    return Presets { classic: select_mode(1,0,0), endless: select_mode(2,0,0),
+        species: select_mode(3,0,0), identification: select_mode(4,0,0),
+        timed: select_mode(5,0,0), practice: select_mode(6,0,0), custom: select_mode(8,0,0) };
+}
+fn remember(p: Presets, c: Choice) -> (result: Presets) {
+    return Presets { classic: select(c.mode == 1,c,p.classic), endless: select(c.mode == 2,c,p.endless),
+        species: select(c.mode == 3,c,p.species), identification: select(c.mode == 4,c,p.identification),
+        timed: select(c.mode == 5,c,p.timed), practice: select(c.mode == 6,c,p.practice),
+        custom: select(c.mode == 8,c,p.custom) };
+}
+fn recall(p: Presets, mode: i32, date: i64, mask: i32) -> (result: Choice) {
+    if (mode == 0) || (mode == 7) { return select_mode(mode,date,mask); }
+    let c: Choice = select(mode == 1,p.classic,select(mode == 2,p.endless,select(mode == 3,p.species,
+        select(mode == 4,p.identification,select(mode == 5,p.timed,select(mode == 6,p.practice,p.custom))))));
+    return Choice { capacity: c.capacity, difficulty: c.difficulty, pool: c.pool, custom: c.custom,
+        mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds, ammo: c.ammo,
+        weather: c.weather, date: date, completed: mask };
+}

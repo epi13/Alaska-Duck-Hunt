@@ -22,6 +22,10 @@ or click its card. Locked areas can be inspected. Clear the preceding
 mission to play them. Cleared areas show your best grade and can be
 replayed. B opens this map from campaign results.
 
+The game remembers your choices separately for each editable mode until
+you quit. Use Backspace or Reset defaults in a briefing to reset only
+that mode. Campaign and Daily Challenge follow their own rules.
+
 Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
 column. Enter starts the round.

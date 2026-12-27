@@ -20,6 +20,8 @@ Run `make check` with the sibling dependencies described in
   Guided checks a hidden shot, a paused encounter, a flush and a repeat shot.
   Guide visits all sixteen species and checks labels and atlas IDs. Keyboard
   moves the reticle diagonally, releases both keys and fires with Space.
+  Presets compares the Custom Hunt briefing before and after visiting
+  another mode, including target selection, speed, ammunition and capacity.
   Controller checks the simulator’s normalized coordinates, translated
   actions, recentering and elapsed time. The controller_packets MNCS test
   sends abstract commands through hunt input and checks trigger release.
