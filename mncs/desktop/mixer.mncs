@@ -36,7 +36,20 @@ fn gain(bits: i64, bus: i32) -> (result: f64) {
     let scale: f64 = select((bus == 3) && quiet(bits),0.45,1.0);
     return scale * (level(bits,0) as f64) * (level(bits,bus) as f64) / 10000.0;
 }
+// Zero is the legacy default. Stored values 1..101 encode slider 0..100.
+fn restore_aim(bits: i64, code: i64) -> (result: i64) {
+    let valid: i64 = select((code >= 0) && (code <= 101),code,0);
+    return (bits & 2251799813685247) | (valid << 51);
+}
+fn aim_level(bits: i64) -> (result: i64) {
+    let code: i64 = bits >> 51;
+    return select(code == 0,50,code -| 1);
+}
 fn change(bits: i64, x: f64, y: f64) -> (result: i64) {
+    if ui.inside(x,y,450.0,586.0,401.0,44.0) {
+        let percent: i64 = ((x - 450.0) / 4.0 + 0.5) as i64;
+        return restore_aim(bits,percent +| 1);
+    }
     if ui.inside(x,y,230.0,530.0,400.0,50.0) { return bits ^ 562949953421312; }
     if ui.inside(x,y,650.0,530.0,400.0,50.0) { return bits ^ 1125899906842624; }
     if !ui.inside(x,y,450.0,146.0,620.0,364.0) { return bits; }
@@ -68,7 +81,11 @@ fn panel(bits: i64, i: i32) -> (result: ui.Paint) {
     if i == 46 { return ui.fill(650.0,530.0,400.0,50.0,select(motion(bits),4289800703,1432511999)); }
     if i == 47 { return ui.text(select(quiet(bits),461,460),230.0,542.0,400.0,20.0,select(quiet(bits),338377215,4294237439)); }
     if i == 48 { return ui.text(select(motion(bits),463,462),650.0,542.0,400.0,20.0,select(motion(bits),338377215,4294237439)); }
-    if i == 49 { return ui.text(464,0.0,610.0,1280.0,21.0,4289800703); }
+    if i == 49 { return ui.text(466,230.0,595.0,0.0,21.0,4294237439); }
+    if i == 50 { return ui.fill(450.0,603.0,400.0,10.0,1432511999); }
+    if i == 51 { return ui.fill(450.0,603.0,(aim_level(bits) as f64) * 4.0,10.0,4289800703); }
+    if i == 52 { return ui.number(aim_level(bits),855.0,595.0,80.0,21.0,4294237439); }
+    if i == 53 { return ui.text(464,0.0,638.0,1280.0,20.0,4289800703); }
     return ui.end();
 }
 fn level_command(bits: i64, id: i32, channel: i32, enabled: bool) -> (result: ui.Paint) {

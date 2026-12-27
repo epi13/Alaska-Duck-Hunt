@@ -35,13 +35,15 @@ fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
     return frame(history.empty(),(saved / 4096) & 2251799813685247,huntdog.initial(),choice,Screen.Title,seed,0.0,640.0,360.0,session.start(5,2),flight.empty(),0);
 }
 fn start(seed: i64) -> (result: App) { return boot(seed,20261226,0); }
-fn checkpoint(s: App) -> (result: i64) { return (s.audio *% 4096) +% (s.choice.completed as i64); }
+fn checkpoint(s: App) -> (result: i64) { return ((s.audio & 2251799813685247) *% 4096) +% (s.choice.completed as i64); }
 fn save_word(s: App, index: i32) -> (result: i64) {
     if index == (0 - 2) {
         let p: i32 = page(s.screen);
         let ready: bool = (p == 0) || ((p == 5) || (p == 6));
         return select(ready,1,0);
     }
+    // The field guide uses the low sixteen bits of word six.
+    if index == 6 { return s.records.logged | ((s.audio >> 51) << 16); }
     return history.word(s.records,index);
 }
 fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
@@ -49,7 +51,8 @@ fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
         let c: opts.Choice = opts.redate(s.choice,value);
         return with_levels(frame(history.restore(s.records,0 - 1,0),s.audio,s.encounter,c,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
     }
-    return with_levels(frame(history.restore(s.records,index,value),s.audio,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
+    let bits: i64 = select((index == 6) && (value >= 0),mix.restore_aim(s.audio,value >> 16),s.audio);
+    return with_levels(frame(history.restore(s.records,index,value),bits,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound),s.levels);
 }
 fn page(s: Screen) -> (result: i32) {
     return match s { Title => 0, Hunt => 1, Paused => 2, Results => 3, Quit => 4, Modes => 5, Brief => 6, Settings => 7, Guide => 8, Records => 9, Journal => 10, };
@@ -143,7 +146,7 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
         return navigate(s,Screen.Guide,s.choice,x,y);
     }
     if p == 7 {
-        if back || (click && ui.inside(x,y,425.0,590.0,430.0,70.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
+        if back || (click && ui.inside(x,y,425.0,635.0,430.0,39.0)) { return navigate(s,Screen.Title,s.choice,x,y); }
         let bits: i64 = select(click,mix.change(s.audio,x,y),s.audio);
         return frame(s.records,bits,s.encounter,s.choice,s.screen,s.seed,timer,x,y,s.round,s.group,select(click,13,0));
     }
@@ -544,12 +547,13 @@ fn inspect(s: App, index: i32) -> (result: i64) {
 fn input(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32, held: i32, moved: i32) -> (result: App) {
     if page(s.screen) != 1 { return update(s,dt,x,y,button,key); }
     let pointer: bool = (moved != 0) || (button != 0);
-    let left: bool = (held & (1 | 134217728)) != 0;
-    let right: bool = (held & (8 | 67108864)) != 0;
-    let up: bool = (held & (4194304 | 536870912)) != 0;
-    let down: bool = (held & (262144 | 268435456)) != 0;
-    let px: f64 = core.aim(select(pointer,x,s.x),1280.0,left,right,1.0,dt);
-    let py: f64 = core.aim(select(pointer,y,s.y),720.0,up,down,1.0,dt);
+    let left: bool = ui.held_pair(held,4,80);
+    let right: bool = ui.held_pair(held,7,79);
+    let up: bool = ui.held_pair(held,26,82);
+    let down: bool = ui.held_pair(held,22,81);
+    let sensitivity: f64 = 0.5 + (mix.aim_level(s.audio) as f64) / 100.0;
+    let px: f64 = core.aim(select(pointer,x,s.x),1280.0,left,right,sensitivity,dt);
+    let py: f64 = core.aim(select(pointer,y,s.y),720.0,up,down,sensitivity,dt);
     return update(s,dt,px,py,button,key);
 }
 

@@ -655,3 +655,15 @@ Last updated: 2026-12-26
 - Passed 12 engine surface, 33 rules and 48 desktop tests, make check,
   native-package, 17 extracted replays and 81 asset comparisons.
   Physical listening and removal of the C adapter remain outstanding.
+
+### Keyboard sensitivity and live timing
+
+- Moved held-key mapping and frame timing rules into engine 7b10f87.
+  Platform 50c9a19 still polls SDL, reads the clock and applies delays.
+- Restored the 0–100 aim slider. Profile word six retains its 16 species
+  bits and stores sensitivity above them. Legacy profiles default to 50.
+- Passed 14 engine surface, 33 rules and 49 desktop tests, make check,
+  native-package, 17 extracted replays and 81 asset comparisons.
+  Saved and restored settings screens were byte-identical. Simulated D
+  and left arrow input in the live SDL dummy loop with 120 ms stalls
+  moved 36 pixels at default and 54 at maximum, then returned to center.

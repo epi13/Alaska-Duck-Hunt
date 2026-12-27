@@ -257,6 +257,7 @@
 463 Reduced motion   On
 464 Esc   /   Back to title
 465 Settings   [S]
+466 Aim sensitivity
 470 Field guide   [G]
 471 FIELD GUIDE
 472 Previous

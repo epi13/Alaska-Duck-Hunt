@@ -544,3 +544,17 @@ test pause_transport() -> (result: TestResult) {
     let cleared: bool = (app.draw(leave,0).value == 2) && (leave.levels.hunt == 0.0);
     return from_assertion(equals_bool(true,held && (kept && cleared),412));
 }
+
+test saved_aim_speed() -> (result: TestResult) {
+    let title: app.App = app.restore_word(app.start(42),6,32769);
+    let panel: app.App = app.update(title,0.0,0.0,0.0,0,22);
+    let fast: app.App = app.update(panel,0.0,850.0,608.0,1,0);
+    let boot: app.App = app.boot(42,20261226,app.checkpoint(fast));
+    let loaded: app.App = app.restore_word(boot,6,app.save_word(fast,6));
+    let hunt: app.App = app.update(loaded,0.0,640.0,360.0,0,40);
+    let moved: app.App = app.input(hunt,100.0,0.0,0.0,0,0,8,0);
+    let speed: bool = (moved.x == 694.0) && (mix.aim_level(loaded.audio) == 100);
+    let profile: bool = (loaded.records.logged == 32769) && (app.checkpoint(fast) == app.checkpoint(title));
+    let slow: bool = (mix.aim_level(mix.change(fast.audio,450.0,608.0)) == 0) && (mix.aim_level(title.audio) == 50);
+    return from_assertion(equals_bool(true,speed && (profile && slow),413));
+}
