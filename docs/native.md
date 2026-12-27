@@ -11,7 +11,7 @@ eight hits, five shells per magazine, two reloads and a 60-second timer.
 
 Press M or choose the modes button. Click a card or use 1–9 in reading
 order. The briefing lets you cycle available settings by clicking each
-column. Enter starts the round. Daily uses the UTC date at startup.
+column. Enter starts the round.
 Guided missions record completed areas under the SDL preferences directory
 for MNCS/Alaska Duck Hunt. Scripted replays never touch this profile.
 
@@ -26,7 +26,9 @@ keeps the highest grade, breaking ties by score. Failed attempts can earn
 a grade. Only meeting the mission goals unlocks the next habitat.
 Use the updated SDL3 provider with extended checkpoint support.
 
-Daily Challenge uses the UTC date at launch. Return to its briefing to see
+Daily Challenge follows the UTC date on the title, mode selection and
+briefing screens. An active hunt, pauses, results and immediate retries
+keep the original date. Return to its briefing to see
 the latest completed attempt for that date. Each date has its own file
 beside the profile, with a YYYYMMDD suffix. Records keeps the all-time
 best even when a later attempt scores less.

@@ -35,8 +35,19 @@ fn boot(seed: i64, date: i64, saved: i64) -> (result: App) {
 }
 fn start(seed: i64) -> (result: App) { return boot(seed,20261226,0); }
 fn checkpoint(s: App) -> (result: i64) { return (s.audio *% 4096) +% (s.choice.completed as i64); }
-fn save_word(s: App, index: i32) -> (result: i64) { return history.word(s.records,index); }
+fn save_word(s: App, index: i32) -> (result: i64) {
+    if index == (0 - 2) {
+        let p: i32 = page(s.screen);
+        let ready: bool = (p == 0) || ((p == 5) || (p == 6));
+        return select(ready,1,0);
+    }
+    return history.word(s.records,index);
+}
 fn restore_word(s: App, index: i32, value: i64) -> (result: App) {
+    if index == (0 - 2) {
+        let c: opts.Choice = opts.redate(s.choice,value);
+        return frame(history.restore(s.records,0 - 1,0),s.audio,s.encounter,c,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound);
+    }
     return frame(history.restore(s.records,index,value),s.audio,s.encounter,s.choice,s.screen,s.seed,s.clock,s.x,s.y,s.round,s.group,s.sound);
 }
 fn page(s: Screen) -> (result: i32) {

@@ -619,3 +619,15 @@ Last updated: 2026-12-26
 - Passed make check and native-package with 33 rules and 47 desktop tests,
   all 16 extracted replays, SDL dummy startup and 81 byte-matched assets.
   The platform's C adapter remains a native dependency.
+
+### Live UTC Daily Challenge
+
+- Menus adopt the current UTC day without restarting. Hunts, pauses,
+  results and immediate retries retain their original date. The game
+  decides when to switch through the platform 13cf9b8 date callback.
+- A three-date replay exposed an empty-day restore retaining the last
+  score. Clear the previous attempt on transition, preserve the lifetime
+  best and check that no file appears for an unplayed day.
+- Passed make check and native-package, 33 rules and 47 desktop tests,
+  17 extracted replays, dummy SDL startup and 81 packaged asset checks.
+  Date jumps were replayed. The SDL provider still uses C.

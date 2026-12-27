@@ -53,6 +53,11 @@ fn select_mode(mode: i32, date: i64, completed: i32) -> (result: Choice) {
         seconds: setup.duration(preset.mode,false,0.0,site.duration) as i32,
         ammo: preset.ammo, completed: completed };
 }
+fn redate(c: Choice, date: i64) -> (result: Choice) {
+    if c.mode == 7 { return select_mode(7,date,c.completed); }
+    return Choice { mode: c.mode, area: c.area, focus: c.focus, seconds: c.seconds,
+        ammo: c.ammo, weather: c.weather, date: date, completed: c.completed };
+}
 fn completed(c: Choice, won: bool) -> (result: Choice) {
     let mask: i32 = select(won && (c.mode == 0),c.completed | book.flag(c.area),c.completed);
     return Choice { mode: c.mode, area: c.area, focus: c.focus, weather: c.weather,

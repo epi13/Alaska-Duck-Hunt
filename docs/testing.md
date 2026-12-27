@@ -24,7 +24,9 @@ Run `make check` with the sibling dependencies described in
   that grade with an S, then reload and compare the journal pixels.
   Daily, today and retry compare the reloaded briefing against the original
   pixels and verify that a zero-point attempt replaces the latest result
-  without lowering the all-time best. The replay date is 20000101.
+  without lowering the all-time best. Replays start on 20000101.
+  Rollover changes the UTC date during briefing and mid-hunt, then
+  revisits two dates to check independent attempts and the all-time best.
 - `make native-package` verifies inputs and replays before creating a fresh
   Linux archive. Extract it outside the checkout and launch the executable
   from another directory to check resource discovery.

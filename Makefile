@@ -47,7 +47,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -DMNCS_DATED_WORD -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=28 -DMNCS_PREVIOUS_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_DATED_WORD -DMNCS_LIVE_DATE -DMNCS_SPATIAL_AUDIO -DMNCS_CHECKPOINT_WORDS=28 -DMNCS_PREVIOUS_WORDS=16 -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native
@@ -91,12 +91,14 @@ native-check: native
 		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
 	done; \
 	cmp $(BUILD)/clear.bmp $(BUILD)/unlocked.bmp; \
-	for name in daily today retry; do \
+	for name in daily today rollover retry; do \
 		$(BUILD)/alaska native/resources.txt native/$$name.events $(BUILD)/$$name.bmp "$$legacy" >$(BUILD)/$$name.trace; \
 		diff -u native/$$name.expected $(BUILD)/$$name.trace; \
 	done; \
 	cmp $(BUILD)/daily.bmp $(BUILD)/today.bmp; \
-	test "$$(wc -c <"$$legacy/replay-checkpoint.bin.20000101")" = 8
+	test "$$(wc -c <"$$legacy/replay-checkpoint.bin.20000101")" = 8; \
+	test "$$(wc -c <"$$legacy/replay-checkpoint.bin.20000102")" = 8; \
+	test ! -e "$$legacy/replay-checkpoint.bin.20000103"
 
 .PHONY: native-package
 native-package: verify-inputs native-check

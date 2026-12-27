@@ -81,7 +81,7 @@ fn word(h: History, i: i32) -> (result: i64) {
 }
 fn restore(h: History, i: i32, value: i64) -> (result: History) {
     if value < 0 { return h; }
-    if i == (0 - 1) {
+    if (i == (0 - 1)) && (value != 0) {
         if (outcome(value) < 1) || (outcome(value) > 2) { return h; }
         if (aim(value) > 100) || (recognition(value) > 100) { return h; }
     }
