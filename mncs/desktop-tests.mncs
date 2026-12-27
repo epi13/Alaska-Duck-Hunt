@@ -227,3 +227,28 @@ test spontaneous_departure() -> (result: TestResult) {
     let rise: bool = (birds.index(launch.state) == 11) && ((launch.x > a.x) && (airborne.y < a.y));
     return from_assertion(equals_bool(true,start && rise,320));
 }
+
+// Alpine seed 19 selects a ptarmigan with both landing and return enabled.
+test return_flight() -> (result: TestResult) {
+    let c: opts.Choice = opts.Choice { mode: 8, area: 9, focus: 14, seconds: 60,
+        ammo: 5, weather: 0, date: 20261226, completed: 0 };
+    let a: flight.Actor = flight.create(c,encounters.start(false),19,0,0.0).a.first;
+    let run: flight.Actor = flight.pose(a,birds.State.Takeoff,0.0,1130.0,260.0,false);
+    let down: flight.Actor = flight.step(run,350.0,16.0,0.0);
+    let landed: flight.Actor = flight.step(down,3350.0,3000.0,0.0);
+    let wait: flight.Actor = flight.step(landed,3969.0,619.0,0.0);
+    let rest: flight.Actor = flight.step(wait,3970.0,1.0,0.0);
+    let alert: flight.Actor = flight.step(rest,7000.0,16.0,0.0);
+    let ready: flight.Actor = flight.step(alert,8000.0,16.0,0.0);
+    let launch: flight.Actor = flight.step(ready,8200.0,16.0,0.0);
+    let back: flight.Actor = flight.step(launch,8600.0,16.0,0.0);
+    let edge: flight.Actor = flight.pose(back,back.state,back.since,120.0,280.0,false);
+    let second: flight.Actor = flight.step(edge,8700.0,16.0,0.0);
+    let home: flight.Actor = flight.step(second,11700.0,3000.0,0.0);
+    let done: flight.Actor = flight.step(home,12320.0,620.0,0.0);
+    let touch: bool = (birds.index(down.state) == 16) && ((landed.x == down.course.target_x) && (landed.y == down.course.target_y));
+    let held: bool = (birds.index(wait.state) == 17) && ((birds.index(rest.state) == 18) && rest.course.returning);
+    let turn: bool = (birds.index(back.state) == 19) && ((back.direction < 0) && (back.course.departures == 2));
+    let stop: bool = (birds.index(done.state) == 18) && ((!done.course.returning) && (done.departure == 18320.0));
+    return from_assertion(equals_bool(true,touch && (held && (turn && stop)),321));
+}

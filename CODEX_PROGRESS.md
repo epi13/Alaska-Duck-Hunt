@@ -419,3 +419,12 @@ Last updated: 2026-12-26
   reached results in 753 Campaign and 601 Classic frames with 3,616
   retained bytes throughout. Physical audio and display remain untested.
 - Landing, returning, profile history and the C provider remain open.
+
+## Native landings and returns (2026-12-26)
+
+- Sample species flight durations, landing and return probabilities.
+  Anchor approaches to the original mapped span, settle for 620 ms,
+  and reverse course for a single planned return before final departure.
+- The native suite passed 21 desktop tests, including a seeded Alpine
+  ptarmigan through two landings. All seven SDL traces match the prior
+  gameplay fields with 4,624 bytes of retained state.

@@ -122,7 +122,26 @@ fn profile(id: i32) -> (result: Profile) {
 }
 
 // The same actor supplies the displayed pose, shot ellipse and score.
+record Course {
+    area: i32, departures: i32, returning: bool, heading: i32,
+    target_x: f64, target_y: f64
+}
+record Journey { duration: f64, land: bool, revisit: bool }
+fn journey(id: i32, seed: i64) -> (result: Journey) {
+    let landing: f64 = flock.draw(seed,22);
+    let again: f64 = flock.draw(seed,23);
+    if id < 4 { return Journey { duration: flock.sample(seed,5,5200.0,8300.0), land: landing < 0.12, revisit: again < 0.04 }; }
+    if (id == 4) || (id == 7) { return Journey { duration: flock.sample(seed,5,5600.0,8800.0), land: landing < 0.08, revisit: again < 0.03 }; }
+    if ground.diver(id) { return Journey { duration: flock.sample(seed,5,6200.0,9200.0), land: landing < 0.08, revisit: again < 0.02 }; }
+    if id < 12 { return Journey { duration: flock.sample(seed,5,7200.0,11000.0), land: landing < select(id == 8,0.2,0.12), revisit: again < select(id == 8,0.16,0.08) }; }
+    if id == 12 { return Journey { duration: flock.sample(seed,5,8000.0,12500.0), land: landing < 0.06, revisit: again < 0.02 }; }
+    return Journey { duration: flock.sample(seed,5,1600.0,3200.0), land: landing < select(id == 13,0.78,0.84), revisit: again < select(id == 13,0.46,0.34) };
+}
+fn outbound(area: i32, heading: i32) -> (result: Course) {
+    return Course { area: area, departures: 0, returning: false, heading: heading, target_x: 0.0, target_y: 0.0 };
+}
 record Actor {
+    course: Course,
     species: i32, valid: bool, slot: i32, member: i32, wave: i32, direction: i32, seed: i64,
     guided: bool, water: bool, departure: f64, pending: f64, state: birds.State, since: f64, x: f64, y: f64, speed: f64,
     scale: f64, rate: f64, phase: f64, column: i32, gliding: bool
@@ -137,12 +156,16 @@ record Group {
 record Batch { choice: opts.Choice, encounter: trail.Encounter, origin: i64,
     wave: i32, count: i32, start: f64, kind: opts.Species, shape: flock.Formation, spacing: f64 }
 fn pose(a: Actor, state: birds.State, since: f64, x: f64, y: f64, glide: bool) -> (result: Actor) {
-    return Actor { guided: a.guided, water: a.water, departure: a.departure, pending: a.pending, species: a.species, valid: a.valid, slot: a.slot, member: a.member, wave: a.wave, direction: a.direction, seed: a.seed,
+    return relocate(a,state,since,x,y,glide,a.course,a.direction,a.departure,a.pending);
+}
+fn relocate(a: Actor, state: birds.State, since: f64, x: f64, y: f64, glide: bool,
+            course: Course, direction: i32, departure: f64, pending: f64) -> (result: Actor) {
+    return Actor { course: course, guided: a.guided, water: a.water, departure: departure, pending: pending, species: a.species, valid: a.valid, slot: a.slot, member: a.member, wave: a.wave, direction: direction, seed: a.seed,
         state: state, since: since, x: x, y: y, speed: a.speed, scale: a.scale,
         rate: a.rate, phase: a.phase, column: a.column, gliding: glide };
 }
 fn absent() -> (result: Actor) {
-    return Actor { guided: false, water: false, departure: 0.0, pending: 0.0, species: 0, valid: false, slot: 0, member: 0, wave: 0, direction: 1, seed: 0, state: birds.State.Escaped,
+    return Actor { course: outbound(0,1), guided: false, water: false, departure: 0.0, pending: 0.0, species: 0, valid: false, slot: 0, member: 0, wave: 0, direction: 1, seed: 0, state: birds.State.Escaped,
         since: 0.0, x: 0.0, y: 0.0, speed: 0.0, scale: 1.0, rate: 1.0, phase: 0.0, column: 0, gliding: false };
 }
 fn empty() -> (result: Group) {
@@ -216,8 +239,9 @@ fn spawn(batch: Batch, slot: i32, index: i32) -> (result: Actor) {
     let rest: birds.State = ground.initial(id,span,flock.draw(seed,18));
     if (!guided) && (width <= 0.0) { return absent(); }
     let hidden: birds.State = birds.hidden_state(site.water,!site.water,id == 12);
-    return Actor { guided: guided, water: span.water, departure: start + 9000.0 + flock.draw(base,21) * 5000.0, pending: 0.0, species: id, valid: batch.kind.target, slot: index, member: slot, wave: wave,
-        direction: select(guided,direction,birds.orient(px,1280.0,speed,direction)), seed: seed, state: select(guided,hidden,rest),
+    let facing: i32 = select(guided,direction,birds.orient(px,1280.0,speed,direction));
+    return Actor { course: outbound(c.area,facing), guided: guided, water: span.water, departure: start + 9000.0 + flock.draw(base,21) * 5000.0, pending: 0.0, species: id, valid: batch.kind.target, slot: index, member: slot, wave: wave,
+        direction: facing, seed: seed, state: select(guided,hidden,rest),
         since: start, x: select(guided,sx,px),
         y: select(guided,sy,py - p.scale * 14.0), speed: speed + m.speed, scale: p.scale * m.scale,
         rate: m.rate, phase: m.phase, column: col, gliding: false };
@@ -260,7 +284,7 @@ fn create(c: opts.Choice, e: trail.Encounter, seed: i64, wave: i32, start: f64) 
     return add(first,c,e,seed,wave +| 1,start);
 }
 fn shown(a: Actor, now: f64) -> (result: bool) {
-    return (now >= a.since) && (((!a.guided) || (!birds.surface_bound(a.state))) && (birds.index(a.state) != 22));
+    return (now >= a.since) && ((((!a.guided) || (a.course.departures > 0)) || (!birds.surface_bound(a.state))) && (birds.index(a.state) != 22));
 }
 fn blocked(a: Actor, area: i32) -> (result: bool) {
     let strength: f64 = select(scenery.screened(area,a.x,a.y),1.0,0.0);
@@ -323,23 +347,28 @@ fn transition(a: Actor, p: Profile, age: f64, due: bool) -> (result: birds.State
         Reveal => birds.advance(a.state,birds.Event.RevealDone,false),
         Orient => birds.advance(a.state,birds.Event.AlertDone,false),
         Launch => birds.advance(a.state,birds.Event.Ready,false),
-        Depart => birds.advance(a.state,birds.Event.Launched,false),
-        Fall => birds.State.Falling, Hold => a.state, Idle => idle_pose(a), Settle => a.state,
+        Depart => select(a.course.returning,birds.State.Returning,birds.advance(a.state,birds.Event.Launched,false)),
+        Fall => birds.State.Falling, Hold => a.state, Idle => idle_pose(a), Settle => birds.advance(a.state,birds.Event.Settle,false),
     };
 }
 fn move(a: Actor, state: birds.State, p: Profile, age: f64, dt: f64) -> (result: birds.MotionStep) {
     let n: i64 = birds.index(state);
     if (!a.guided) && ((n == 3) || (n == 4)) { return birds.surface_step(state,a.x,a.y,1280.0,a.direction,dt); }
     if n == 21 { return birds.drop(a.x,a.y,720.0,dt); }
-    if (n != 11) && (n != 12) { return birds.stationary(a.x,a.y,birds.Cue.None); }
+    if n == 16 {
+        let dx: f64 = a.course.target_x - a.x;
+        let dy: f64 = a.course.target_y - a.y;
+        return birds.landing(a.x,a.y,a.course.target_x,a.course.target_y,dx,dy,distance(dx,dy),a.speed,dt);
+    }
+    if (n != 19) && ((n != 11) && (n != 12)) { return birds.stationary(a.x,a.y,birds.Cue.None); }
     let rise: f64 = flock.sample(a.seed,4,p.climb_min,p.climb_max);
-    let direction: f64 = a.direction as f64;
+    let direction: f64 = a.course.heading as f64;
     if n == 11 {
         let progress: f64 = core.clamp(age / p.duration,0.0,1.0);
         return birds.integrate(a.x,a.y,core.launchx(direction * a.speed,p.run,progress),
             core.launchy(rise,p.lift,p.run,progress),dt,birds.Cue.None);
     }
-    let kind: i64 = book.flight(a.species);
+    let kind: i64 = select(n == 19,7,book.flight(a.species));
     let altitude: f64 = flock.sample(a.seed,6,p.altitude_min,p.altitude_max);
     let adjust: f64 = core.correction(a.y,720.0,altitude,0.0,rise);
     let beat: f64 = birds.beat(flock.draw(a.seed,9) * 180.0,kind == 1);
@@ -351,29 +380,70 @@ fn move(a: Actor, state: birds.State, p: Profile, age: f64, dt: f64) -> (result:
     let vx: f64 = core.horizontal(kind,t,direction,a.speed,p.acceleration);
     let path: f64 = core.vertical(kind,t,age,a.phase * 6.283185307,flock.sample(a.seed,12,3.0,9.0),rise);
     let vy: f64 = core.cruise(a.y,720.0,path,adjust,glide);
-    return birds.airborne(state,a.x,a.y,1280.0,vx,vy,dt,age,0.0,false,1,false,glide,kind == 1);
+    let plan: Journey = journey(a.species,a.seed);
+    return birds.airborne(state,a.x,a.y,1280.0,vx,vy,dt,age,plan.duration,plan.land,
+        a.course.departures,a.course.returning,glide,kind == 1);
+}
+fn approach_course(a: Actor, x: f64, heading: i32) -> (result: Course) {
+    // All members sampled the same span using their flock's original stream.
+    let base: i64 = a.seed -% ((a.member as i64) *% 11);
+    let span: ground.Span = ground.region(a.course.area,a.species,flock.draw(base,16));
+    let width: f64 = span.right - span.left;
+    if width <= 0.0 { return a.course; }
+    let tx: f64 = core.clamp(birds.landing_x(x,heading,1280.0),span.left,span.right);
+    let ty: f64 = span.y + (span.end_y - span.y) * ((tx - span.left) / width);
+    return Course { area: a.course.area, departures: a.course.departures, returning: a.course.returning,
+        heading: heading, target_x: tx, target_y: ty - profile(a.species).scale * 14.0 };
+}
+fn next_course(a: Actor, state: birds.State) -> (result: Course) {
+    let n: i64 = birds.index(state);
+    let old: Course = a.course;
+    if n == birds.index(a.state) { return old; }
+    let revisit: bool = select(n == 18,birds.repeat_flight(old.departures,journey(a.species,a.seed).revisit),old.returning);
+    let preferred: i32 = select(revisit,0 - old.heading,old.heading);
+    let facing: i32 = select((n == 10) && (old.departures > 0),birds.orient(a.x,1280.0,a.speed,preferred),old.heading);
+    let count: i32 = old.departures +| select((n == 12) || (n == 19),1,0);
+    return Course { area: old.area, departures: count, returning: revisit, heading: facing,
+        target_x: old.target_x, target_y: old.target_y };
+
 }
 fn step(a: Actor, now: f64, delta: f64, released: f64) -> (result: Actor) {
     let n: i64 = birds.index(a.state);
     if (n == 22) || (now < a.since) { return a; }
     let p: Profile = profile(a.species);
-    let timed: bool = (!a.guided) && (now >= (a.departure + reaction(a)));
+    let timed: bool = ((!a.guided) || (a.course.departures > 0)) && (now >= (a.departure + reaction(a)));
     let due: bool = timed || ((released > 0.0) && (now >= released));
     let state: birds.State = transition(a,p,now - a.since,due);
     let since: f64 = select(birds.index(state) == n,a.since,now);
     let dt: f64 = core.clamp(now - a.since,0.0,delta) / 1000.0;
-    let motion: birds.MotionStep = move(a,state,p,now - since,dt);
+    let course: Course = next_course(a,state);
+    let settling: bool = (n == 17) && (birds.index(state) == 18);
+    let depart: f64 = select(settling,birds.depart_at(now,course.returning,0.0),a.departure);
+    let pending: f64 = select(birds.flushable(state),a.pending,0.0);
+    let current: Actor = relocate(a,state,since,a.x,a.y,a.gliding,course,a.direction,depart,pending);
+    let motion: birds.MotionStep = move(current,state,p,now - since,dt);
+    let facing: i32 = core.heading(a.direction,motion.vx);
+    let cue: i32 = match motion.cue {
+        Glide => 0, None => 0, Fly => 0, Bank => 0, Descend => 1, Land => 2, Fallen => 0,
+    };
+    if cue == 1 {
+        let target: Course = approach_course(current,motion.x,facing);
+        if target.target_y > 0.0 {
+            return relocate(current,birds.State.Descending,now,motion.x,motion.y,false,target,facing,depart,0.0);
+        }
+    }
+    if cue == 2 { return pose(current,birds.State.Landing,now,motion.x,motion.y,false); }
     let fallen: bool = motion.y > 810.0;
     let gone: bool = fallen || birds.retire(state,motion.x,motion.y,1280.0,(book.cell_size(a.species) as f64) * a.scale);
     let glide: bool = match motion.cue {
         Glide => true, None => a.gliding, Fly => false, Bank => false, Descend => false, Land => false, Fallen => false,
     };
-    return pose(a,select(gone,birds.State.Escaped,state),since,motion.x,motion.y,glide);
+    return relocate(current,select(gone,birds.State.Escaped,state),since,motion.x,motion.y,glide,course,facing,depart,pending);
 }
 fn advance_actor(a: Actor, e: trail.Encounter, now: f64, dt: f64) -> (result: Actor) {
     if vacant(a) == 1 { return a; }
     let released: f64 = select(a.member == 0,e.release,e.partner);
-    return step(a,now,dt,select(a.guided,select(a.wave == e.wave,released,0.0),a.pending));
+    return step(a,now,dt,select(a.guided,select((a.wave == e.wave) && (a.course.departures == 0),released,0.0),a.pending));
 }
 fn advance_row(row: Row, e: trail.Encounter, now: f64, dt: f64) -> (result: Row) {
     return Row { first: advance_actor(row.first,e,now,dt), second: advance_actor(row.second,e,now,dt),
@@ -431,7 +501,7 @@ fn hear(a: Actor, source: Actor, d: f64, now: f64) -> (result: Actor) {
     let range: f64 = select(direct,d,distance(a.x - source.x,a.y - source.y));
     let delay: f64 = core.delay(range,radius(a),reaction(a),!direct);
     if (delay < 0.0) || ((a.pending > 0.0) && (a.pending <= (now + delay))) { return a; }
-    return Actor { guided: false, water: a.water, departure: a.departure, pending: now + delay, species: a.species, valid: a.valid, slot: a.slot,
+    return Actor { course: a.course, guided: false, water: a.water, departure: a.departure, pending: now + delay, species: a.species, valid: a.valid, slot: a.slot,
         member: a.member, wave: a.wave, direction: a.direction, seed: a.seed, state: a.state, since: a.since,
         x: a.x, y: a.y, speed: a.speed, scale: a.scale, rate: a.rate, phase: a.phase, column: a.column, gliding: a.gliding };
 }
@@ -484,8 +554,10 @@ fn draw(a: Actor, now: f64, still: bool) -> (result: ui.Paint) {
     let phase: f64 = a.phase * 4.0 + now * book.cadence(a.species) * a.rate / 1000.0;
     let cell: i32 = select(still || a.gliding,0,(phase as i32) % 4);
     let wing: i32 = 8 +| book.wing_cell(a.species,cell);
-    let air: i32 = select(n == 12,wing,select(n == 11,book.launch_cell(a.species),select(n == 21,15,14)));
-    let pose: i32 = select(n < 11,ground.cell(a.species,n),air);
+    let air: i32 = select((n == 12) || ((n == 16) || (n == 19)),wing,select(n == 11,book.launch_cell(a.species),select(n == 21,15,14)));
+    let landing: i32 = select(a.species < 4,7,select(a.species == 12,12,13));
+    let rest: i32 = ground.cell(a.species,select(n == 18,1,n));
+    let pose: i32 = select((n < 11) || (n == 18),rest,select(n == 17,landing,air));
     let sx: i32 = (a.column +| (pose % 4)) *% side;
     let sy: i32 = (pose / 4) *% side;
     let sw: i32 = select(book.left(a.species) == (a.direction > 0),0 - side,side);

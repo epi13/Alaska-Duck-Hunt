@@ -42,9 +42,11 @@ regions. Watch the husky approach the nearest bird. Its flockmates
 react with individual delays, and undisturbed birds eventually take off
 on their own. Later arrivals fill open slots up to the preset
 limit, from four birds in Campaign to eighteen in Endless.
+Birds can descend to their original surface, settle, and depart again.
+Some make a circling return before their final departure.
 
 Surface placement uses spans sampled from each region. Full polygon
-projection, return flights, landings,
+projection,
 profile history, some controls, spatial audio, contact shadows
 and distant scenery remain incomplete.
 The web branch mncs-port is the behavior reference.
