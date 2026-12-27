@@ -49,7 +49,7 @@ $(BUILD)/program.c: $(BUILD)/backend.json
 $(BUILD)/layout.h: $(BUILD)/backend.json $(SURFACE)/layout.jq
 	jq -r -f $(SURFACE)/layout.jq $< >$@.tmp && mv $@.tmp $@
 $(BUILD)/alaska: $(BUILD)/layout.h $(BUILD)/program.c $(SURFACE)/surface.c
-	$(CC) -DMNCS_DATED_WORD -DMNCS_LIVE_DATE -DMNCS_SPATIAL_AUDIO -DMNCS_PROFILE -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
+	$(CC) -DMNCS_DATED_WORD -DMNCS_LIVE_DATE -DMNCS_SPATIAL_AUDIO -DMNCS_PROFILE -DMNCS_WINDOW_FLAGS -std=c11 -O2 -ffp-contract=off -I$(SDK)/include -I$(BUILD) $(BUILD)/program.c $(SURFACE)/surface.c $(SDL_LIBS) -lm -o $@
 
 .PHONY: native-check
 native-check: native

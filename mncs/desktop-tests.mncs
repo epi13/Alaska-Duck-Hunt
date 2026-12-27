@@ -715,3 +715,17 @@ test profile_formats() -> (result: TestResult) {
     let bad: bool = (app.profile_words(0,false) == 0) && (app.profile_words(216,false) == 0);
     return from_assertion(equals_bool(true,width && (old && (day && bad)),425));
 }
+
+test window_controls() -> (result: TestResult) {
+    let title: app.App = app.start(12345);
+    let hunt: app.App = app.update(title,0.0,600.0,300.0,0,44);
+    let full: app.App = app.update(hunt,100.0,600.0,300.0,0,9);
+    let muted: app.App = app.update(full,100.0,600.0,300.0,0,16);
+    let paused: app.App = app.update(muted,0.0,600.0,300.0,0,41);
+    let heard: app.App = app.update(paused,500.0,600.0,300.0,0,16);
+    let aim: bool = (app.window_flags(hunt,9) == 3) && (app.window_flags(full,0) == 1);
+    let menu: bool = (app.window_flags(title,0) == 0) && (app.window_flags(heard,9) == 2);
+    let time: bool = (muted.clock == 200.0) && ((heard.clock == 200.0) && (heard.round.ammo == 5));
+    let audio: bool = (muted.audio != hunt.audio) && (heard.audio == hunt.audio);
+    return from_assertion(equals_bool(true,aim && (menu && (time && audio)),426));
+}

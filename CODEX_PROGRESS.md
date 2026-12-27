@@ -802,3 +802,15 @@ Last updated: 2026-12-26
   replays and 81 asset comparisons. Tested 16 lengths each for regular
   and daily saves in the extracted package and compared all inputs after
   read-only replay. All 32 files were unchanged.
+
+### Desktop window and keyboard controls
+
+- F toggles fullscreen, and the live system cursor yields to the reticle
+  during hunts. Space starts Classic from the title without firing.
+  M retains the title shortcut for Modes and switches master mute on
+  other screens. Muting no longer skips the current simulation tick.
+- Passed 33 rules tests, 62 desktop tests, make check, native-package,
+  18 extracted replays and 81 asset comparisons. Injected live SDL keys
+  with dummy video and audio in both executables. Confirmed two fullscreen
+  changes, ignored repeat, visible cursor on pause and hidden cursor after
+  resume. Physical display transitions remain untested.

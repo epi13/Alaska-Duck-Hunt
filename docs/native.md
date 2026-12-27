@@ -4,7 +4,7 @@ On Linux x86-64, unpack the archive and run ./alaska inside the extracted
 directory. It uses SDL3, SDL3_image, SDL3_ttf, libsndfile and Adwaita Sans.
 Set MNCS_FONT to a TrueType font path to use another installed font.
 
-Press Enter or click Start hunt. Aim with the pointer, WASD or the arrow keys. Click or press Space to fire.
+Press Enter, Space or click Start hunt. F toggles fullscreen. Aim with the pointer, WASD or the arrow keys. Click or press Space to fire.
 R or right-click reloads. Escape pauses and resumes. Use Main menu and then
 Escape to quit. Classic currently exercises Copper River, four species,
 eight hits, five shells per magazine, two reloads and a 60-second timer.
@@ -76,7 +76,7 @@ yellow sight with a dark outline against bright skies. Both options are
 visual only and leave the shot position and hit area unchanged.
 Click a volume bar
 to set it in two-percentage-point steps or click Mute to retain its value
-while silencing the channel. M during a hunt toggles master mute. Reduced
+while silencing the channel. M toggles master mute outside the title screen, including while paused. Reduced
 ambience scales that channel to 45%. Reduced motion hides the title bird
 and stops weather drift, husky stride animation and foreground sway. Escape returns to the title.
 These preferences share the campaign checkpoint. Existing campaign-only

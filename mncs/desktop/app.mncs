@@ -159,7 +159,7 @@ fn fire(s: App) -> (result: App) {
 fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
     let p: i32 = page(s.screen);
     let click: bool = button == 1;
-    let accept: bool = (key == 40) || (click && primary(x,y));
+    let accept: bool = ((key == 40) || ((p == 0) && (key == 44))) || (click && primary(x,y));
     let back: bool = key == 41;
     let timer: f64 = s.clock + dt;
     if (p == 0) && ((key == 19) || (click && ui.inside(x,y,40.0,94.0,200.0,52.0))) {
@@ -192,9 +192,6 @@ fn advance(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: A
     }
     if (p == 0) && ((key == 22) || (click && ui.inside(x,y,1040.0,30.0,200.0,52.0))) {
         return navigate(s,Screen.Settings,s.choice,x,y);
-    }
-    if (p == 1) && (key == 16) {
-        return frame(s.records,s.audio ^ 64,s.encounter,s.choice,s.screen,s.seed,s.clock,x,y,s.round,s.group,13);
     }
     if p >= 5 { return controls(s,timer,x,y,click,key); }
     if p == 0 {
@@ -659,8 +656,20 @@ fn with_levels(s: App, levels: mix.Levels) -> (result: App) {
         choice: s.choice, screen: s.screen, seed: s.seed, clock: s.clock, x: s.x, y: s.y,
         round: s.round, group: s.group, sound: s.sound };
 }
+// The reticle replaces the system cursor only while aiming. F is an
+// edge-triggered request, independent of the current window dimensions.
+fn window_flags(s: App, key: i32) -> (result: i64) {
+    return select(page(s.screen) == 1,1,0) | select(key == 9,2,0);
+}
+fn toggle_master(s: App) -> (result: App) {
+    return App { levels: s.levels, records: s.records, entry: s.entry, audio: s.audio ^ 64, encounter: s.encounter,
+        choice: s.choice, screen: s.screen, seed: s.seed, clock: s.clock, x: s.x, y: s.y,
+        round: s.round, group: s.group, sound: s.sound };
+}
 fn update(s: App, dt: f64, x: f64, y: f64, button: i32, key: i32) -> (result: App) {
-    let state: App = advance(s,dt,x,y,button,key);
+    let advanced: App = advance(s,dt,x,y,button,key);
+    let mute: bool = (key == 16) && (page(s.screen) != 0);
+    let state: App = select(mute,toggle_master(advanced),advanced);
     let p: i32 = page(state.screen);
     if p == 2 { return with_levels(state,s.levels); }
     if (page(s.screen) == 2) && (p == 0) {
