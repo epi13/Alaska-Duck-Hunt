@@ -1,0 +1,1342 @@
+mncs 0.13;
+module desktop.regions;
+use engine.math.picking as pick;
+use hunt.flock as flock;
+
+// Normalized vertices from the twelve authored maps at c6ff4d7.
+// Regions 0..87 are habitats. 88..99 are the no-spawn sky polygons.
+// Path breakpoints are cumulative arc lengths divided by total length.
+record Bounds { left: f64, top: f64, right: f64, bottom: f64, path: bool, low: f64, high: f64, near: f64, far: f64 }
+fn bounds(key: i32) -> (result: Bounds) {
+    if key == 0 { return Bounds { left: 0.02, top: 0.73, right: 0.49, bottom: 0.8, path: false, low: 0.48, high: 0.7, near: 0.91, far: 0.68 }; } // matsu-pond
+    if key == 1 { return Bounds { left: 0.27, top: 0.7, right: 0.73, bottom: 0.78, path: false, low: 0.5, high: 0.72, near: 0.92, far: 0.7 }; } // matsu-slough
+    if key == 2 { return Bounds { left: 0.02, top: 0.76, right: 0.99, bottom: 0.82, path: true, low: 0.62, high: 0.78, near: 1.02, far: 0.8 }; } // matsu-waterline
+    if key == 3 { return Bounds { left: 0.39, top: 0.76, right: 0.64, bottom: 0.86, path: false, low: 0.68, high: 0.82, near: 1.02, far: 0.84 }; } // matsu-mud-pocket
+    if key == 4 { return Bounds { left: 0.08, top: 0.77, right: 0.58, bottom: 0.96, path: false, low: 0.7, high: 0.92, near: 1.08, far: 0.88 }; } // matsu-sedge
+    if key == 5 { return Bounds { left: 0.5, top: 0.75, right: 0.99, bottom: 0.95, path: false, low: 0.7, high: 0.94, near: 1.12, far: 0.88 }; } // matsu-tall-meadow
+    if key == 6 { return Bounds { left: 0.0, top: 0.79, right: 0.29, bottom: 0.98, path: false, low: 0.75, high: 0.95, near: 1.12, far: 0.9 }; } // matsu-spruce-floor
+    if key == 7 { return Bounds { left: 0.02, top: 0.81, right: 0.43, bottom: 0.84, path: true, low: 0.64, high: 0.75, near: 1.02, far: 0.84 }; } // matsu-fallen-spruce
+    if key == 8 { return Bounds { left: 0.0, top: 0.57, right: 0.73, bottom: 0.72, path: false, low: 0.42, high: 0.68, near: 0.9, far: 0.64 }; } // cook-tidal-water
+    if key == 9 { return Bounds { left: 0.15, top: 0.57, right: 1.0, bottom: 0.77, path: false, low: 0.5, high: 0.75, near: 0.98, far: 0.72 }; } // cook-braided-shallows
+    if key == 10 { return Bounds { left: 0.0, top: 0.68, right: 1.0, bottom: 0.77, path: true, low: 0.58, high: 0.79, near: 1.03, far: 0.78 }; } // cook-tide-line
+    if key == 11 { return Bounds { left: 0.0, top: 0.67, right: 1.0, bottom: 0.88, path: false, low: 0.62, high: 0.86, near: 1.06, far: 0.8 }; } // cook-main-mudflat
+    if key == 12 { return Bounds { left: 0.04, top: 0.77, right: 0.47, bottom: 0.97, path: false, low: 0.72, high: 0.96, near: 1.13, far: 0.9 }; } // cook-saltmarsh
+    if key == 13 { return Bounds { left: 0.52, top: 0.76, right: 1.0, bottom: 0.98, path: false, low: 0.72, high: 0.97, near: 1.14, far: 0.9 }; } // cook-high-grass
+    if key == 14 { return Bounds { left: 0.0, top: 0.57, right: 0.56, bottom: 0.75, path: false, low: 0.43, high: 0.7, near: 0.92, far: 0.66 }; } // copper-main-channel
+    if key == 15 { return Bounds { left: 0.35, top: 0.57, right: 1.0, bottom: 0.76, path: false, low: 0.48, high: 0.76, near: 0.98, far: 0.7 }; } // copper-braided-water
+    if key == 16 { return Bounds { left: 0.0, top: 0.7, right: 1.0, bottom: 0.77, path: true, low: 0.61, high: 0.8, near: 1.03, far: 0.79 }; } // copper-channel-edge
+    if key == 17 { return Bounds { left: 0.03, top: 0.64, right: 0.98, bottom: 0.7, path: true, low: 0.55, high: 0.74, near: 0.98, far: 0.74 }; } // copper-river-edge
+    if key == 18 { return Bounds { left: 0.13, top: 0.66, right: 0.55, bottom: 0.82, path: false, low: 0.62, high: 0.82, near: 1.04, far: 0.82 }; } // copper-silt-bars
+    if key == 19 { return Bounds { left: 0.49, top: 0.68, right: 1.0, bottom: 0.9, path: false, low: 0.67, high: 0.9, near: 1.1, far: 0.86 }; } // copper-sedge-islands
+    if key == 20 { return Bounds { left: 0.0, top: 0.77, right: 0.62, bottom: 0.98, path: false, low: 0.74, high: 0.97, near: 1.14, far: 0.9 }; } // copper-delta-grass
+    if key == 21 { return Bounds { left: 0.58, top: 0.77, right: 1.0, bottom: 0.98, path: false, low: 0.76, high: 0.97, near: 1.14, far: 0.9 }; } // copper-dry-tundra
+    if key == 22 { return Bounds { left: 0.31, top: 0.642, right: 0.63, bottom: 0.728, path: false, low: 0.44, high: 0.7, near: 0.92, far: 0.66 }; } // yk-open-slough
+    if key == 23 { return Bounds { left: 0.48, top: 0.618, right: 0.67, bottom: 0.65, path: false, low: 0.49, high: 0.76, near: 0.98, far: 0.71 }; } // yk-tidal-channels
+    if key == 24 { return Bounds { left: 0.0, top: 0.7, right: 1.0, bottom: 0.77, path: true, low: 0.6, high: 0.8, near: 1.04, far: 0.79 }; } // yk-slough-shore
+    if key == 25 { return Bounds { left: 0.02, top: 0.63, right: 0.99, bottom: 0.69, path: true, low: 0.54, high: 0.73, near: 0.97, far: 0.73 }; } // yk-river-edge
+    if key == 26 { return Bounds { left: 0.1, top: 0.67, right: 0.52, bottom: 0.82, path: false, low: 0.62, high: 0.82, near: 1.04, far: 0.81 }; } // yk-dark-mud
+    if key == 27 { return Bounds { left: 0.48, top: 0.69, right: 1.0, bottom: 0.91, path: false, low: 0.68, high: 0.91, near: 1.11, far: 0.86 }; } // yk-sedge
+    if key == 28 { return Bounds { left: 0.0, top: 0.77, right: 0.61, bottom: 0.98, path: false, low: 0.74, high: 0.97, near: 1.14, far: 0.9 }; } // yk-high-grass
+    if key == 29 { return Bounds { left: 0.56, top: 0.78, right: 1.0, bottom: 0.98, path: false, low: 0.77, high: 0.97, near: 1.14, far: 0.91 }; } // yk-tundra-bench
+    if key == 30 { return Bounds { left: 0.48, top: 0.57, right: 0.99, bottom: 0.76, path: false, low: 0.45, high: 0.75, near: 0.97, far: 0.67 }; } // interior-slough
+    if key == 31 { return Bounds { left: 0.4, top: 0.6, right: 0.91, bottom: 0.77, path: false, low: 0.57, high: 0.81, near: 1.03, far: 0.76 }; } // interior-littoral
+    if key == 32 { return Bounds { left: 0.39, top: 0.74, right: 0.99, bottom: 0.8, path: true, low: 0.66, high: 0.83, near: 1.06, far: 0.83 }; } // interior-bank
+    if key == 33 { return Bounds { left: 0.48, top: 0.65, right: 1.0, bottom: 0.7, path: true, low: 0.55, high: 0.73, near: 0.98, far: 0.75 }; } // interior-river-edge
+    if key == 34 { return Bounds { left: 0.34, top: 0.74, right: 0.69, bottom: 0.96, path: false, low: 0.7, high: 0.95, near: 1.14, far: 0.88 }; } // interior-marsh
+    if key == 35 { return Bounds { left: 0.65, top: 0.76, right: 1.0, bottom: 0.96, path: false, low: 0.76, high: 0.96, near: 1.15, far: 0.92 }; } // interior-tall-sedge
+    if key == 36 { return Bounds { left: 0.0, top: 0.67, right: 0.46, bottom: 0.98, path: false, low: 0.62, high: 0.97, near: 1.15, far: 0.82 }; } // interior-spruce-floor
+    if key == 37 { return Bounds { left: 0.1, top: 0.78, right: 0.63, bottom: 0.98, path: false, low: 0.75, high: 0.97, near: 1.14, far: 0.9 }; } // interior-dry-floor
+    if key == 38 { return Bounds { left: 0.0, top: 0.75, right: 0.4, bottom: 0.8, path: true, low: 0.65, high: 0.78, near: 1.04, far: 0.84 }; } // interior-fallen-trunk
+    if key == 39 { return Bounds { left: 0.388, top: 0.595, right: 0.56, bottom: 0.637, path: false, low: 0.4, high: 0.68, near: 0.9, far: 0.63 }; } // arctic-main-pond
+    if key == 40 { return Bounds { left: 0.487, top: 0.595, right: 0.685, bottom: 0.639, path: false, low: 0.46, high: 0.73, near: 0.96, far: 0.68 }; } // arctic-braided-shallows
+    if key == 41 { return Bounds { left: 0.0, top: 0.68, right: 1.0, bottom: 0.74, path: true, low: 0.57, high: 0.77, near: 1.01, far: 0.76 }; } // arctic-pond-shore
+    if key == 42 { return Bounds { left: 0.45, top: 0.6, right: 1.0, bottom: 0.65, path: true, low: 0.51, high: 0.69, near: 0.94, far: 0.72 }; } // arctic-channel-edge
+    if key == 43 { return Bounds { left: 0.13, top: 0.65, right: 0.52, bottom: 0.8, path: false, low: 0.6, high: 0.8, near: 1.02, far: 0.79 }; } // arctic-mudflat
+    if key == 44 { return Bounds { left: 0.48, top: 0.67, right: 1.0, bottom: 0.88, path: false, low: 0.65, high: 0.88, near: 1.08, far: 0.84 }; } // arctic-wet-sedge
+    if key == 45 { return Bounds { left: 0.0, top: 0.75, right: 0.61, bottom: 0.98, path: false, low: 0.71, high: 0.97, near: 1.14, far: 0.88 }; } // arctic-tussocks
+    if key == 46 { return Bounds { left: 0.53, top: 0.75, right: 1.0, bottom: 0.98, path: false, low: 0.74, high: 0.97, near: 1.14, far: 0.89 }; } // arctic-tundra-terrace
+    if key == 47 { return Bounds { left: 0.04, top: 0.74, right: 0.32, bottom: 0.88, path: false, low: 0.72, high: 0.87, near: 1.06, far: 0.88 }; } // arctic-snow-patches
+    if key == 48 { return Bounds { left: 0.0, top: 0.615, right: 0.58, bottom: 0.69, path: false, low: 0.32, high: 0.63, near: 0.86, far: 0.56 }; } // aleutian-near-sea
+    if key == 49 { return Bounds { left: 0.0, top: 0.66, right: 0.62, bottom: 0.74, path: false, low: 0.49, high: 0.71, near: 0.94, far: 0.69 }; } // aleutian-surf
+    if key == 50 { return Bounds { left: 0.0, top: 0.66, right: 0.62, bottom: 0.72, path: true, low: 0.58, high: 0.76, near: 1.0, far: 0.77 }; } // aleutian-surf-line
+    if key == 51 { return Bounds { left: 0.52, top: 0.48, right: 1.0, bottom: 0.95, path: false, low: 0.52, high: 0.95, near: 1.16, far: 0.73 }; } // aleutian-rock-platform
+    if key == 52 { return Bounds { left: 0.23, top: 0.72, right: 0.76, bottom: 0.98, path: false, low: 0.69, high: 0.97, near: 1.14, far: 0.87 }; } // aleutian-coastal-meadow
+    if key == 53 { return Bounds { left: 0.0, top: 0.72, right: 0.4, bottom: 0.98, path: false, low: 0.7, high: 0.97, near: 1.14, far: 0.88 }; } // aleutian-coastal-grass
+    if key == 54 { return Bounds { left: 0.66, top: 0.78, right: 0.91, bottom: 0.83, path: true, low: 0.75, high: 0.84, near: 1.08, far: 0.91 }; } // aleutian-driftwood-perch
+    if key == 55 { return Bounds { left: 0.28, top: 0.61, right: 0.61, bottom: 0.74, path: false, low: 0.37, high: 0.7, near: 0.91, far: 0.6 }; } // southeast-inlet
+    if key == 56 { return Bounds { left: 0.27, top: 0.69, right: 0.66, bottom: 0.79, path: false, low: 0.54, high: 0.78, near: 1.0, far: 0.74 }; } // southeast-estuary-shallows
+    if key == 57 { return Bounds { left: 0.2, top: 0.71, right: 0.98, bottom: 0.78, path: true, low: 0.62, high: 0.8, near: 1.04, far: 0.8 }; } // southeast-waterline
+    if key == 58 { return Bounds { left: 0.31, top: 0.61, right: 0.91, bottom: 0.65, path: true, low: 0.51, high: 0.7, near: 0.95, far: 0.72 }; } // southeast-river-edge
+    if key == 59 { return Bounds { left: 0.64, top: 0.57, right: 1.0, bottom: 0.91, path: false, low: 0.58, high: 0.89, near: 1.12, far: 0.77 }; } // southeast-rocky-bank
+    if key == 60 { return Bounds { left: 0.12, top: 0.71, right: 0.55, bottom: 0.97, path: false, low: 0.68, high: 0.96, near: 1.14, far: 0.86 }; } // southeast-estuary-grass
+    if key == 61 { return Bounds { left: 0.0, top: 0.59, right: 0.38, bottom: 0.98, path: false, low: 0.54, high: 0.97, near: 1.15, far: 0.75 }; } // southeast-rainforest-floor
+    if key == 62 { return Bounds { left: 0.0, top: 0.63, right: 0.38, bottom: 0.69, path: true, low: 0.55, high: 0.69, near: 0.96, far: 0.76 }; } // southeast-low-hemlock
+    if key == 63 { return Bounds { left: 0.328, top: 0.618, right: 0.666, bottom: 0.701, path: false, low: 0.38, high: 0.68, near: 0.91, far: 0.61 }; } // tundra-lake
+    if key == 64 { return Bounds { left: 0.34, top: 0.585, right: 0.73, bottom: 0.622, path: false, low: 0.45, high: 0.74, near: 0.97, far: 0.68 }; } // tundra-pond-complex
+    if key == 65 { return Bounds { left: 0.0, top: 0.68, right: 1.0, bottom: 0.75, path: true, low: 0.57, high: 0.78, near: 1.02, far: 0.76 }; } // tundra-waterline
+    if key == 66 { return Bounds { left: 0.43, top: 0.59, right: 1.0, bottom: 0.64, path: true, low: 0.5, high: 0.68, near: 0.94, far: 0.71 }; } // tundra-channel-edge
+    if key == 67 { return Bounds { left: 0.12, top: 0.65, right: 0.53, bottom: 0.81, path: false, low: 0.6, high: 0.81, near: 1.03, far: 0.79 }; } // tundra-peat-mud
+    if key == 68 { return Bounds { left: 0.48, top: 0.67, right: 1.0, bottom: 0.89, path: false, low: 0.66, high: 0.89, near: 1.09, far: 0.85 }; } // tundra-wet-sedge
+    if key == 69 { return Bounds { left: 0.0, top: 0.75, right: 0.61, bottom: 0.98, path: false, low: 0.71, high: 0.97, near: 1.14, far: 0.88 }; } // tundra-cotton-grass
+    if key == 70 { return Bounds { left: 0.52, top: 0.75, right: 1.0, bottom: 0.98, path: false, low: 0.74, high: 0.97, near: 1.14, far: 0.89 }; } // tundra-hummocks
+    if key == 71 { return Bounds { left: 0.03, top: 0.74, right: 0.31, bottom: 0.88, path: false, low: 0.72, high: 0.87, near: 1.06, far: 0.87 }; } // tundra-lingering-snow
+    if key == 72 { return Bounds { left: 0.0, top: 0.48, right: 1.0, bottom: 0.98, path: false, low: 0.45, high: 0.97, near: 1.15, far: 0.67 }; } // alpine-tundra-slope
+    if key == 73 { return Bounds { left: 0.12, top: 0.48, right: 0.42, bottom: 0.68, path: false, low: 0.46, high: 0.68, near: 0.94, far: 0.68 }; } // alpine-snowfields
+    if key == 74 { return Bounds { left: 0.42, top: 0.48, right: 0.86, bottom: 0.84, path: false, low: 0.51, high: 0.84, near: 1.06, far: 0.72 }; } // alpine-rock-scree
+    if key == 75 { return Bounds { left: 0.0, top: 0.68, right: 1.0, bottom: 0.98, path: false, low: 0.44, high: 0.97, near: 1.15, far: 0.66 }; } // willow-snowfield
+    if key == 76 { return Bounds { left: 0.18, top: 0.62, right: 0.71, bottom: 0.91, path: false, low: 0.61, high: 0.9, near: 1.09, far: 0.79 }; } // willow-exposed-tundra
+    if key == 77 { return Bounds { left: 0.0, top: 0.65, right: 0.38, bottom: 0.98, path: false, low: 0.65, high: 0.97, near: 1.15, far: 0.82 }; } // willow-scrub-floor
+    if key == 78 { return Bounds { left: 0.02, top: 0.72, right: 0.38, bottom: 0.76, path: true, low: 0.52, high: 0.7, near: 0.96, far: 0.72 }; } // willow-branch-left
+    if key == 79 { return Bounds { left: 0.61, top: 0.71, right: 0.98, bottom: 0.75, path: true, low: 0.53, high: 0.7, near: 0.97, far: 0.73 }; } // willow-branch-right
+    if key == 80 { return Bounds { left: 0.0, top: 0.53, right: 0.7, bottom: 0.73, path: false, low: 0.41, high: 0.69, near: 0.92, far: 0.63 }; } // river-main-water
+    if key == 81 { return Bounds { left: 0.42, top: 0.54, right: 1.0, bottom: 0.75, path: false, low: 0.47, high: 0.75, near: 0.98, far: 0.69 }; } // river-backwater
+    if key == 82 { return Bounds { left: 0.0, top: 0.69, right: 1.0, bottom: 0.76, path: true, low: 0.58, high: 0.79, near: 1.03, far: 0.77 }; } // river-visible-shore
+    if key == 83 { return Bounds { left: 0.41, top: 0.61, right: 1.0, bottom: 0.65, path: true, low: 0.51, high: 0.7, near: 0.95, far: 0.72 }; } // river-channel-edge
+    if key == 84 { return Bounds { left: 0.11, top: 0.66, right: 0.54, bottom: 0.82, path: false, low: 0.61, high: 0.82, near: 1.04, far: 0.8 }; } // river-silt-flat
+    if key == 85 { return Bounds { left: 0.48, top: 0.68, right: 1.0, bottom: 0.9, path: false, low: 0.67, high: 0.9, near: 1.1, far: 0.85 }; } // river-marsh-bench
+    if key == 86 { return Bounds { left: 0.0, top: 0.76, right: 0.61, bottom: 0.98, path: false, low: 0.72, high: 0.97, near: 1.14, far: 0.89 }; } // river-tall-grass
+    if key == 87 { return Bounds { left: 0.53, top: 0.76, right: 1.0, bottom: 0.98, path: false, low: 0.75, high: 0.97, near: 1.14, far: 0.9 }; } // river-dry-bench
+    return Bounds { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0, path: false, low: 0.0, high: 0.0, near: 1.0, far: 1.0 };
+}
+fn scale(key: i32, y: f64) -> (result: f64) {
+    let b: Bounds = bounds(key);
+    return pick.interpolate(b.far,b.near,pick.interpolate(b.low,b.high,y));
+}
+fn along(t: f64, lo: f64, hi: f64, ax: f64, ay: f64, bx: f64, by: f64) -> (result: pick.Projection) {
+    let u: f64 = (t - lo) / (hi - lo);
+    return pick.Projection { x: pick.interpolate(ax,bx,u), y: pick.interpolate(ay,by,u), distance2: 0.0, odd: false };
+}
+fn path(key: i32, t: f64) -> (result: pick.Projection) {
+    if key == 2 { // matsu-waterline
+        if t <= 0.1723156695688892 { return along(t,0.0,0.1723156695688892,0.02,0.81,0.19,0.82); }
+        if t <= 0.3656336302943589 { return along(t,0.1723156695688892,0.3656336302943589,0.19,0.82,0.38,0.8); }
+        if t <= 0.5287931608003724 { return along(t,0.3656336302943589,0.5287931608003724,0.38,0.8,0.54,0.82); }
+        if t <= 0.6736712480239101 { return along(t,0.5287931608003724,0.6736712480239101,0.54,0.82,0.67,0.76); }
+        if t <= 0.8267953356939317 { return along(t,0.6736712480239101,0.8267953356939317,0.67,0.76,0.82,0.78); }
+        return along(t,0.8267953356939317,1.0,0.82,0.78,0.99,0.76);
+    }
+    if key == 7 { // matsu-fallen-spruce
+        if t <= 0.36633237314769945 { return along(t,0.0,0.36633237314769945,0.02,0.82,0.17,0.84); }
+        if t <= 0.5375082496671112 { return along(t,0.36633237314769945,0.5375082496671112,0.17,0.84,0.24,0.83); }
+        return along(t,0.5375082496671112,1.0,0.24,0.83,0.43,0.81);
+    }
+    if key == 10 { // cook-tide-line
+        if t <= 0.16057146347149057 { return along(t,0.0,0.16057146347149057,0.0,0.68,0.16,0.72); }
+        if t <= 0.3368992823484189 { return along(t,0.16057146347149057,0.3368992823484189,0.16,0.72,0.34,0.7); }
+        if t <= 0.5069325234629026 { return along(t,0.3368992823484189,0.5069325234629026,0.34,0.7,0.51,0.74); }
+        if t <= 0.6735872839471766 { return along(t,0.5069325234629026,0.6735872839471766,0.51,0.74,0.68,0.72); }
+        if t <= 0.8367936419735883 { return along(t,0.6735872839471766,0.8367936419735883,0.68,0.72,0.84,0.77); }
+        return along(t,0.8367936419735883,1.0,0.84,0.77,1.0,0.72);
+    }
+    if key == 16 { // copper-channel-edge
+        if t <= 0.1755750158938974 { return along(t,0.0,0.1755750158938974,0.0,0.72,0.18,0.76); }
+        if t <= 0.3604567189280558 { return along(t,0.1755750158938974,0.3604567189280558,0.18,0.76,0.37,0.72); }
+        if t <= 0.5110110529889403 { return along(t,0.3604567189280558,0.5110110529889403,0.37,0.72,0.52,0.77); }
+        if t <= 0.6686264133601618 { return along(t,0.5110110529889403,0.6686264133601618,0.52,0.77,0.67,0.7); }
+        if t <= 0.8262417737313831 { return along(t,0.6686264133601618,0.8262417737313831,0.67,0.7,0.82,0.77); }
+        return along(t,0.8262417737313831,1.0,0.82,0.77,1.0,0.74);
+    }
+    if key == 17 { // copper-river-edge
+        if t <= 0.20536771241962437 { return along(t,0.0,0.20536771241962437,0.03,0.66,0.23,0.68); }
+        if t <= 0.3838073788314577 { return along(t,0.20536771241962437,0.3838073788314577,0.23,0.68,0.4,0.64); }
+        if t <= 0.5776693986975393 { return along(t,0.3838073788314577,0.5776693986975393,0.4,0.64,0.58,0.7); }
+        if t <= 0.7715314185636208 { return along(t,0.5776693986975393,0.7715314185636208,0.58,0.7,0.76,0.64); }
+        return along(t,0.7715314185636208,1.0,0.76,0.64,0.98,0.68);
+    }
+    if key == 24 { // yk-slough-shore
+        if t <= 0.18644073744159273 { return along(t,0.0,0.18644073744159273,0.0,0.71,0.19,0.76); }
+        if t <= 0.3614200146486874 { return along(t,0.18644073744159273,0.3614200146486874,0.19,0.76,0.37,0.72); }
+        if t <= 0.5204944241149047 { return along(t,0.3614200146486874,0.5204944241149047,0.37,0.72,0.53,0.77); }
+        if t <= 0.6690299033953043 { return along(t,0.5204944241149047,0.6690299033953043,0.53,0.77,0.67,0.7); }
+        if t <= 0.8434937766044627 { return along(t,0.6690299033953043,0.8434937766044627,0.67,0.7,0.84,0.77); }
+        return along(t,0.8434937766044627,1.0,0.84,0.77,1.0,0.73);
+    }
+    if key == 25 { // yk-river-edge
+        if t <= 0.18263194030894428 { return along(t,0.0,0.18263194030894428,0.02,0.64,0.2,0.67); }
+        if t <= 0.3769554257510194 { return along(t,0.18263194030894428,0.3769554257510194,0.2,0.67,0.39,0.63); }
+        if t <= 0.5573802524755672 { return along(t,0.3769554257510194,0.5573802524755672,0.39,0.63,0.56,0.69); }
+        if t <= 0.7663569496746879 { return along(t,0.5573802524755672,0.7663569496746879,0.56,0.69,0.76,0.63); }
+        return along(t,0.7663569496746879,1.0,0.76,0.63,0.99,0.67);
+    }
+    if key == 32 { // interior-bank
+        if t <= 0.21664022172257377 { return along(t,0.0,0.21664022172257377,0.39,0.74,0.52,0.77); }
+        if t <= 0.43021607095174297 { return along(t,0.21664022172257377,0.43021607095174297,0.52,0.77,0.65,0.75); }
+        if t <= 0.6716093794687644 { return along(t,0.43021607095174297,0.6716093794687644,0.65,0.75,0.79,0.8); }
+        return along(t,0.6716093794687644,1.0,0.79,0.8,0.99,0.77);
+    }
+    if key == 33 { // interior-river-edge
+        if t <= 0.27070521725700203 { return along(t,0.0,0.27070521725700203,0.48,0.65,0.62,0.68); }
+        if t <= 0.5549378350702249 { return along(t,0.27070521725700203,0.5549378350702249,0.62,0.68,0.77,0.67); }
+        if t <= 0.8071869764086903 { return along(t,0.5549378350702249,0.8071869764086903,0.77,0.67,0.9,0.7); }
+        return along(t,0.8071869764086903,1.0,0.9,0.7,1.0,0.68);
+    }
+    if key == 38 { // interior-fallen-trunk
+        if t <= 0.3177104989377602 { return along(t,0.0,0.3177104989377602,0.0,0.76,0.13,0.78); }
+        if t <= 0.6635586398976189 { return along(t,0.3177104989377602,0.6635586398976189,0.13,0.78,0.27,0.75); }
+        return along(t,0.6635586398976189,1.0,0.27,0.75,0.4,0.8);
+    }
+    if key == 41 { // arctic-pond-shore
+        if t <= 0.17702397520579935 { return along(t,0.0,0.17702397520579935,0.0,0.68,0.18,0.72); }
+        if t <= 0.36169276046849197 { return along(t,0.17702397520579935,0.36169276046849197,0.18,0.72,0.37,0.69); }
+        if t <= 0.5134895668889778 { return along(t,0.36169276046849197,0.5134895668889778,0.37,0.69,0.52,0.74); }
+        if t <= 0.6865645551781467 { return along(t,0.5134895668889778,0.6865645551781467,0.52,0.74,0.69,0.68); }
+        if t <= 0.8416649431170381 { return along(t,0.6865645551781467,0.8416649431170381,0.69,0.68,0.84,0.74); }
+        return along(t,0.8416649431170381,1.0,0.84,0.74,1.0,0.7);
+    }
+    if key == 42 { // arctic-channel-edge
+        if t <= 0.23745465484726558 { return along(t,0.0,0.23745465484726558,0.45,0.6,0.58,0.63); }
+        if t <= 0.4891560855830091 { return along(t,0.23745465484726558,0.4891560855830091,0.58,0.63,0.72,0.61); }
+        if t <= 0.7482985692642564 { return along(t,0.4891560855830091,0.7482985692642564,0.72,0.61,0.86,0.65); }
+        return along(t,0.7482985692642564,1.0,0.86,0.65,1.0,0.63);
+    }
+    if key == 50 { // aleutian-surf-line
+        if t <= 0.2554376984003205 { return along(t,0.0,0.2554376984003205,0.0,0.67,0.16,0.71); }
+        if t <= 0.5228052335908374 { return along(t,0.2554376984003205,0.5228052335908374,0.16,0.71,0.33,0.68); }
+        if t <= 0.7782429319911579 { return along(t,0.5228052335908374,0.7782429319911579,0.33,0.68,0.49,0.72); }
+        return along(t,0.7782429319911579,1.0,0.49,0.72,0.62,0.66);
+    }
+    if key == 54 { // aleutian-driftwood-perch
+        if t <= 0.5240669304599433 { return along(t,0.0,0.5240669304599433,0.66,0.83,0.79,0.78); }
+        return along(t,0.5240669304599433,1.0,0.79,0.78,0.91,0.82);
+    }
+    if key == 57 { // southeast-waterline
+        if t <= 0.20376712625933813 { return along(t,0.0,0.20376712625933813,0.2,0.71,0.36,0.75); }
+        if t <= 0.3927652954857404 { return along(t,0.20376712625933813,0.3927652954857404,0.36,0.75,0.51,0.72); }
+        if t <= 0.6038909915042081 { return along(t,0.3927652954857404,0.6038909915042081,0.51,0.72,0.67,0.78); }
+        if t <= 0.8110018307735979 { return along(t,0.6038909915042081,0.8110018307735979,0.67,0.78,0.83,0.73); }
+        return along(t,0.8110018307735979,1.0,0.83,0.73,0.98,0.76);
+    }
+    if key == 58 { // southeast-river-edge
+        if t <= 0.26508434599530356 { return along(t,0.0,0.26508434599530356,0.31,0.61,0.47,0.64); }
+        if t <= 0.514181676787539 { return along(t,0.26508434599530356,0.514181676787539,0.47,0.64,0.62,0.61); }
+        if t <= 0.7827443166383113 { return along(t,0.514181676787539,0.7827443166383113,0.62,0.61,0.78,0.65); }
+        return along(t,0.7827443166383113,1.0,0.78,0.65,0.91,0.62);
+    }
+    if key == 62 { // southeast-low-hemlock
+        if t <= 0.33057025075712393 { return along(t,0.0,0.33057025075712393,0.0,0.66,0.13,0.63); }
+        if t <= 0.6629924501825828 { return along(t,0.33057025075712393,0.6629924501825828,0.13,0.63,0.25,0.69); }
+        return along(t,0.6629924501825828,1.0,0.25,0.69,0.38,0.65);
+    }
+    if key == 65 { // tundra-waterline
+        if t <= 0.17679610721256353 { return along(t,0.0,0.17679610721256353,0.0,0.68,0.18,0.73); }
+        if t <= 0.36054750858039203 { return along(t,0.17679610721256353,0.36054750858039203,0.18,0.73,0.37,0.69); }
+        if t <= 0.5311564016679226 { return along(t,0.36054750858039203,0.5311564016679226,0.37,0.69,0.54,0.75); }
+        if t <= 0.6878081571959221 { return along(t,0.5311564016679226,0.6878081571959221,0.54,0.75,0.69,0.68); }
+        if t <= 0.8530841994093935 { return along(t,0.6878081571959221,0.8530841994093935,0.69,0.68,0.85,0.75); }
+        return along(t,0.8530841994093935,1.0,0.85,0.75,1.0,0.71);
+    }
+    if key == 66 { // tundra-channel-edge
+        if t <= 0.2602960156712943 { return along(t,0.0,0.2602960156712943,0.43,0.59,0.58,0.62); }
+        if t <= 0.5039292452840599 { return along(t,0.2602960156712943,0.5039292452840599,0.58,0.62,0.72,0.59); }
+        if t <= 0.7729771387708719 { return along(t,0.5039292452840599,0.7729771387708719,0.72,0.59,0.87,0.64); }
+        return along(t,0.7729771387708719,1.0,0.87,0.64,1.0,0.61);
+    }
+    if key == 78 { // willow-branch-left
+        if t <= 0.2949056383712085 { return along(t,0.0,0.2949056383712085,0.02,0.73,0.13,0.72); }
+        if t <= 0.5337132439605162 { return along(t,0.2949056383712085,0.5337132439605162,0.13,0.72,0.21,0.76); }
+        return along(t,0.5337132439605162,1.0,0.21,0.76,0.38,0.72);
+    }
+    if key == 79 { // willow-branch-right
+        if t <= 0.35232684558572425 { return along(t,0.0,0.35232684558572425,0.61,0.75,0.74,0.71); }
+        if t <= 0.7046536911714485 { return along(t,0.35232684558572425,0.7046536911714485,0.74,0.71,0.87,0.75); }
+        return along(t,0.7046536911714485,1.0,0.87,0.75,0.98,0.72);
+    }
+    if key == 82 { // river-visible-shore
+        if t <= 0.17679610721256353 { return along(t,0.0,0.17679610721256353,0.0,0.69,0.18,0.74); }
+        if t <= 0.3605475085803919 { return along(t,0.17679610721256353,0.3605475085803919,0.18,0.74,0.37,0.7); }
+        if t <= 0.5311564016679224 { return along(t,0.3605475085803919,0.5311564016679224,0.37,0.7,0.54,0.76); }
+        if t <= 0.6964324438813938 { return along(t,0.5311564016679224,0.6964324438813938,0.54,0.76,0.7,0.69); }
+        if t <= 0.8530841994093935 { return along(t,0.6964324438813938,0.8530841994093935,0.7,0.69,0.85,0.76); }
+        return along(t,0.8530841994093935,1.0,0.85,0.76,1.0,0.72);
+    }
+    if key == 83 { // river-channel-edge
+        if t <= 0.2864812263462389 { return along(t,0.0,0.2864812263462389,0.41,0.61,0.58,0.64); }
+        if t <= 0.5240913638255357 { return along(t,0.2864812263462389,0.5240913638255357,0.58,0.64,0.72,0.61); }
+        if t <= 0.781721436692704 { return along(t,0.5240913638255357,0.781721436692704,0.72,0.61,0.87,0.65); }
+        return along(t,0.781721436692704,1.0,0.87,0.65,1.0,0.63);
+    }
+    return pick.start_projection();
+}
+// matsu-pond
+fn shape0(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.02,0.75,0.27,0.73);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.27,0.73,0.49,0.73);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.49,0.73,0.38,0.79);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.38,0.79,0.17,0.8);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.17,0.8,0.02,0.8);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.02,0.8,0.02,0.75);
+    return pick.finish_projection(p5,true,x,y);
+}
+// matsu-slough
+fn shape1(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.3,0.74,0.62,0.7);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.62,0.7,0.73,0.71);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.73,0.71,0.58,0.74);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.58,0.74,0.41,0.77);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.41,0.77,0.27,0.78);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.27,0.78,0.3,0.74);
+    return pick.finish_projection(p5,true,x,y);
+}
+// matsu-waterline
+fn shape2(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.02,0.81,0.19,0.82);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.19,0.82,0.38,0.8);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.38,0.8,0.54,0.82);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.54,0.82,0.67,0.76);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.67,0.76,0.82,0.78);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.82,0.78,0.99,0.76);
+    return pick.finish_projection(p5,false,x,y);
+}
+// matsu-mud-pocket
+fn shape3(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.42,0.77,0.57,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.57,0.76,0.64,0.82);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.64,0.82,0.51,0.86);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.51,0.86,0.39,0.83);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.39,0.83,0.42,0.77);
+    return pick.finish_projection(p4,true,x,y);
+}
+// matsu-sedge
+fn shape4(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.13,0.77,0.44,0.78);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.44,0.78,0.58,0.88);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.58,0.88,0.37,0.96);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.37,0.96,0.08,0.91);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.08,0.91,0.13,0.77);
+    return pick.finish_projection(p4,true,x,y);
+}
+// matsu-tall-meadow
+fn shape5(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.5,0.79,0.99,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.99,0.75,0.99,0.95);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.99,0.95,0.64,0.94);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.64,0.94,0.5,0.79);
+    return pick.finish_projection(p3,true,x,y);
+}
+// matsu-spruce-floor
+fn shape6(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.8,0.18,0.79);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.18,0.79,0.29,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.29,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.8);
+    return pick.finish_projection(p3,true,x,y);
+}
+// matsu-fallen-spruce
+fn shape7(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.02,0.82,0.17,0.84);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.17,0.84,0.24,0.83);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.24,0.83,0.43,0.81);
+    return pick.finish_projection(p2,false,x,y);
+}
+// cook-tidal-water
+fn shape8(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.57,0.56,0.57);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.56,0.57,0.73,0.65);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.73,0.65,0.55,0.72);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.55,0.72,0.17,0.7);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.17,0.7,0.0,0.65);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.65,0.0,0.57);
+    return pick.finish_projection(p5,true,x,y);
+}
+// cook-braided-shallows
+fn shape9(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.15,0.62,0.98,0.57);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.98,0.57,1.0,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.72,0.72,0.77);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.72,0.77,0.48,0.7);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.48,0.7,0.18,0.76);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.18,0.76,0.15,0.62);
+    return pick.finish_projection(p5,true,x,y);
+}
+// cook-tide-line
+fn shape10(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.68,0.16,0.72);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.16,0.72,0.34,0.7);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.34,0.7,0.51,0.74);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.51,0.74,0.68,0.72);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.68,0.72,0.84,0.77);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.84,0.77,1.0,0.72);
+    return pick.finish_projection(p5,false,x,y);
+}
+// cook-main-mudflat
+fn shape11(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.67,0.2,0.73);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.2,0.73,0.48,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.48,0.72,0.72,0.77);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.72,0.77,1.0,0.73);
+    let p4: pick.Projection = pick.edge(p3,x,y,1.0,0.73,1.0,0.88);
+    let p5: pick.Projection = pick.edge(p4,x,y,1.0,0.88,0.72,0.85);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.72,0.85,0.42,0.88);
+    let p7: pick.Projection = pick.edge(p6,x,y,0.42,0.88,0.14,0.83);
+    let p8: pick.Projection = pick.edge(p7,x,y,0.14,0.83,0.0,0.86);
+    let p9: pick.Projection = pick.edge(p8,x,y,0.0,0.86,0.0,0.67);
+    return pick.finish_projection(p9,true,x,y);
+}
+// cook-saltmarsh
+fn shape12(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.08,0.77,0.34,0.78);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.34,0.78,0.47,0.97);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.47,0.97,0.04,0.96);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.04,0.96,0.08,0.77);
+    return pick.finish_projection(p3,true,x,y);
+}
+// cook-high-grass
+fn shape13(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.52,0.78,1.0,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.76,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.61,0.96);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.61,0.96,0.52,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// copper-main-channel
+fn shape14(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.57,0.38,0.58);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.38,0.58,0.56,0.64);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.56,0.64,0.47,0.73);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.47,0.73,0.19,0.75);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.19,0.75,0.0,0.7);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.7,0.0,0.57);
+    return pick.finish_projection(p5,true,x,y);
+}
+// copper-braided-water
+fn shape15(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.35,0.58,1.0,0.57);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.57,1.0,0.73);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.73,0.81,0.76);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.81,0.76,0.62,0.68);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.62,0.68,0.48,0.74);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.48,0.74,0.35,0.58);
+    return pick.finish_projection(p5,true,x,y);
+}
+// copper-channel-edge
+fn shape16(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.72,0.18,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.18,0.76,0.37,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.37,0.72,0.52,0.77);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.52,0.77,0.67,0.7);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.67,0.7,0.82,0.77);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.82,0.77,1.0,0.74);
+    return pick.finish_projection(p5,false,x,y);
+}
+// copper-river-edge
+fn shape17(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.03,0.66,0.23,0.68);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.23,0.68,0.4,0.64);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.4,0.64,0.58,0.7);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.58,0.7,0.76,0.64);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.76,0.64,0.98,0.68);
+    return pick.finish_projection(p4,false,x,y);
+}
+// copper-silt-bars
+fn shape18(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.13,0.68,0.38,0.66);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.38,0.66,0.55,0.74);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.55,0.74,0.44,0.82);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.44,0.82,0.17,0.8);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.17,0.8,0.13,0.68);
+    return pick.finish_projection(p4,true,x,y);
+}
+// copper-sedge-islands
+fn shape19(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.49,0.71,0.99,0.68);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.99,0.68,1.0,0.89);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.89,0.77,0.85);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.77,0.85,0.61,0.9);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.61,0.9,0.49,0.71);
+    return pick.finish_projection(p4,true,x,y);
+}
+// copper-delta-grass
+fn shape20(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.78,0.49,0.77);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.49,0.77,0.62,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.62,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// copper-dry-tundra
+fn shape21(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.58,0.79,1.0,0.77);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.77,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.66,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.66,0.97,0.58,0.79);
+    return pick.finish_projection(p3,true,x,y);
+}
+// yk-open-slough
+fn shape22(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.31,0.663,0.443,0.642);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.443,0.642,0.47,0.645);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.47,0.645,0.395,0.666);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.395,0.666,0.452,0.696);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.452,0.696,0.63,0.712);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.63,0.712,0.61,0.728);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.61,0.728,0.457,0.709);
+    let p7: pick.Projection = pick.edge(p6,x,y,0.457,0.709,0.361,0.685);
+    let p8: pick.Projection = pick.edge(p7,x,y,0.361,0.685,0.31,0.663);
+    return pick.finish_projection(p8,true,x,y);
+}
+// yk-tidal-channels
+fn shape23(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.628,0.53,0.619);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.53,0.619,0.6,0.618);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.6,0.618,0.67,0.63);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.67,0.63,0.655,0.643);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.655,0.643,0.566,0.65);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.566,0.65,0.509,0.645);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.509,0.645,0.48,0.628);
+    return pick.finish_projection(p6,true,x,y);
+}
+// yk-slough-shore
+fn shape24(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.71,0.19,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.19,0.76,0.37,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.37,0.72,0.53,0.77);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.53,0.77,0.67,0.7);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.67,0.7,0.84,0.77);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.84,0.77,1.0,0.73);
+    return pick.finish_projection(p5,false,x,y);
+}
+// yk-river-edge
+fn shape25(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.02,0.64,0.2,0.67);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.2,0.67,0.39,0.63);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.39,0.63,0.56,0.69);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.56,0.69,0.76,0.63);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.76,0.63,0.99,0.67);
+    return pick.finish_projection(p4,false,x,y);
+}
+// yk-dark-mud
+fn shape26(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.1,0.68,0.38,0.67);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.38,0.67,0.52,0.75);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.52,0.75,0.4,0.82);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.4,0.82,0.12,0.8);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.12,0.8,0.1,0.68);
+    return pick.finish_projection(p4,true,x,y);
+}
+// yk-sedge
+fn shape27(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.72,1.0,0.69);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.69,1.0,0.9);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.9,0.74,0.86);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.74,0.86,0.6,0.91);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.6,0.91,0.48,0.72);
+    return pick.finish_projection(p4,true,x,y);
+}
+// yk-high-grass
+fn shape28(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.78,0.5,0.77);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.5,0.77,0.61,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.61,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// yk-tundra-bench
+fn shape29(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.56,0.8,1.0,0.78);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.78,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.64,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.64,0.97,0.56,0.8);
+    return pick.finish_projection(p3,true,x,y);
+}
+// interior-slough
+fn shape30(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.57,0.78,0.58);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.78,0.58,0.99,0.62);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.99,0.62,0.99,0.76);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.99,0.76,0.79,0.73);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.79,0.73,0.61,0.65);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.61,0.65,0.49,0.61);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.49,0.61,0.48,0.57);
+    return pick.finish_projection(p6,true,x,y);
+}
+// interior-littoral
+fn shape31(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.4,0.6,0.58,0.6);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.58,0.6,0.81,0.7);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.81,0.7,0.91,0.77);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.91,0.77,0.62,0.67);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.62,0.67,0.4,0.62);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.4,0.62,0.4,0.6);
+    return pick.finish_projection(p5,true,x,y);
+}
+// interior-bank
+fn shape32(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.39,0.74,0.52,0.77);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.52,0.77,0.65,0.75);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.65,0.75,0.79,0.8);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.79,0.8,0.99,0.77);
+    return pick.finish_projection(p3,false,x,y);
+}
+// interior-river-edge
+fn shape33(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.65,0.62,0.68);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.62,0.68,0.77,0.67);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.77,0.67,0.9,0.7);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.9,0.7,1.0,0.68);
+    return pick.finish_projection(p3,false,x,y);
+}
+// interior-marsh
+fn shape34(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.35,0.74,0.61,0.77);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.61,0.77,0.69,0.94);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.69,0.94,0.34,0.96);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.34,0.96,0.35,0.74);
+    return pick.finish_projection(p3,true,x,y);
+}
+// interior-tall-sedge
+fn shape35(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.65,0.78,1.0,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.76,1.0,0.96);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.96,0.7,0.95);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.7,0.95,0.65,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// interior-spruce-floor
+fn shape36(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.67,0.38,0.7);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.38,0.7,0.46,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.46,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.67);
+    return pick.finish_projection(p3,true,x,y);
+}
+// interior-dry-floor
+fn shape37(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.14,0.78,0.56,0.79);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.56,0.79,0.63,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.63,0.98,0.1,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.1,0.98,0.14,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// interior-fallen-trunk
+fn shape38(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.76,0.13,0.78);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.13,0.78,0.27,0.75);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.27,0.75,0.4,0.8);
+    return pick.finish_projection(p2,false,x,y);
+}
+// arctic-main-pond
+fn shape39(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.388,0.61,0.453,0.598);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.453,0.598,0.527,0.595);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.527,0.595,0.56,0.621);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.56,0.621,0.549,0.636);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.549,0.636,0.476,0.637);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.476,0.637,0.41,0.629);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.41,0.629,0.388,0.61);
+    return pick.finish_projection(p6,true,x,y);
+}
+// arctic-braided-shallows
+fn shape40(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.488,0.607,0.56,0.595);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.56,0.595,0.625,0.604);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.625,0.604,0.685,0.613);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.685,0.613,0.648,0.632);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.648,0.632,0.596,0.639);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.596,0.639,0.539,0.638);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.539,0.638,0.487,0.626);
+    let p7: pick.Projection = pick.edge(p6,x,y,0.487,0.626,0.488,0.607);
+    return pick.finish_projection(p7,true,x,y);
+}
+// arctic-pond-shore
+fn shape41(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.68,0.18,0.72);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.18,0.72,0.37,0.69);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.37,0.69,0.52,0.74);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.52,0.74,0.69,0.68);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.69,0.68,0.84,0.74);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.84,0.74,1.0,0.7);
+    return pick.finish_projection(p5,false,x,y);
+}
+// arctic-channel-edge
+fn shape42(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.45,0.6,0.58,0.63);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.58,0.63,0.72,0.61);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.72,0.61,0.86,0.65);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.86,0.65,1.0,0.63);
+    return pick.finish_projection(p3,false,x,y);
+}
+// arctic-mudflat
+fn shape43(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.14,0.66,0.39,0.65);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.39,0.65,0.52,0.73);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.52,0.73,0.4,0.8);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.4,0.8,0.13,0.78);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.13,0.78,0.14,0.66);
+    return pick.finish_projection(p4,true,x,y);
+}
+// arctic-wet-sedge
+fn shape44(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.69,1.0,0.67);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.67,1.0,0.87);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.87,0.73,0.83);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.83,0.59,0.88);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.59,0.88,0.48,0.69);
+    return pick.finish_projection(p4,true,x,y);
+}
+// arctic-tussocks
+fn shape45(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.75,0.5,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.5,0.75,0.61,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.61,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.75);
+    return pick.finish_projection(p3,true,x,y);
+}
+// arctic-tundra-terrace
+fn shape46(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.53,0.77,1.0,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.75,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.62,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.62,0.97,0.53,0.77);
+    return pick.finish_projection(p3,true,x,y);
+}
+// arctic-snow-patches
+fn shape47(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.05,0.77,0.22,0.74);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.22,0.74,0.32,0.83);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.32,0.83,0.18,0.88);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.18,0.88,0.04,0.85);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.04,0.85,0.05,0.77);
+    return pick.finish_projection(p4,true,x,y);
+}
+// aleutian-near-sea
+fn shape48(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.615,0.22,0.615);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.22,0.615,0.53,0.65);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.53,0.65,0.58,0.67);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.58,0.67,0.2,0.69);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.2,0.69,0.0,0.68);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.68,0.0,0.615);
+    return pick.finish_projection(p5,true,x,y);
+}
+// aleutian-surf
+fn shape49(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.67,0.5,0.66);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.5,0.66,0.62,0.69);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.62,0.69,0.46,0.73);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.46,0.73,0.16,0.74);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.16,0.74,0.0,0.72);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.72,0.0,0.67);
+    return pick.finish_projection(p5,true,x,y);
+}
+// aleutian-surf-line
+fn shape50(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.67,0.16,0.71);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.16,0.71,0.33,0.68);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.33,0.68,0.49,0.72);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.49,0.72,0.62,0.66);
+    return pick.finish_projection(p3,false,x,y);
+}
+// aleutian-rock-platform
+fn shape51(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.52,0.55,1.0,0.48);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.48,1.0,0.95);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.95,0.69,0.91);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.69,0.91,0.57,0.74);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.57,0.74,0.52,0.55);
+    return pick.finish_projection(p4,true,x,y);
+}
+// aleutian-coastal-meadow
+fn shape52(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.3,0.72,0.71,0.73);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.71,0.73,0.76,0.97);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.76,0.97,0.23,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.23,0.98,0.3,0.72);
+    return pick.finish_projection(p3,true,x,y);
+}
+// aleutian-coastal-grass
+fn shape53(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.74,0.35,0.72);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.35,0.72,0.4,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.4,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.74);
+    return pick.finish_projection(p3,true,x,y);
+}
+// aleutian-driftwood-perch
+fn shape54(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.66,0.83,0.79,0.78);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.79,0.78,0.91,0.82);
+    return pick.finish_projection(p1,false,x,y);
+}
+// southeast-inlet
+fn shape55(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.28,0.625,0.38,0.61);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.38,0.61,0.55,0.66);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.55,0.66,0.61,0.74);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.61,0.74,0.43,0.74);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.43,0.74,0.29,0.71);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.29,0.71,0.28,0.625);
+    return pick.finish_projection(p5,true,x,y);
+}
+// southeast-estuary-shallows
+fn shape56(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.27,0.69,0.53,0.69);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.53,0.69,0.66,0.75);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.66,0.75,0.58,0.79);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.58,0.79,0.29,0.73);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.29,0.73,0.27,0.69);
+    return pick.finish_projection(p4,true,x,y);
+}
+// southeast-waterline
+fn shape57(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.2,0.71,0.36,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.36,0.75,0.51,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.51,0.72,0.67,0.78);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.67,0.78,0.83,0.73);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.83,0.73,0.98,0.76);
+    return pick.finish_projection(p4,false,x,y);
+}
+// southeast-river-edge
+fn shape58(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.31,0.61,0.47,0.64);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.47,0.64,0.62,0.61);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.62,0.61,0.78,0.65);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.78,0.65,0.91,0.62);
+    return pick.finish_projection(p3,false,x,y);
+}
+// southeast-rocky-bank
+fn shape59(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.66,0.61,1.0,0.57);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.57,1.0,0.91);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.91,0.77,0.87);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.77,0.87,0.64,0.76);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.64,0.76,0.66,0.61);
+    return pick.finish_projection(p4,true,x,y);
+}
+// southeast-estuary-grass
+fn shape60(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.15,0.71,0.47,0.73);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.47,0.73,0.55,0.95);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.55,0.95,0.12,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.12,0.97,0.15,0.71);
+    return pick.finish_projection(p3,true,x,y);
+}
+// southeast-rainforest-floor
+fn shape61(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.59,0.28,0.62);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.28,0.62,0.38,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.38,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.59);
+    return pick.finish_projection(p3,true,x,y);
+}
+// southeast-low-hemlock
+fn shape62(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.66,0.13,0.63);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.13,0.63,0.25,0.69);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.25,0.69,0.38,0.65);
+    return pick.finish_projection(p2,false,x,y);
+}
+// tundra-lake
+fn shape63(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.328,0.64,0.42,0.618);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.42,0.618,0.518,0.626);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.518,0.626,0.666,0.68);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.666,0.68,0.609,0.701);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.609,0.701,0.51,0.699);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.51,0.699,0.371,0.677);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.371,0.677,0.328,0.64);
+    return pick.finish_projection(p6,true,x,y);
+}
+// tundra-pond-complex
+fn shape64(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.34,0.59,0.43,0.585);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.43,0.585,0.588,0.593);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.588,0.593,0.73,0.607);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.607,0.695,0.622);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.695,0.622,0.466,0.62);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.466,0.62,0.39,0.613);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.39,0.613,0.34,0.59);
+    return pick.finish_projection(p6,true,x,y);
+}
+// tundra-waterline
+fn shape65(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.68,0.18,0.73);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.18,0.73,0.37,0.69);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.37,0.69,0.54,0.75);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.54,0.75,0.69,0.68);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.69,0.68,0.85,0.75);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.85,0.75,1.0,0.71);
+    return pick.finish_projection(p5,false,x,y);
+}
+// tundra-channel-edge
+fn shape66(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.43,0.59,0.58,0.62);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.58,0.62,0.72,0.59);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.72,0.59,0.87,0.64);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.87,0.64,1.0,0.61);
+    return pick.finish_projection(p3,false,x,y);
+}
+// tundra-peat-mud
+fn shape67(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.13,0.66,0.39,0.65);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.39,0.65,0.53,0.73);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.53,0.73,0.4,0.81);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.4,0.81,0.12,0.79);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.12,0.79,0.13,0.66);
+    return pick.finish_projection(p4,true,x,y);
+}
+// tundra-wet-sedge
+fn shape68(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.7,1.0,0.67);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.67,1.0,0.88);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.88,0.73,0.84);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.84,0.59,0.89);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.59,0.89,0.48,0.7);
+    return pick.finish_projection(p4,true,x,y);
+}
+// tundra-cotton-grass
+fn shape69(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.75,0.51,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.51,0.75,0.61,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.61,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.75);
+    return pick.finish_projection(p3,true,x,y);
+}
+// tundra-hummocks
+fn shape70(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.52,0.77,1.0,0.75);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.75,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.62,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.62,0.97,0.52,0.77);
+    return pick.finish_projection(p3,true,x,y);
+}
+// tundra-lingering-snow
+fn shape71(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.04,0.77,0.2,0.74);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.2,0.74,0.31,0.83);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.31,0.83,0.17,0.88);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.17,0.88,0.03,0.85);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.03,0.85,0.04,0.77);
+    return pick.finish_projection(p4,true,x,y);
+}
+// alpine-tundra-slope
+fn shape72(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.55,0.2,0.5);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.2,0.5,0.4,0.58);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.4,0.58,0.58,0.49);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.58,0.49,0.78,0.57);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.78,0.57,1.0,0.48);
+    let p5: pick.Projection = pick.edge(p4,x,y,1.0,0.48,1.0,0.98);
+    let p6: pick.Projection = pick.edge(p5,x,y,1.0,0.98,0.0,0.98);
+    let p7: pick.Projection = pick.edge(p6,x,y,0.0,0.98,0.0,0.55);
+    return pick.finish_projection(p7,true,x,y);
+}
+// alpine-snowfields
+fn shape73(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.13,0.53,0.31,0.48);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.31,0.48,0.42,0.57);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.42,0.57,0.31,0.68);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.31,0.68,0.12,0.65);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.12,0.65,0.13,0.53);
+    return pick.finish_projection(p4,true,x,y);
+}
+// alpine-rock-scree
+fn shape74(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.42,0.57,0.67,0.48);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.67,0.48,0.86,0.59);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.86,0.59,0.8,0.84);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.8,0.84,0.52,0.81);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.52,0.81,0.42,0.57);
+    return pick.finish_projection(p4,true,x,y);
+}
+// willow-snowfield
+fn shape75(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.68,0.22,0.68);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.22,0.68,0.43,0.71);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.43,0.71,0.62,0.68);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.62,0.68,0.81,0.69);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.81,0.69,1.0,0.68);
+    let p5: pick.Projection = pick.edge(p4,x,y,1.0,0.68,1.0,0.98);
+    let p6: pick.Projection = pick.edge(p5,x,y,1.0,0.98,0.0,0.98);
+    let p7: pick.Projection = pick.edge(p6,x,y,0.0,0.98,0.0,0.68);
+    return pick.finish_projection(p7,true,x,y);
+}
+// willow-exposed-tundra
+fn shape76(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.18,0.67,0.52,0.62);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.52,0.62,0.71,0.76);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.71,0.76,0.57,0.91);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.57,0.91,0.22,0.88);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.22,0.88,0.18,0.67);
+    return pick.finish_projection(p4,true,x,y);
+}
+// willow-scrub-floor
+fn shape77(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.7,0.27,0.65);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.27,0.65,0.38,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.38,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.7);
+    return pick.finish_projection(p3,true,x,y);
+}
+// willow-branch-left
+fn shape78(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.02,0.73,0.13,0.72);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.13,0.72,0.21,0.76);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.21,0.76,0.38,0.72);
+    return pick.finish_projection(p2,false,x,y);
+}
+// willow-branch-right
+fn shape79(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.61,0.75,0.74,0.71);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.74,0.71,0.87,0.75);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.87,0.75,0.98,0.72);
+    return pick.finish_projection(p2,false,x,y);
+}
+// river-main-water
+fn shape80(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.54,0.54,0.53);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.54,0.53,0.7,0.62);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.7,0.62,0.61,0.73);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.61,0.73,0.19,0.73);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.19,0.73,0.0,0.67);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.67,0.0,0.54);
+    return pick.finish_projection(p5,true,x,y);
+}
+// river-backwater
+fn shape81(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.42,0.54,1.0,0.55);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.55,1.0,0.72);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.72,0.77,0.75);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.77,0.75,0.62,0.66);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.62,0.66,0.54,0.74);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.54,0.74,0.42,0.54);
+    return pick.finish_projection(p5,true,x,y);
+}
+// river-visible-shore
+fn shape82(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.69,0.18,0.74);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.18,0.74,0.37,0.7);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.37,0.7,0.54,0.76);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.54,0.76,0.7,0.69);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.7,0.69,0.85,0.76);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.85,0.76,1.0,0.72);
+    return pick.finish_projection(p5,false,x,y);
+}
+// river-channel-edge
+fn shape83(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.41,0.61,0.58,0.64);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.58,0.64,0.72,0.61);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.72,0.61,0.87,0.65);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.87,0.65,1.0,0.63);
+    return pick.finish_projection(p3,false,x,y);
+}
+// river-silt-flat
+fn shape84(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.12,0.67,0.39,0.66);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.39,0.66,0.54,0.74);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.54,0.74,0.41,0.82);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.41,0.82,0.11,0.8);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.11,0.8,0.12,0.67);
+    return pick.finish_projection(p4,true,x,y);
+}
+// river-marsh-bench
+fn shape85(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.48,0.71,1.0,0.68);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.68,1.0,0.89);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.89,0.73,0.85);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.85,0.59,0.9);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.59,0.9,0.48,0.71);
+    return pick.finish_projection(p4,true,x,y);
+}
+// river-tall-grass
+fn shape86(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.76,0.51,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,0.51,0.76,0.61,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,0.61,0.98,0.0,0.98);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.0,0.98,0.0,0.76);
+    return pick.finish_projection(p3,true,x,y);
+}
+// river-dry-bench
+fn shape87(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.53,0.78,1.0,0.76);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.76,1.0,0.98);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.98,0.62,0.97);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.62,0.97,0.53,0.78);
+    return pick.finish_projection(p3,true,x,y);
+}
+// matsu-sky
+fn shape88(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.57);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.57,0.72,0.59);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.72,0.59,0.4,0.54);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.4,0.54,0.0,0.61);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.61,0.0,0.0);
+    return pick.finish_projection(p5,true,x,y);
+}
+// cook-sky
+fn shape89(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.52);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.52,0.78,0.55);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.78,0.55,0.48,0.49);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.48,0.49,0.0,0.52);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.52,0.0,0.0);
+    return pick.finish_projection(p5,true,x,y);
+}
+// copper-sky
+fn shape90(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.53);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.53,0.76,0.55);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.76,0.55,0.53,0.49);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.53,0.49,0.28,0.54);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.28,0.54,0.0,0.5);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.5,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// yk-sky
+fn shape91(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.52);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.52,0.72,0.54);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.72,0.54,0.45,0.5);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.45,0.5,0.0,0.52);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.0,0.52,0.0,0.0);
+    return pick.finish_projection(p5,true,x,y);
+}
+// interior-sky
+fn shape92(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.5);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.5,0.72,0.54);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.72,0.54,0.46,0.48);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.46,0.48,0.2,0.52);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.2,0.52,0.0,0.48);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.48,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// arctic-sky
+fn shape93(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.48);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.48,0.73,0.5);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.5,0.48,0.46);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.48,0.46,0.23,0.5);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.23,0.5,0.0,0.47);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.47,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// aleutian-sky
+fn shape94(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.39);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.39,0.73,0.43);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.73,0.43,0.5,0.37);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.5,0.37,0.25,0.41);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.25,0.41,0.0,0.37);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.37,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// southeast-sky
+fn shape95(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.43);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.43,0.77,0.47);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.77,0.47,0.52,0.4);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.52,0.4,0.26,0.46);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.26,0.46,0.0,0.4);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.4,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// tundra-sky
+fn shape96(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.46);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.46,0.75,0.49);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.75,0.49,0.49,0.44);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.49,0.44,0.23,0.49);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.23,0.49,0.0,0.45);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.45,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// alpine-sky
+fn shape97(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.38);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.38,0.76,0.42);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.76,0.42,0.5,0.36);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.5,0.36,0.25,0.42);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.25,0.42,0.0,0.37);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.37,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// willow-sky
+fn shape98(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.39);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.39,0.76,0.43);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.76,0.43,0.49,0.37);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.49,0.37,0.24,0.43);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.24,0.43,0.0,0.38);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.38,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+// river-sky
+fn shape99(x: f64, y: f64) -> (result: pick.Projection) {
+    let p0: pick.Projection = pick.edge(pick.start_projection(),x,y,0.0,0.0,1.0,0.0);
+    let p1: pick.Projection = pick.edge(p0,x,y,1.0,0.0,1.0,0.48);
+    let p2: pick.Projection = pick.edge(p1,x,y,1.0,0.48,0.74,0.51);
+    let p3: pick.Projection = pick.edge(p2,x,y,0.74,0.51,0.49,0.46);
+    let p4: pick.Projection = pick.edge(p3,x,y,0.49,0.46,0.23,0.51);
+    let p5: pick.Projection = pick.edge(p4,x,y,0.23,0.51,0.0,0.47);
+    let p6: pick.Projection = pick.edge(p5,x,y,0.0,0.47,0.0,0.0);
+    return pick.finish_projection(p6,true,x,y);
+}
+fn project(key: i32, x: f64, y: f64) -> (result: pick.Projection) {
+    if key == 0 { return shape0(x,y); }
+    if key == 1 { return shape1(x,y); }
+    if key == 2 { return shape2(x,y); }
+    if key == 3 { return shape3(x,y); }
+    if key == 4 { return shape4(x,y); }
+    if key == 5 { return shape5(x,y); }
+    if key == 6 { return shape6(x,y); }
+    if key == 7 { return shape7(x,y); }
+    if key == 8 { return shape8(x,y); }
+    if key == 9 { return shape9(x,y); }
+    if key == 10 { return shape10(x,y); }
+    if key == 11 { return shape11(x,y); }
+    if key == 12 { return shape12(x,y); }
+    if key == 13 { return shape13(x,y); }
+    if key == 14 { return shape14(x,y); }
+    if key == 15 { return shape15(x,y); }
+    if key == 16 { return shape16(x,y); }
+    if key == 17 { return shape17(x,y); }
+    if key == 18 { return shape18(x,y); }
+    if key == 19 { return shape19(x,y); }
+    if key == 20 { return shape20(x,y); }
+    if key == 21 { return shape21(x,y); }
+    if key == 22 { return shape22(x,y); }
+    if key == 23 { return shape23(x,y); }
+    if key == 24 { return shape24(x,y); }
+    if key == 25 { return shape25(x,y); }
+    if key == 26 { return shape26(x,y); }
+    if key == 27 { return shape27(x,y); }
+    if key == 28 { return shape28(x,y); }
+    if key == 29 { return shape29(x,y); }
+    if key == 30 { return shape30(x,y); }
+    if key == 31 { return shape31(x,y); }
+    if key == 32 { return shape32(x,y); }
+    if key == 33 { return shape33(x,y); }
+    if key == 34 { return shape34(x,y); }
+    if key == 35 { return shape35(x,y); }
+    if key == 36 { return shape36(x,y); }
+    if key == 37 { return shape37(x,y); }
+    if key == 38 { return shape38(x,y); }
+    if key == 39 { return shape39(x,y); }
+    if key == 40 { return shape40(x,y); }
+    if key == 41 { return shape41(x,y); }
+    if key == 42 { return shape42(x,y); }
+    if key == 43 { return shape43(x,y); }
+    if key == 44 { return shape44(x,y); }
+    if key == 45 { return shape45(x,y); }
+    if key == 46 { return shape46(x,y); }
+    if key == 47 { return shape47(x,y); }
+    if key == 48 { return shape48(x,y); }
+    if key == 49 { return shape49(x,y); }
+    if key == 50 { return shape50(x,y); }
+    if key == 51 { return shape51(x,y); }
+    if key == 52 { return shape52(x,y); }
+    if key == 53 { return shape53(x,y); }
+    if key == 54 { return shape54(x,y); }
+    if key == 55 { return shape55(x,y); }
+    if key == 56 { return shape56(x,y); }
+    if key == 57 { return shape57(x,y); }
+    if key == 58 { return shape58(x,y); }
+    if key == 59 { return shape59(x,y); }
+    if key == 60 { return shape60(x,y); }
+    if key == 61 { return shape61(x,y); }
+    if key == 62 { return shape62(x,y); }
+    if key == 63 { return shape63(x,y); }
+    if key == 64 { return shape64(x,y); }
+    if key == 65 { return shape65(x,y); }
+    if key == 66 { return shape66(x,y); }
+    if key == 67 { return shape67(x,y); }
+    if key == 68 { return shape68(x,y); }
+    if key == 69 { return shape69(x,y); }
+    if key == 70 { return shape70(x,y); }
+    if key == 71 { return shape71(x,y); }
+    if key == 72 { return shape72(x,y); }
+    if key == 73 { return shape73(x,y); }
+    if key == 74 { return shape74(x,y); }
+    if key == 75 { return shape75(x,y); }
+    if key == 76 { return shape76(x,y); }
+    if key == 77 { return shape77(x,y); }
+    if key == 78 { return shape78(x,y); }
+    if key == 79 { return shape79(x,y); }
+    if key == 80 { return shape80(x,y); }
+    if key == 81 { return shape81(x,y); }
+    if key == 82 { return shape82(x,y); }
+    if key == 83 { return shape83(x,y); }
+    if key == 84 { return shape84(x,y); }
+    if key == 85 { return shape85(x,y); }
+    if key == 86 { return shape86(x,y); }
+    if key == 87 { return shape87(x,y); }
+    if key == 88 { return shape88(x,y); }
+    if key == 89 { return shape89(x,y); }
+    if key == 90 { return shape90(x,y); }
+    if key == 91 { return shape91(x,y); }
+    if key == 92 { return shape92(x,y); }
+    if key == 93 { return shape93(x,y); }
+    if key == 94 { return shape94(x,y); }
+    if key == 95 { return shape95(x,y); }
+    if key == 96 { return shape96(x,y); }
+    if key == 97 { return shape97(x,y); }
+    if key == 98 { return shape98(x,y); }
+    if key == 99 { return shape99(x,y); }
+    return pick.start_projection();
+}
+
+// Use disjoint draw ranges for rejection attempts. An empty geometry
+// or a sample inside the sky exclusion never yields a fallback spawn.
+fn trial(area: i32, key: i32, b: Bounds, seed: i64, draw: i64) -> (result: pick.Projection) {
+    let u: f64 = flock.draw(seed,draw);
+    if b.path { return path(key,u); }
+    let x: f64 = pick.interpolate(b.left,b.right,u);
+    let y: f64 = pick.interpolate(b.top,b.bottom,flock.draw(seed,draw +% 1));
+    return project(key,x,y);
+}
+fn allowed(area: i32, p: pick.Projection) -> (result: bool) {
+    if p.distance2 < 0.0 { return false; }
+    return project(88 +| area,p.x,p.y).distance2 > 0.0;
+}
+fn eight(area: i32, key: i32, b: Bounds, seed: i64, draw: i64) -> (result: pick.Projection) {
+    let p0: pick.Projection = trial(area,key,b,seed,draw +% 0);
+    if (p0.distance2 == 0.0) && allowed(area,p0) { return p0; }
+    let p1: pick.Projection = trial(area,key,b,seed,draw +% 2);
+    if (p1.distance2 == 0.0) && allowed(area,p1) { return p1; }
+    let p2: pick.Projection = trial(area,key,b,seed,draw +% 4);
+    if (p2.distance2 == 0.0) && allowed(area,p2) { return p2; }
+    let p3: pick.Projection = trial(area,key,b,seed,draw +% 6);
+    if (p3.distance2 == 0.0) && allowed(area,p3) { return p3; }
+    let p4: pick.Projection = trial(area,key,b,seed,draw +% 8);
+    if (p4.distance2 == 0.0) && allowed(area,p4) { return p4; }
+    let p5: pick.Projection = trial(area,key,b,seed,draw +% 10);
+    if (p5.distance2 == 0.0) && allowed(area,p5) { return p5; }
+    let p6: pick.Projection = trial(area,key,b,seed,draw +% 12);
+    if (p6.distance2 == 0.0) && allowed(area,p6) { return p6; }
+    let p7: pick.Projection = trial(area,key,b,seed,draw +% 14);
+    if (p7.distance2 == 0.0) && allowed(area,p7) { return p7; }
+    return pick.start_projection();
+}
+fn sample(area: i32, key: i32, seed: i64, start: i64) -> (result: pick.Projection) {
+    if key < 0 { return pick.start_projection(); }
+    let b: Bounds = bounds(key);
+    let p0: pick.Projection = eight(area,key,b,seed,start +% 0);
+    if p0.distance2 == 0.0 { return p0; }
+    let p1: pick.Projection = eight(area,key,b,seed,start +% 16);
+    if p1.distance2 == 0.0 { return p1; }
+    let p2: pick.Projection = eight(area,key,b,seed,start +% 32);
+    if p2.distance2 == 0.0 { return p2; }
+    let p3: pick.Projection = eight(area,key,b,seed,start +% 48);
+    if p3.distance2 == 0.0 { return p3; }
+    if b.path { return pick.start_projection(); }
+    let p4: pick.Projection = eight(area,key,b,seed,start +% 64);
+    if p4.distance2 == 0.0 { return p4; }
+    let p5: pick.Projection = eight(area,key,b,seed,start +% 80);
+    if p5.distance2 == 0.0 { return p5; }
+    let p6: pick.Projection = eight(area,key,b,seed,start +% 96);
+    if p6.distance2 == 0.0 { return p6; }
+    let p7: pick.Projection = eight(area,key,b,seed,start +% 112);
+    if p7.distance2 == 0.0 { return p7; }
+    return pick.start_projection();
+}

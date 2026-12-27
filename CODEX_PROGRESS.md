@@ -566,3 +566,20 @@ Last updated: 2026-12-26
   except vertical position and retained bytes matched the previous traces.
   The two suites passed 33 rules and 39 desktop cases. All 16 extracted
   replays passed and all 81 runtime resources matched byte for byte.
+
+## Full habitat outlines and flock placement (2026-12-26)
+
+- Engine 93f504d projects normalized points onto open paths and filled
+  polygons. Replaced the sampled spans with all 65 polygons, 23 paths
+  and 12 sky exclusions from c6ff4d7. Free hunts use depth-based size,
+  arc-length sampling, rejection sampling and staggered flock positions.
+- Compared 10,548 projections, 1,173 path samples and 4,400 seeded
+  placements with an independent calculation. Checked 13,756 contacts
+  from 2,400 starts with and without species focus. All 16 species were
+  represented. A 603-frame Endless replay reached 60 seconds.
+- All 33 rules, 42 desktop and 18 engine cases passed. All 16 extracted
+  replays passed and 81 media files matched. Retargeted free-hunt shots
+  for the new positions. Classic now scores 131 and Daily scores 240.
+- Campaign still uses scripted start anchors. Followers and returning
+  birds project onto their original region, without searching neighboring
+  regions of the same surface. Scale remains fixed after spawn.

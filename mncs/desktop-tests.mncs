@@ -9,6 +9,8 @@ use desktop.flight as flight;
 use hunt.birds as birds;
 use desktop.catalog as book;
 use desktop.contact as contact;
+use desktop.regions as regions;
+use engine.math.picking as picking;
 use desktop.encounter as encounters;
 use desktop.habitats as habitats;
 use desktop.scenery as scenery;
@@ -22,7 +24,7 @@ test opening() -> (result: TestResult) {
     let initial: app.App = app.start(12345);
     let hunt: app.App = app.update(initial,16.0,640.0,460.0,1,0);
     let released: app.App = app.update(hunt,800.0,0.0,0.0,0,0);
-    let scored: app.App = app.update(released,0.0,409.0,522.0,1,0);
+    let scored: app.App = app.update(released,0.0,406.0,530.0,1,0);
     let live: bool = (app.inspect(scored,0) == 1) && (app.inspect(scored,2) == 4);
     return from_assertion(equals_bool(true, live && (app.inspect(scored,3) == 1), 301));
 }
@@ -166,7 +168,7 @@ test flight_exposure() -> (result: TestResult) {
 test hit_and_drop() -> (result: TestResult) {
     let started: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(started,800.0,0.0,0.0,0,0);
-    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,409.0,522.0);
+    let a: flight.Actor = flight.pick(hunt.group,hunt.choice,800.0,406.0,530.0);
     let shot: app.App = app.update(hunt,0.0,a.x,a.y,1,0);
     let held: app.App = app.update(shot,179.0,a.x,a.y,1,0);
     let fall: app.App = app.update(held,1.0,a.x,a.y,0,0);
@@ -268,8 +270,8 @@ test packed_offsets() -> (result: TestResult) {
 test species_log_and_abandon() -> (result: TestResult) {
     let begin: app.App = app.update(app.start(12345),0.0,640.0,450.0,1,0);
     let hunt: app.App = app.update(begin,800.0,0.0,0.0,0,0);
-    let hit: app.App = app.update(hunt,0.0,409.0,522.0,1,0);
-    let other: app.App = app.update(hit,0.0,210.0,466.0,1,0);
+    let hit: app.App = app.update(hunt,0.0,406.0,530.0,1,0);
+    let other: app.App = app.update(hit,0.0,339.0,441.0,1,0);
     let pause: app.App = app.update(other,0.0,0.0,0.0,0,41);
     let menu: app.App = app.update(pause,0.0,640.0,535.0,1,0);
     let view: app.App = app.update(menu,0.0,0.0,0.0,0,19);
@@ -445,8 +447,40 @@ test surface_hit_boundary() -> (result: TestResult) {
 test opening_aim() -> (result: TestResult) {
     let start: app.App = app.update(app.start(12345),16.0,600.0,450.0,1,0);
     let hunt: app.App = app.update(start,800.0,700.0,284.0,0,0);
-    let below: app.App = app.update(hunt,0.0,409.0,538.0,1,0);
-    let center: app.App = app.update(hunt,0.0,409.0,522.0,1,0);
+    let below: app.App = app.update(hunt,0.0,406.0,552.0,1,0);
+    let center: app.App = app.update(hunt,0.0,406.0,530.0,1,0);
     let miss: bool = (below.round.hits == 0) && (below.round.misses == 1);
     return from_assertion(equals_bool(true,miss && (center.round.hits == 1),353));
+}
+
+test curved_shore() -> (result: TestResult) {
+    let first: picking.Projection = regions.path(2,0.0);
+    let last: picking.Projection = regions.path(2,1.0);
+    let middle: picking.Projection = regions.project(2,0.38,0.8);
+    let ends: bool = (first.x == 0.02) && ((last.x > 0.989999) && (last.x < 0.990001));
+    let bends: bool = (middle.distance2 < 0.000000000001) && (middle.y == 0.8);
+    return from_assertion(equals_bool(true,ends && bends,354));
+}
+
+test full_region() -> (result: TestResult) {
+    let inside: picking.Projection = regions.project(0,0.15,0.79);
+    let outside: picking.Projection = regions.project(0,0.15,0.9);
+    let sky: picking.Projection = regions.project(88,0.5,0.2);
+    let depth: bool = regions.scale(0,0.79) > regions.scale(0,0.76);
+    let clamped: bool = (outside.distance2 > 0.0) && (outside.y <= 0.8);
+    return from_assertion(equals_bool(true,depth && (clamped && ((inside.distance2 == 0.0) && (!regions.allowed(0,sky)))),355));
+}
+
+test mapped_flock() -> (result: TestResult) {
+    let c: opts.Choice = opts.select_mode(1,20261226,0);
+    let g: flight.Group = flight.create(c,encounters.start(false),12345,0,0.0);
+    let a: flight.Actor = g.a.first;
+    let b: flight.Actor = g.a.second;
+    let key: i32 = flight.region_key(a);
+    let p: picking.Projection = regions.project(key,a.x / 1280.0,flight.baseline(a) / 720.0);
+    let next_bird: flight.Actor = flight.step(a,100.0,100.0,0.0);
+    let q: picking.Projection = regions.project(key,next_bird.x / 1280.0,flight.baseline(next_bird) / 720.0);
+    let separation: f64 = flight.clearance(a,b.x,flight.baseline(b),1000.0);
+    let placed: bool = (p.distance2 < 0.000000000001) && (q.distance2 < 0.000000000001);
+    return from_assertion(equals_bool(true,placed && (separation >= 27.72),356));
 }
